@@ -1161,3 +1161,56 @@ model RefreshToken {
   @@index([userId])
   @@map("refresh_tokens")
 }
+
+// ---------------------------------------------------------------------------
+// ARSIP penyesuaian Task Antrean BPJS (backup/rollback). Menyimpan NILAI LAMA
+// tiap baris regonline.task_action_antrian yang ditulis ulang oleh fitur
+// "Penyesuaian Task ID", agar bisa dipulihkan persis. Lihat
+// scripts/db/antrean-snapshot.sql & src/server/modules/antrean/antrean.sesuai.service.ts.
+// ---------------------------------------------------------------------------
+
+/// Satu sesi penyesuaian (satu klik "Terapkan", lingkup satu tanggal kunjungan).
+model AntreanTaskSnapshot {
+  id                 String    @id @default(cuid())
+  tanggalKunjungan   DateTime  @map("tanggal_kunjungan") @db.Date
+  status             String    @default("AKTIF") // AKTIF / DIPULIHKAN
+  totalAntrean       Int       @default(0) @map("total_antrean")
+  totalBaris         Int       @default(0) @map("total_baris")
+  catatan            String?   @db.Text
+  dibuatOleh         String?   @map("dibuat_oleh")
+  dibuatOlehNama     String?   @map("dibuat_oleh_nama")
+  dipulihkanOleh     String?   @map("dipulihkan_oleh")
+  dipulihkanOlehNama String?   @map("dipulihkan_oleh_nama")
+  dipulihkanPada     DateTime? @map("dipulihkan_pada")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  baris AntreanTaskSnapshotBaris[]
+
+  @@index([tanggalKunjungan])
+  @@index([status])
+  @@index([createdAt])
+  @@map("antrean_task_snapshot")
+}
+
+/// Detail per baris task_action_antrian yang diubah (nilai lama & baru).
+model AntreanTaskSnapshotBaris {
+  id           String   @id @default(cuid())
+  snapshotId   String   @map("snapshot_id")
+  antrian      String
+  taskRowId    String   @map("task_row_id")
+  taskId       Int      @map("task_id") @db.TinyInt
+  // Jam-dinding literal "YYYY-MM-DD HH:MM:SS" (VARCHAR, bukan DATETIME) agar
+  // nilai yang ditulis kembali ke SIMGOS saat rollback PERSIS tanpa geser zona.
+  tanggalLama  String   @map("tanggal_lama") @db.VarChar(32)
+  tanggalBaru  String   @map("tanggal_baru") @db.VarChar(32)
+  poli         String?
+  namaPasien   String?  @map("nama_pasien")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  snapshot AntreanTaskSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotId])
+  @@index([antrian])
+  @@map("antrean_task_snapshot_baris")
+}

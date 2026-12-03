@@ -7,10 +7,12 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Database,
   Loader,
   RefreshCw,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Users,
   Wrench,
   X,
@@ -39,6 +41,8 @@ import { completedCount, type AntreanResult } from "@/lib/antrean-core";
 import { TaskTracker } from "./TaskTracker";
 import { TaskTimeline } from "./TaskTimeline";
 import { EditTaskDialog, type EditTarget } from "./EditTaskDialog";
+import { SesuaikanBulkDialog } from "./SesuaikanBulkDialog";
+import { RiwayatSnapshotDialog } from "./RiwayatSnapshotDialog";
 
 const STATUS_TONE: Record<AntreanStatus, "success" | "accent" | "danger"> = {
   SELESAI: "success",
@@ -96,6 +100,9 @@ export function AntreanBpjsView() {
   // Koreksi urutan Task 5>Task 6 (menulis ke SIMGOS).
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
   const [adjustError, setAdjustError] = useState<{ id: string; msg: string } | null>(null);
+  // Penyesuaian Task ID bulk + riwayat backup.
+  const [sesuaikanOpen, setSesuaikanOpen] = useState(false);
+  const [riwayatOpen, setRiwayatOpen] = useState(false);
 
   const search = useDebounce(searchInput, 350);
 
@@ -188,14 +195,32 @@ export function AntreanBpjsView() {
             <span>Memuat…</span>
           )}
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<RefreshCw className={cn("size-4", loading && "animate-spin")} />}
-          onClick={() => reload()}
-        >
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Database className="size-4" />}
+            onClick={() => setRiwayatOpen(true)}
+          >
+            Riwayat Backup
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<SlidersHorizontal className="size-4" />}
+            onClick={() => setSesuaikanOpen(true)}
+          >
+            Penyesuaian Task ID
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw className={cn("size-4", loading && "animate-spin")} />}
+            onClick={() => reload()}
+          >
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Ringkasan */}
@@ -325,6 +350,18 @@ export function AntreanBpjsView() {
         target={editing}
         onConfirm={handleConfirmEdit}
         onCancel={() => setEditing(null)}
+      />
+
+      <SesuaikanBulkDialog
+        open={sesuaikanOpen}
+        tanggal={tanggal}
+        onClose={() => setSesuaikanOpen(false)}
+        onApplied={() => reload()}
+      />
+      <RiwayatSnapshotDialog
+        open={riwayatOpen}
+        onClose={() => setRiwayatOpen(false)}
+        onRestored={() => reload()}
       />
     </div>
   );
