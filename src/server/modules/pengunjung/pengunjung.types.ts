@@ -72,6 +72,57 @@ export type PengunjungResult = {
   updatedAt: string; // ISO
 };
 
+/* -------------------------------------------------- Analisis per DPJP (tab) */
+
+/** Statistik satu DPJP atas filter aktif. */
+export type DpjpItem = {
+  /** NIP pegawai (null = pendaftaran tanpa DPJP tujuan). */
+  nip: string | null;
+  dokter: string;
+  /** Jumlah kunjungan/pendaftaran. */
+  kunjungan: number;
+  /** Pasien unik (DISTINCT NORM). */
+  pasien: number;
+  /** Pasien baru (kunjungan pertama = tanggal daftar RM). */
+  baru: number;
+  /** Hari praktik = jumlah tanggal berbeda dengan ≥1 kunjungan. */
+  hariPraktik: number;
+  /** Rata-rata kunjungan per pasien (kunjungan ÷ pasien), 2 desimal. */
+  perPasien: number;
+  /** Rata-rata kunjungan per hari praktik (kunjungan ÷ hari), 2 desimal. */
+  perHari: number;
+  /** Porsi kunjungan DPJP ini thd total (0–100, 1 desimal). */
+  pctKunjungan: number;
+};
+
+/** Ringkasan global tab Analisis per DPJP (denominator dari agregat global). */
+export type DpjpSummary = {
+  /** Jumlah DPJP berbeda (termasuk "Tanpa DPJP" bila ada). */
+  totalDpjp: number;
+  totalKunjungan: number;
+  /** Pasien unik lintas-DPJP (DISTINCT NORM global, bukan jumlah per-DPJP). */
+  totalPasien: number;
+  /** Hari aktif (tanggal berbeda dengan ≥1 kunjungan) di periode. */
+  hariAktif: number;
+  /** Rata-rata kunjungan per DPJP (total ÷ jumlah DPJP), 2 desimal. */
+  rataKunjunganPerDpjp: number;
+  /** Rata-rata kunjungan per pasien global (total ÷ pasien unik), 2 desimal. */
+  rataPerPasien: number;
+  /** DPJP dengan kunjungan terbanyak. */
+  terbanyak: { dokter: string; kunjungan: number } | null;
+};
+
+export type DpjpResult = {
+  data: DpjpItem[];
+  summary: DpjpSummary;
+  jenis: JenisLayanan;
+  caraBayar: CaraBayar;
+  tindak: TindakLanjut;
+  ruangan: string;
+  periode: { from: string; to: string };
+  updatedAt: string; // ISO
+};
+
 /** Filter tervalidasi yang dipakai DAL. */
 export type PengunjungFilter = {
   from: string; // YYYY-MM-DD

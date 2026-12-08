@@ -117,6 +117,59 @@ export async function queryPengunjungSummary(f: PengunjungFilter): Promise<Pengu
   return rows[0] ?? { total: 0, baru: 0, lk: 0, pr: 0 };
 }
 
+export type DpjpStatRow = {
+  nip: string | null;
+  dokter: string | null;
+  kunjungan: number | bigint | null;
+  pasien: number | bigint | null;
+  baru: number | bigint | null;
+  hari: number | bigint | null;
+};
+
+/**
+ * Statistik per DPJP atas filter aktif. Satu baris = satu dokter (GROUP BY NIP
+ * dokter tujuan). `kunjungan` = jumlah pendaftaran, `pasien` = pasien unik
+ * (DISTINCT NORM), `hari` = hari praktik (DISTINCT tanggal masuk). Fungsi nama
+ * dievaluasi hanya untuk baris hasil GROUP BY (jumlah dokter, kecil). Read-only.
+ */
+export async function queryDpjpStats(f: PengunjungFilter): Promise<DpjpStatRow[]> {
+  const sql = `
+    SELECT g.dokterNip nip,
+           ${MASTER}.getNamaLengkapPegawai(g.dokterNip) dokter,
+           COUNT(*) kunjungan,
+           COUNT(DISTINCT g.norm) pasien,
+           SUM(g.baru) baru,
+           COUNT(DISTINCT DATE(g.masuk)) hari
+    FROM ( ${filteredBase(f)} ) g
+    GROUP BY g.dokterNip
+    ORDER BY kunjungan DESC, pasien DESC`;
+  return getSimgos().$queryRawUnsafe<DpjpStatRow[]>(sql, ...params(f));
+}
+
+export type DpjpGlobalRow = {
+  kunjungan: number | bigint | null;
+  pasien: number | bigint | null;
+  hari: number | bigint | null;
+  dpjp: number | bigint | null;
+};
+
+/**
+ * Agregat global (seluruh baris cocok filter) untuk denominator yang akurat:
+ * total kunjungan, pasien unik lintas-DPJP (DISTINCT NORM), hari aktif, dan
+ * jumlah DPJP berbeda. Dihitung terpisah agar `pasien`/`hari` global tidak
+ * salah dijumlahkan dari per-DPJP (satu pasien bisa ditangani > 1 DPJP).
+ */
+export async function queryDpjpGlobal(f: PengunjungFilter): Promise<DpjpGlobalRow> {
+  const sql = `
+    SELECT COUNT(*) kunjungan,
+           COUNT(DISTINCT g.norm) pasien,
+           COUNT(DISTINCT DATE(g.masuk)) hari,
+           COUNT(DISTINCT g.dokterNip) dpjp
+    FROM ( ${filteredBase(f)} ) g`;
+  const rows = await getSimgos().$queryRawUnsafe<DpjpGlobalRow[]>(sql, ...params(f));
+  return rows[0] ?? { kunjungan: 0, pasien: 0, hari: 0, dpjp: 0 };
+}
+
 export type RuanganRow = { id: string; nama: string | null; jenis: number };
 
 /** Daftar ruangan aktif (JENIS=5) berjenis RJ/IGD/RI untuk selektor. Read-only. */

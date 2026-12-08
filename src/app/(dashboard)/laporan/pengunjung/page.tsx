@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FadeIn } from "@/components/motion/Motion";
-import { PengunjungView } from "@/features/laporan-pengunjung/PengunjungView";
+import { PengunjungHalaman } from "@/features/laporan-pengunjung/PengunjungHalaman";
 
 export const metadata = { title: "Laporan Pengunjung Per Pasien · Pusat Laporan · AuditTrail RS BOLTIM" };
 export const dynamic = "force-dynamic";
@@ -19,9 +19,9 @@ export default function PengunjungPage() {
       </Link>
       <PageHeader
         title="Laporan Pengunjung Per Pasien"
-        description="Daftar kunjungan pasien per periode. Pisahkan berdasarkan jenis layanan (rawat jalan/gawat darurat/rawat inap) & ruangan; khusus IGD dibedakan rawat jalan vs lanjut rawat inap."
+        description="Daftar kunjungan pasien & analisis rata-rata kunjungan per DPJP. Pisahkan berdasarkan jenis layanan (rawat jalan/gawat darurat/rawat inap) & ruangan; khusus IGD dibedakan rawat jalan vs lanjut rawat inap."
       />
-      <PengunjungView />
+      <PengunjungHalaman />
     </FadeIn>
   );
 }

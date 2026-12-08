@@ -23,7 +23,10 @@ export type {
 };
 import { queryReservasiByTanggal } from "./antrean.dal";
 import { toWallClockIso } from "./antrean.mapper";
-import { queryTaskRowsForDate, updateTaskTanggalById } from "./antrean.write.dal";
+import {
+  queryTaskRowsForDate,
+  updateTaskTanggalById,
+} from "./antrean.write.dal";
 
 /** Batas aman jumlah baris yang ditulis dalam satu sesi (jaga SIMGOS). */
 const MAKS_BARIS = 5000;
@@ -63,7 +66,10 @@ async function hitungRencana(tanggal: string): Promise<Rencana> {
     queryTaskRowsForDate(tanggal),
   ]);
 
-  const infoAntrian = new Map<string, { poli: string | null; nama: string | null }>();
+  const infoAntrian = new Map<
+    string,
+    { poli: string | null; nama: string | null }
+  >();
   for (const r of reservasi) {
     infoAntrian.set(r.ID, {
       poli: r.POLI_NAMA?.trim() || r.POLI_BPJS?.trim() || null,
@@ -72,7 +78,10 @@ async function hitungRencana(tanggal: string): Promise<Rencana> {
   }
 
   // antrian → taskId → daftar baris (id + wall).
-  const perAntrian = new Map<string, Map<number, { id: string; wall: string }[]>>();
+  const perAntrian = new Map<
+    string,
+    Map<number, { id: string; wall: string }[]>
+  >();
   for (const row of rows) {
     const wall = toWallClockIso(row.TANGGAL);
     if (!wall) continue;
@@ -88,7 +97,11 @@ async function hitungRencana(tanggal: string): Promise<Rencana> {
 
   const ringkas: SesuaiRingkasAntrean[] = [];
   const baris: BarisUbah[] = [];
-  const perAlasan: Record<AlasanSesuai, number> = { TERBALIK: 0, TERLALU_LAMA: 0, TERLALU_CEPAT: 0 };
+  const perAlasan: Record<AlasanSesuai, number> = {
+    TERBALIK: 0,
+    TERLALU_LAMA: 0,
+    TERLALU_CEPAT: 0,
+  };
   let totalSelesai = 0;
 
   for (const [antrian, byTask] of perAntrian) {
@@ -137,14 +150,26 @@ async function hitungRencana(tanggal: string): Promise<Rencana> {
       totalLamaMenit: plan.totalLamaMenit,
       totalBaruMenit: plan.totalBaruMenit,
       jumlahBaris: barisAntrean.length,
-      perubahan: plan.perubahan.map((p) => ({ taskId: p.taskId, lama: p.lama, baru: p.baru })),
+      perubahan: plan.perubahan.map((p) => ({
+        taskId: p.taskId,
+        lama: p.lama,
+        baru: p.baru,
+      })),
     });
     baris.push(...barisAntrean);
   }
 
   // Urutkan ringkasan: terbalik dulu, lalu durasi terlama.
-  const urut: Record<AlasanSesuai, number> = { TERBALIK: 0, TERLALU_LAMA: 1, TERLALU_CEPAT: 2 };
-  ringkas.sort((a, b) => urut[a.alasan] - urut[b.alasan] || (b.totalLamaMenit ?? 0) - (a.totalLamaMenit ?? 0));
+  const urut: Record<AlasanSesuai, number> = {
+    TERBALIK: 0,
+    TERLALU_LAMA: 1,
+    TERLALU_CEPAT: 2,
+  };
+  ringkas.sort(
+    (a, b) =>
+      urut[a.alasan] - urut[b.alasan] ||
+      (b.totalLamaMenit ?? 0) - (a.totalLamaMenit ?? 0),
+  );
 
   return { totalSelesai, ringkas, baris, perAlasan };
 }
@@ -171,7 +196,14 @@ export async function terapkanSesuai(
   const { baris, ringkas, perAlasan } = rencana;
 
   if (baris.length === 0) {
-    return { tanggal, snapshotId: null, totalAntrean: 0, totalBaris: 0, diterapkan: 0, dilewati: 0 };
+    return {
+      tanggal,
+      snapshotId: null,
+      totalAntrean: 0,
+      totalBaris: 0,
+      diterapkan: 0,
+      dilewati: 0,
+    };
   }
   if (baris.length > MAKS_BARIS) {
     throw new AppError(
@@ -236,7 +268,14 @@ export async function terapkanSesuai(
     actorName: user.name ?? null,
     action: "monitoring.antrean.sesuaikan-bulk",
     targetId: snapshot.id,
-    metadata: { tanggal, totalAntrean: ringkas.length, totalBaris: baris.length, diterapkan, dilewati, perAlasan },
+    metadata: {
+      tanggal,
+      totalAntrean: ringkas.length,
+      totalBaris: baris.length,
+      diterapkan,
+      dilewati,
+      perAlasan,
+    },
   });
 
   return {
@@ -255,9 +294,13 @@ function ymd(d: Date): string {
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
 }
 
-export async function daftarSnapshot(tanggal?: string): Promise<SnapshotItem[]> {
+export async function daftarSnapshot(
+  tanggal?: string,
+): Promise<SnapshotItem[]> {
   const rows = await getAppDb().antreanTaskSnapshot.findMany({
-    where: tanggal ? { tanggalKunjungan: new Date(`${tanggal}T00:00:00.000Z`) } : undefined,
+    where: tanggal
+      ? { tanggalKunjungan: new Date(`${tanggal}T00:00:00.000Z`) }
+      : undefined,
     orderBy: { createdAt: "desc" },
     take: 200,
   });
@@ -266,7 +309,9 @@ export async function daftarSnapshot(tanggal?: string): Promise<SnapshotItem[]> 
     try {
       const parsed = r.catatan ? JSON.parse(r.catatan) : null;
       perAlasan = parsed?.perAlasan ?? null;
-    } catch { /* catatan bukan JSON → abaikan */ }
+    } catch {
+      /* catatan bukan JSON → abaikan */
+    }
     return {
       id: r.id,
       tanggalKunjungan: ymd(r.tanggalKunjungan),
@@ -298,14 +343,23 @@ export async function pulihkanSnapshot(
   });
   if (!snap) throw new AppError("Snapshot tidak ditemukan.", "NOT_FOUND", 404);
   if (snap.status !== "AKTIF") {
-    throw new AppError("Sesi ini sudah dipulihkan sebelumnya.", "SUDAH_DIPULIHKAN", 409);
+    throw new AppError(
+      "Sesi ini sudah dipulihkan sebelumnya.",
+      "SUDAH_DIPULIHKAN",
+      409,
+    );
   }
 
   let dipulihkan = 0;
   let dilewati = 0;
   for (const b of snap.baris) {
     // tanggalLama/Baru tersimpan sbg literal MySQL → langsung dipakai.
-    const affected = await updateTaskTanggalById(b.taskRowId, b.taskId, b.tanggalLama, b.tanggalBaru);
+    const affected = await updateTaskTanggalById(
+      b.taskRowId,
+      b.taskId,
+      b.tanggalLama,
+      b.tanggalBaru,
+    );
     if (affected > 0) dipulihkan++;
     else dilewati++;
   }
