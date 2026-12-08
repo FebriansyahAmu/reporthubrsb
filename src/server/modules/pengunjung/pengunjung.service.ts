@@ -1,9 +1,17 @@
 import "server-only";
-import { queryPengunjungRows, queryPengunjungSummary, queryRuanganOptions } from "./pengunjung.dal";
+import {
+  queryDpjpGlobal,
+  queryDpjpStats,
+  queryPengunjungRows,
+  queryPengunjungSummary,
+  queryRuanganOptions,
+} from "./pengunjung.dal";
+import { bagi, mapDpjp, num } from "./pengunjung.dpjp";
 import { mapPengunjung, readSummary } from "./pengunjung.mapper";
 import type { PengunjungQuery } from "./pengunjung.schema";
 import type {
   CaraBayar,
+  DpjpResult,
   JenisLayanan,
   PengunjungFilter,
   PengunjungItem,
@@ -76,4 +84,41 @@ export async function getPengunjungExport(input: PengunjungQuery): Promise<Pengu
 
 export async function getRuanganOptions(): Promise<RuanganOption[]> {
   return queryRuanganOptions();
+}
+
+/* ----------------------------------------------- Analisis per DPJP (tab baru) */
+
+/**
+ * Tab "Analisis per DPJP": rata-rata kunjungan per pasien & per hari praktik
+ * untuk setiap dokter, atas filter aktif. Denominator global (pasien unik, hari
+ * aktif) dihitung terpisah agar akurat. Read-only SIMGOS.
+ */
+export async function getDpjpAnalisis(input: PengunjungQuery): Promise<DpjpResult> {
+  const filter = toFilter(input, 1, 1);
+  const [rows, global] = await Promise.all([queryDpjpStats(filter), queryDpjpGlobal(filter)]);
+
+  const totalKunjungan = num(global.kunjungan);
+  const totalPasien = num(global.pasien);
+  const totalDpjp = num(global.dpjp);
+  const data = rows.map((r) => mapDpjp(r, totalKunjungan));
+  const terbanyak = data.length > 0 ? { dokter: data[0].dokter, kunjungan: data[0].kunjungan } : null;
+
+  return {
+    data,
+    summary: {
+      totalDpjp,
+      totalKunjungan,
+      totalPasien,
+      hariAktif: num(global.hari),
+      rataKunjunganPerDpjp: bagi(totalKunjungan, totalDpjp),
+      rataPerPasien: bagi(totalKunjungan, totalPasien),
+      terbanyak,
+    },
+    jenis: filter.jenis,
+    caraBayar: filter.caraBayar,
+    tindak: filter.tindak,
+    ruangan: filter.ruangan,
+    periode: { from: filter.from, to: filter.to },
+    updatedAt: new Date().toISOString(),
+  };
 }
