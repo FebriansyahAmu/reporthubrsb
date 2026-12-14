@@ -1,10 +1,15 @@
 // Bangun installer bertanda tangan + siapkan paket rilis untuk server ReportHub.
 //
 //   npm run rilis -- [--catatan "Perbaikan ..."] [--pasang-ke <STORAGE_DIR>] [--cek]
-//   (--cek: periksa kunci tanda tangan, alamat server, & pin sertifikat saja, tanpa membangun)
+//   (--cek: periksa kunci tanda tangan, alamat server, & pin saja, tanpa membangun)
 //
-// Server HTTPS ber-sertifikat self-signed: isi REPORTHUB_CERT_SHA256 (sidik SHA-256
-// sertifikat server, pisah koma bila >1) di .env — ditanam ke exe sebagai pin.
+// Nilai berikut dibaca dari .env proyek (TIDAK di git) dan ditanam ke exe:
+//   REPORTHUB_URL            server utama, mis. https://10.202.1.103:8444
+//   REPORTHUB_URL_CADANGAN   opsional — dipakai bila server utama tak terjangkau saat dibuka
+//   REPORTHUB_KEY_SHA256     pin KUNCI PUBLIK server (tetap walau sertifikat diperpanjang,
+//                            selama certbot `reuse_key = True`) — dianjurkan
+//   REPORTHUB_CERT_SHA256    pin SERTIFIKAT (berubah tiap perpanjangan) — opsional/transisi
+// Pin = daftar sidik SHA-256 (64 hex) dipisah koma; berlaku untuk alamat https di atas.
 //
 // Kunci tanda tangan dibaca dari env TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD), atau
 // dari %USERPROFILE%\.tauri\audittrail-rsboltim.key(.password). Kunci privat TIDAK
@@ -16,6 +21,7 @@
 // Hasil: desktop/rilis/<versi>/{rilis.json, <installer>.exe}. Salin isinya ke folder
 // `storage/desktop/` server ReportHub (atau pakai --pasang-ke untuk menyalin langsung).
 import { spawnSync } from "node:child_process";
+import { createHash, X509Certificate } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { homedir } from "node:os";
@@ -83,38 +89,69 @@ if (alamat) {
   delete env.REPORTHUB_URL;
   console.log("REPORTHUB_URL kosong → installer butuh berkas reporthub.json di folder aplikasi.");
 }
-// --- Pin sertifikat HTTPS (server self-signed) — sidik SHA-256 sertifikat server.
-/** Sidik SHA-256 sertifikat yang sedang disajikan server (tanpa memercayainya — hanya dibaca). */
+
+// --- Server cadangan (opsional): dipakai aplikasi bila server utama tak terjangkau saat dibuka.
+const cadangan = nilai("REPORTHUB_URL_CADANGAN");
+if (cadangan) {
+  if (!env.REPORTHUB_URL) throw new Error("REPORTHUB_URL_CADANGAN butuh REPORTHUB_URL (server utama).");
+  const origin = originMurni(cadangan);
+  if (!origin) throw new Error(`REPORTHUB_URL_CADANGAN tidak sah: "${cadangan}" — harus origin saja (tanpa path).`);
+  if (origin === env.REPORTHUB_URL) throw new Error("REPORTHUB_URL_CADANGAN tidak boleh sama dengan REPORTHUB_URL.");
+  env.REPORTHUB_URL_CADANGAN = origin;
+  console.log(`Server cadangan: ${origin}`);
+} else {
+  delete env.REPORTHUB_URL_CADANGAN;
+}
+const alamatServer = [env.REPORTHUB_URL, env.REPORTHUB_URL_CADANGAN].filter(Boolean);
+
+// --- Pin HTTPS: sidik SHA-256 kunci publik (SPKI) dan/atau sertifikat server.
+/** Daftar sidik dari .env (dinormalkan); galat jelas bila tidak sah. */
+function daftarSidik(kunci) {
+  const daftar = nilai(kunci).split(",").map((p) => p.replace(/[:\s]/g, "").toLowerCase()).filter(Boolean);
+  if (daftar.some((p) => !/^[0-9a-f]{64}$/.test(p))) throw new Error(`${kunci} tidak sah — daftar sidik SHA-256 (64 digit hex) dipisah koma.`);
+  if (daftar.length && !alamatServer.some((a) => a.startsWith("https://"))) throw new Error(`${kunci} hanya untuk server https://`);
+  if (daftar.length) env[kunci] = daftar.join(",");
+  else delete env[kunci];
+  return daftar;
+}
+const pinSertifikat = daftarSidik("REPORTHUB_CERT_SHA256");
+const pinKunci = daftarSidik("REPORTHUB_KEY_SHA256");
+if (pinKunci.length) console.log(`Pin kunci publik: ${pinKunci.length} sidik SHA-256`);
+if (pinSertifikat.length) console.log(`Pin sertifikat: ${pinSertifikat.length} sidik SHA-256${pinKunci.length ? "" : " (berubah tiap perpanjangan — pertimbangkan REPORTHUB_KEY_SHA256)"}`);
+
+/** Sidik sertifikat & kunci publik yang sedang disajikan server (tanpa memercayainya — hanya dibaca). */
 function sidikServer(origin) {
   const u = new URL(origin);
   return new Promise((selesai) => {
     const s = tls.connect({ host: u.hostname, port: Number(u.port) || 443, servername: net.isIP(u.hostname) ? undefined : u.hostname, rejectUnauthorized: false, timeout: 10_000 }, () => {
       const c = s.getPeerCertificate();
-      selesai({ sidik: c?.fingerprint256?.replace(/:/g, "").toLowerCase() ?? null, dipercaya: s.authorized, subjek: c?.subject?.CN, berlaku: c?.valid_to });
+      let kunci = null;
+      try {
+        const spki = new X509Certificate(c.raw).publicKey.export({ type: "spki", format: "der" });
+        kunci = createHash("sha256").update(spki).digest("hex");
+      } catch {
+        /* sertifikat tak terurai → kunci tak diketahui */
+      }
+      selesai({ sidik: c?.fingerprint256?.replace(/:/g, "").toLowerCase() ?? null, kunci, dipercaya: s.authorized, alasan: s.authorizationError, berlaku: c?.valid_to });
       s.end();
     });
     s.on("error", (e) => selesai({ galat: e.message }));
     s.on("timeout", () => { s.destroy(); selesai({ galat: "batas waktu" }); });
   });
 }
-const pinMentah = nilai("REPORTHUB_CERT_SHA256");
-const pin = pinMentah.split(",").map((p) => p.replace(/[:\s]/g, "").toLowerCase()).filter(Boolean);
-if (pin.some((p) => !/^[0-9a-f]{64}$/.test(p))) throw new Error("REPORTHUB_CERT_SHA256 tidak sah — daftar sidik SHA-256 (64 digit hex) dipisah koma.");
-if (pin.length) {
-  if (!env.REPORTHUB_URL?.startsWith("https://")) throw new Error("REPORTHUB_CERT_SHA256 hanya untuk REPORTHUB_URL https://");
-  env.REPORTHUB_CERT_SHA256 = pin.join(",");
-  console.log(`Pin sertifikat: ${pin.length} sidik SHA-256`);
-} else {
-  delete env.REPORTHUB_CERT_SHA256;
-}
-if (env.REPORTHUB_URL?.startsWith("https://") && (process.argv.includes("--cek") || process.argv.includes("--sidik"))) {
-  const s = await sidikServer(env.REPORTHUB_URL);
-  if (s.galat) console.warn(`PERINGATAN: sertifikat server tak terbaca (${s.galat}).`);
-  else {
-    console.log(`Sertifikat server: CN=${s.subjek}, berlaku s.d. ${s.berlaku}, dipercaya Windows/Node: ${s.dipercaya ? "ya" : "TIDAK"}\n  SHA-256: ${s.sidik}`);
-    if (!s.dipercaya && !pin.length) console.warn("PERINGATAN: sertifikat tak dipercaya & REPORTHUB_CERT_SHA256 kosong → aplikasi tidak bisa membuka server.\n  Verifikasi sidik di atas di server, lalu isi REPORTHUB_CERT_SHA256 di .env.");
-    if (pin.length && !pin.includes(s.sidik)) console.warn("PERINGATAN: sertifikat server SAAT INI tidak cocok dengan REPORTHUB_CERT_SHA256 → aplikasi akan menolaknya.");
-    if (pin.length && pin.includes(s.sidik)) console.log("Sertifikat server cocok dengan pin.");
+if (process.argv.includes("--cek") || process.argv.includes("--sidik")) {
+  const berpin = pinSertifikat.length + pinKunci.length > 0;
+  for (const alamat of alamatServer.filter((a) => a.startsWith("https://"))) {
+    const s = await sidikServer(alamat);
+    if (s.galat) {
+      console.warn(`PERINGATAN: ${alamat} tak terbaca (${s.galat}).${alamat === env.REPORTHUB_URL_CADANGAN ? " Wajar bila server cadangan hanya terjangkau dari luar jaringan RS." : ""}`);
+      continue;
+    }
+    console.log(`${alamat}: berlaku s.d. ${s.berlaku}, dipercaya Windows/Node: ${s.dipercaya ? "ya" : `TIDAK (${s.alasan})`}\n  sertifikat SHA-256: ${s.sidik}\n  kunci publik SHA-256: ${s.kunci ?? "-"}`);
+    const cocok = pinSertifikat.includes(s.sidik) || (s.kunci && pinKunci.includes(s.kunci));
+    if (!s.dipercaya && !berpin) console.warn("  PERINGATAN: tak dipercaya & tanpa pin → aplikasi tidak bisa membuka server ini.\n  Verifikasi sidik kunci di server, lalu isi REPORTHUB_KEY_SHA256 di .env.");
+    else if (berpin && !cocok) console.warn("  PERINGATAN: TIDAK cocok dengan pin → aplikasi akan menolak server ini.");
+    else if (berpin) console.log(`  Cocok dengan pin ${pinKunci.includes(s.kunci) ? "kunci publik" : "sertifikat"}.`);
   }
 }
 if (process.argv.includes("--cek") || process.argv.includes("--sidik")) {

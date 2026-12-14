@@ -1,6 +1,6 @@
 [package]
 name = "audittrail-rsboltim"
-version = "1.1.0"
+version = "1.2.0"
 description = "Jendela desktop AuditTrail RS BOLTIM — membuka server ReportHub (WebView2)"
 authors = ["UPTD RSUD Bolaang Mongondow Timur"]
 edition = "2021"
@@ -30,6 +30,9 @@ url = "2"
 # Pin sertifikat HTTPS server (self-signed): sidik SHA-256 + pemeriksa rustls untuk updater.
 # rustls = crate yang sama dengan milik reqwest di plugin updater (penyedia kripto ring).
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# Pin KUNCI PUBLIK (SPKI): kunci diambil dengan pengurai sertifikat yang sama dengan yang
+# dipakai rustls untuk memeriksa tanda tangan jabat-tangan (versi = milik rustls).
+rustls-webpki = { version = "0.103", default-features = false, features = ["alloc"] }
 sha2 = "0.10"
 base64 = "0.22"
 

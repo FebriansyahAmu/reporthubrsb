@@ -34,9 +34,9 @@ async fn periksa(app: &AppHandle, server: &Server) -> Result<Option<Update>, Str
     let versi = app.package_info().version.to_string();
     let endpoint = server.endpoint_pembaruan(target(), std::env::consts::ARCH, &versi);
     let mut pembangun = app.updater_builder().endpoints(vec![endpoint]).map_err(|e| e.to_string())?.timeout(BATAS_WAKTU);
-    let pin = server.pin_sertifikat().to_vec();
-    if !pin.is_empty() {
-        // Server self-signed: hanya sertifikat ber-sidik pin (pemeriksaan & unduhan paket).
+    let pin = server.pin().clone();
+    if !pin.kosong() {
+        // Server berpin: hanya sertifikat yang cocok pin (pemeriksaan & unduhan paket).
         let tls = sertifikat::konfigurasi_tls(pin)?;
         pembangun = pembangun.configure_client(move |klien| klien.tls_backend_preconfigured(tls.clone()));
     }
