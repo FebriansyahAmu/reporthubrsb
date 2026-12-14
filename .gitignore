@@ -2,8 +2,9 @@
 
 # dependencies
 /node_modules
-# cache npm/npx lokal (diarahkan ke sini oleh `cache=` di ~/.npmrc) — bukan kode
-/.codenpm
+# cache npm/npx lokal (`cache=` relatif di ~/.npmrc → muncul di folder mana pun npm
+# dijalankan, mis. root & desktop/) — bukan kode
+.codenpm/
 /.pnp
 .pnp.*
 .yarn/*
