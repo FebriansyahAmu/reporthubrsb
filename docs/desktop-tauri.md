@@ -48,31 +48,49 @@ Alamat bawaan ditanam saat build (`REPORTHUB_URL` di `.env` proyek, lihat §4). 
 { "server": "https://reporthub.rsudboltim.go.id" }
 ```
 
-- Isinya **wajib origin saja**: `http(s)://host[:port]`, tanpa path, query, atau nama pengguna. Kunci selain `server` dan `simpanKataSandi` ditolak.
+- Isinya **wajib origin saja**: `http(s)://host[:port]`, tanpa path, query, atau nama pengguna. Kunci yang dikenal: `server`, `serverCadangan`, `simpanKataSandi`, `kunciSha256`, `sertifikatSha256`; selain itu ditolak.
 - Berkas ini mengalahkan alamat bawaan. Tutup lalu buka lagi aplikasinya.
 - Isi yang salah memunculkan pesan galat yang menjelaskan formatnya, dan aplikasi tidak membuka apa pun.
 - Berkas ini bertahan saat aplikasi diperbarui maupun dicopot (pencopot hanya menghapus berkas yang dipasangnya).
 
+### Server cadangan (akses dari luar jaringan RS) — sejak 1.2.0
+
+Bila diatur, saat dibuka aplikasi memeriksa apakah **server utama** terjangkau (maks. ±2,5 detik). Kalau tidak, aplikasi membuka **server cadangan**, misalnya IP publik untuk PC/laptop di luar jaringan RS. Judul jendela lalu diberi akhiran **"(jalur cadangan)"**.
+
+- Bawaan build: `REPORTHUB_URL_CADANGAN` di `.env`. Per PC: `"serverCadangan": "https://<ip-publik>:<port>"` di `reporthub.json`; `"serverCadangan": ""` mematikan cadangan bawaan.
+- `reporthub.json` dengan `server` yang sama dengan alamat bawaan dan tanpa `serverCadangan` tetap memakai cadangan bawaan.
+- Pemilihan hanya saat aplikasi dibuka. Pindah jaringan → tutup lalu buka lagi aplikasinya. Sesi login per alamat, jadi di jalur cadangan pengguna masuk lagi.
+- Pembaruan otomatis mengunduh paket dari origin publik server (`PUBLIC_APP_ORIGIN`). Bila origin itu hanya terjangkau dari LAN, pembaruan baru terpasang saat PC kembali di jaringan RS.
+- **Keamanan:** server cadangan berarti ReportHub (data pasien) dapat dijangkau dari internet. Keputusan membuka port itu ada di pihak RS/IT. Pastikan server selalu ter-patch, kata sandi pengguna kuat, dan port yang dibuka hanya yang diperlukan.
+
 ### 2.0 Sertifikat HTTPS server (pin)
 
-Server produksi `https://10.202.1.103:8444` memakai sertifikat **self-signed** (`CN=antrian.loket`, berlaku s.d. 2036) yang tidak dipercaya Windows. Browser masih bisa "lanjutkan saja", tetapi aplikasi tidak. Karena itu aplikasi **mem-pin sidik SHA-256** sertifikat tersebut: `4db33370a75c8d9566315cecc04e098695b4c3966af42011c5ae963c2d75d3d7`.
+Server produksi memakai sertifikat yang **tidak dipercaya Windows untuk alamat yang dibuka aplikasi**: dulu self-signed, sekarang sertifikat Let's Encrypt untuk IP publik, padahal aplikasi membuka IP LAN. Browser masih bisa "lanjutkan saja", tetapi aplikasi tidak. Karena itu aplikasi **mem-pin** server dengan sidik SHA-256, cukup salah satu yang cocok:
 
-- **WebView2:** galat sertifikat diizinkan hanya bila permintaan ke origin server **dan** sidiknya cocok. Selain itu permintaan dibatalkan dan muncul dialog yang menjelaskan masalahnya, berikut sidik sertifikat yang ditolak untuk IT.
-- **Pembaruan otomatis:** klien TLS hanya menerima sertifikat ber-sidik pin, dan tanda tangan jabat-tangan TLS tetap diperiksa.
+| Pin | Kunci `.env` (build) / `reporthub.json` | Berubah kapan |
+| --- | --- | --- |
+| **Kunci publik** (dianjurkan) | `REPORTHUB_KEY_SHA256` / `kunciSha256` | Hanya bila kunci privat server diganti. Sertifikat Let's Encrypt diperpanjang tiap ±6 hari **tanpa** mengubahnya, asalkan certbot `reuse_key = True`. |
+| Sertifikat | `REPORTHUB_CERT_SHA256` / `sertifikatSha256` | Setiap sertifikat diperpanjang. Hanya untuk tambalan sementara. |
+
+**Nilai sidik asli hanya disimpan di `.env` (tidak masuk git) dan di `reporthub.json` per PC.** Jangan menuliskannya di dokumen atau kode yang di-commit.
+
+- **WebView2:** galat sertifikat diizinkan hanya bila permintaan ke origin server **dan** pinnya cocok. Selain itu permintaan dibatalkan dan muncul dialog yang menjelaskan masalahnya, berikut sidik kunci publik dan sidik sertifikat yang ditolak untuk IT. Sertifikat yang memang sah menurut Windows (mis. lewat server cadangan IP publik) diterima seperti biasa.
+- **Pembaruan otomatis:** klien TLS hanya menerima sertifikat yang cocok pin, dan tanda tangan jabat-tangan TLS tetap diperiksa. Kunci publik diurai dengan pengurai yang sama dengan pemeriksa tanda tangan itu (`rustls-webpki`).
 - **Sumber pin:**
-  - `REPORTHUB_CERT_SHA256` di `.env` saat build (ditanam ke exe). Pin ini berlaku hanya untuk alamat bawaan.
-  - `reporthub.json` per PC, yang menimpanya:
+  - `.env` saat build (ditanam ke exe), berlaku untuk alamat bawaan (`REPORTHUB_URL` dan `REPORTHUB_URL_CADANGAN`).
+  - `reporthub.json` per PC, **ditambahkan** ke pin bawaan untuk alamat bawaan:
     ```json
-    { "server": "https://10.202.1.103:8444", "sertifikatSha256": ["<sidik-baru>", "<sidik-lama>"] }
+    { "server": "https://<ip-lan>:<port>", "kunciSha256": ["<sidik-kunci>"] }
     ```
-  - Daftar boleh berisi lebih dari satu sidik (masa transisi). `[]` = tanpa pin, hanya sertifikat yang dipercaya Windows.
-- **Sertifikat server diganti:**
-  1. Terbitkan dulu rilis aplikasi baru yang memuat sidik **lama dan baru** (`REPORTHUB_CERT_SHA256="<lama>,<baru>"`), atau sebar `reporthub.json` dengan keduanya.
-  2. Baru ganti sertifikat di server.
+  - Daftar boleh berisi lebih dari satu sidik (masa transisi). `"kunciSha256": [], "sertifikatSha256": []` = tanpa pin, hanya sertifikat yang dipercaya Windows.
+- **Menyiapkan certbot (sekali):** di `/etc/letsencrypt/renewal/<nama>.conf` bagian `[renewalparams]` tambahkan `reuse_key = True`, dan pasang deploy hook `nginx -t && systemctl reload nginx` di `/etc/letsencrypt/renewal-hooks/deploy/`.
+- **Kunci server diganti** (sertifikat baru dengan kunci baru):
+  1. Terbitkan dulu rilis aplikasi baru yang memuat sidik kunci **lama dan baru** (`REPORTHUB_KEY_SHA256="<lama>,<baru>"`), atau sebar `reporthub.json` dengan keduanya.
+  2. Baru ganti kunci di server.
 
   Kalau urutannya terbalik, PC yang terpasang tidak bisa terhubung dan harus diberi `reporthub.json` manual.
-- **Melihat sidik:** `npm run rilis -- --cek` membaca sertifikat server dan menyatakan cocok atau tidak dengan pin. Cocokkan juga dari server sendiri: `openssl x509 -in <cert.pem> -noout -fingerprint -sha256`.
-- **Pindah ke sertifikat dari CA yang dipercaya** (domain + CA internal / Let's Encrypt): kosongkan `REPORTHUB_CERT_SHA256`. Pin tidak diperlukan lagi.
+- **Melihat sidik:** `npm run rilis -- --cek` membaca sertifikat setiap server (utama & cadangan), menampilkan sidik sertifikat & kunci publiknya, dan menyatakan cocok atau tidak dengan pin. Cocokkan juga dari server sendiri: `openssl x509 -in <cert.pem> -noout -pubkey | openssl pkey -pubin -outform DER | openssl dgst -sha256`.
+- **Pindah ke sertifikat yang dipercaya Windows untuk alamat yang dibuka** (domain + Let's Encrypt, atau CA internal): kosongkan pin di `.env`. Pin tidak diperlukan lagi.
 
 ### 2.1 Simpan kata sandi
 
@@ -124,16 +142,19 @@ Start-Process "$env:LOCALAPPDATA\AuditTrail RS BOLTIM\audittrail-rsboltim.exe" -
 **Merilis versi baru:**
 
 1. Naikkan `version` di `desktop/src-tauri/tauri.conf.json` (juga `Cargo.toml` dan `package.json` agar seragam).
-2. Isi alamat bawaan installer di `.env` proyek:
+2. Isi nilai bawaan installer di `.env` proyek (berkas ini **tidak** masuk git):
    ```
-   REPORTHUB_URL="http://<alamat-server-produksi>"
+   REPORTHUB_URL="https://<alamat-server-produksi>"
+   REPORTHUB_URL_CADANGAN="https://<ip-publik>:<port>"   # opsional, lihat §2 Server cadangan
+   REPORTHUB_KEY_SHA256="<sidik-kunci-publik>"           # pin, lihat §2.0
+   REPORTHUB_CERT_SHA256=""                               # opsional/transisi
    ```
-   - Wajib origin saja dan sama dengan `PUBLIC_APP_ORIGIN`/`SIGN_PUBLIC_ORIGIN` server produksi; skrip memberi peringatan bila berbeda.
-   - Hanya kunci ini yang dibaca dari `.env`; rahasia server lain tidak ikut ke proses build.
-   - `$env:REPORTHUB_URL = "…"` di sesi PowerShell menimpa nilai `.env` untuk sekali build.
+   - Alamat wajib origin saja. `REPORTHUB_URL` sebaiknya sama dengan `PUBLIC_APP_ORIGIN`/`SIGN_PUBLIC_ORIGIN` server produksi; skrip memberi peringatan bila berbeda.
+   - Hanya kunci `REPORTHUB_*` ini yang dibaca dari `.env`; rahasia server lain tidak ikut ke proses build.
+   - Env sesi PowerShell (mis. `$env:REPORTHUB_URL = "…"`) menimpa nilai `.env` untuk sekali build.
 3. Di folder `desktop/`:
    ```powershell
-   npm run rilis -- --cek                              # periksa kunci & alamat saja
+   npm run rilis -- --cek                              # periksa kunci tanda tangan, alamat & pin saja
    npm run rilis -- --catatan "Ringkasan perubahan"
    ```
    Hasilnya ada di `desktop/rilis/<versi>/`: `audittrail-rsboltim_<versi>_x64-setup.exe` dan `rilis.json`.

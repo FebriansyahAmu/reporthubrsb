@@ -53,8 +53,10 @@ fn bangun_jendela(
         app.package_info().version
     );
 
+    // Lewat server cadangan (mis. IP publik): tandai di judul agar petugas/IT tahu jalurnya.
+    let akhiran = if server.lewat_cadangan() { " (jalur cadangan)" } else { "" };
     let mut pembangun = WebviewWindowBuilder::new(app, label, url)
-        .title(JUDUL)
+        .title(format!("{JUDUL}{akhiran}"))
         .initialization_script(penanda)
         .inner_size(1366.0, 860.0)
         .min_inner_size(1024.0, 640.0)
@@ -65,8 +67,9 @@ fn bangun_jendela(
         .general_autofill_enabled(false)
         .zoom_hotkeys_enabled(true)
         .additional_browser_args(&server.argumen_browser())
-        .on_document_title_changed(|jendela, judul| {
-            let _ = jendela.set_title(if judul.trim().is_empty() { JUDUL } else { judul.as_str() });
+        .on_document_title_changed(move |jendela, judul| {
+            let judul = if judul.trim().is_empty() { JUDUL } else { judul.as_str() };
+            let _ = jendela.set_title(&format!("{judul}{akhiran}"));
         })
         .on_navigation(move |url| match navigasi::putuskan_navigasi(url, &srv_navigasi) {
             Keputusan::Izinkan => true,
@@ -105,7 +108,7 @@ fn bangun_jendela(
     }
     let jendela = pembangun.build()?;
     #[cfg(windows)]
-    if !server.pin_sertifikat().is_empty() {
+    if !server.pin().kosong() {
         // Jendela utama: diproses event loop SEBELUM navigasi pertama (`run`).
         let srv = server.clone();
         let app_pin = app.clone();
@@ -115,20 +118,23 @@ fn bangun_jendela(
 }
 
 /// Sertifikat server ditolak pin: jelaskan sekali per jalannya aplikasi (jendela kosong
-/// tanpa keterangan membingungkan petugas), dengan sidik untuk IT.
+/// tanpa keterangan membingungkan petugas), dengan sidik sertifikat & kunci untuk IT.
 #[cfg(windows)]
-fn beri_tahu_sertifikat_ditolak(app: &AppHandle, server: &Server, sidik: Option<sertifikat::Sidik>) {
+fn beri_tahu_sertifikat_ditolak(app: &AppHandle, server: &Server, der: Option<&[u8]>) {
     static SUDAH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if SUDAH.swap(true, Ordering::Relaxed) {
         return;
     }
-    let hex = sidik.map(|s| s.iter().map(|b| format!("{b:02x}")).collect::<String>()).unwrap_or_else(|| "-".into());
+    let sidik_sertifikat = der.map(|d| sertifikat::hex(&sertifikat::sidik_der(d))).unwrap_or_else(|| "-".into());
+    let sidik_kunci = der.and_then(sertifikat::sidik_kunci).map(|k| sertifikat::hex(&k)).unwrap_or_else(|| "-".into());
     app.dialog()
         .message(format!(
             "Sertifikat keamanan server {} tidak dikenali aplikasi, jadi koneksi dihentikan.\n\n\
-             Bila sertifikat server baru saja diganti, minta IT memperbarui pin (\"sertifikatSha256\" di \
-             reporthub.json atau rilis aplikasi baru). Bila tidak, jaringan mungkin disusupi — hubungi IT.\n\n\
-             Sidik sertifikat yang ditolak (SHA-256):\n{hex}",
+             Bila kunci atau sertifikat server baru saja diganti, minta IT memperbarui pin \
+             (\"kunciSha256\" di reporthub.json atau rilis aplikasi baru). Bila tidak, jaringan \
+             mungkin disusupi — hubungi IT.\n\n\
+             Sidik kunci publik yang ditolak (SHA-256):\n{sidik_kunci}\n\n\
+             Sidik sertifikat yang ditolak (SHA-256):\n{sidik_sertifikat}",
             server.asal()
         ))
         .title(JUDUL)
@@ -136,10 +142,10 @@ fn beri_tahu_sertifikat_ditolak(app: &AppHandle, server: &Server, sidik: Option<
         .show(|_| {});
 }
 
-/// Sertifikat HTTPS server self-signed: WebView2 menolaknya kecuali galatnya diizinkan.
-/// Diizinkan HANYA bila permintaan ke origin server DAN sidik SHA-256 sertifikatnya
-/// tercantum di pin; selain itu permintaan dibatalkan (CANCEL). Keputusan "izinkan"
-/// di-cache WebView2 per host + sertifikat untuk sesi ini (jendela baru ikut).
+/// Sertifikat HTTPS server yang tak dipercaya Windows untuk alamat ini: WebView2 menolaknya
+/// kecuali galatnya diizinkan. Diizinkan HANYA bila permintaan ke origin server DAN sidik
+/// sertifikat atau sidik kunci publiknya tercantum di pin; selain itu permintaan dibatalkan
+/// (CANCEL). Keputusan "izinkan" di-cache WebView2 per host + sertifikat untuk sesi ini.
 #[cfg(windows)]
 fn pasang_pin_sertifikat(webview: &tauri::webview::PlatformWebview, server: &Server, app: AppHandle) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -161,17 +167,17 @@ fn pasang_pin_sertifikat(webview: &tauri::webview::PlatformWebview, server: &Ser
         }
         let (uri, pem) = (take_pwstr(uri), take_pwstr(pem));
         let dari_server = Url::parse(&uri).map(|u| srv.cocok(&u)).unwrap_or(false);
-        let sidik = sertifikat::sidik_pem(&pem);
-        let cocok = sidik.is_some_and(|s| sertifikat::cocok(&s, srv.pin_sertifikat()));
+        let der = sertifikat::der_dari_pem(&pem);
+        let cocok = der.as_deref().is_some_and(|d| srv.pin().cocok_der(d));
         // Tolak SECARA EKSPLISIT: diuji pada runtime WebView2 PC ini, penangan yang tidak
         // memanggil SetAction membuat permintaan DITERUSKAN (nilai awal Action = 0 = izinkan),
         // bukan halaman galat — jadi jangan pernah mengandalkan nilai bawaan.
         let aksi = if dari_server && cocok {
             COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_ALWAYS_ALLOW
         } else {
-            eprintln!("[sertifikat] ditolak (origin server: {dari_server}, sidik cocok: {cocok}): {uri}");
+            eprintln!("[sertifikat] ditolak (origin server: {dari_server}, pin cocok: {cocok}): {uri}");
             if dari_server {
-                beri_tahu_sertifikat_ditolak(&app, &srv, sidik);
+                beri_tahu_sertifikat_ditolak(&app, &srv, der.as_deref());
             }
             COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL
         };
@@ -242,8 +248,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             let handle = app.handle().clone();
-            let server = match konfigurasi::muat() {
-                Ok(s) => s,
+            let konf = match konfigurasi::muat() {
+                Ok(k) => k,
                 Err(pesan) => {
                     if cek_pembaruan {
                         println!("GAGAL_KONFIGURASI: {pesan}");
@@ -254,6 +260,11 @@ pub fn run() {
                     return Ok(());
                 }
             };
+            // Ada server cadangan: utama diperiksa dulu (maks. BATAS_PERIKSA, hanya saat dibuka).
+            let server = konf.pilih(|s| konfigurasi::terjangkau(s, konfigurasi::BATAS_PERIKSA));
+            if server.lewat_cadangan() {
+                eprintln!("[server] server utama tidak terjangkau → server cadangan {}", server.asal());
+            }
             if cek_pembaruan {
                 pembaruan::cek_lalu_keluar(handle, server);
                 return Ok(());
