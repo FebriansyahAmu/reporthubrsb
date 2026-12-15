@@ -181,16 +181,10 @@ export const WORKSPACES: Workspace[] = [
     key: "form-rm",
     label: "Form RM",
     icon: FileSignature,
-    description: "Formulir rekam medis per kategori",
+    description: "Isi formulir rekam medis per pasien",
     items: [
-      {
-        href: "/form-rm",
-        label: "Katalog Formulir",
-        icon: FileSignature,
-        description: "Pilih formulir, lalu pilih pasien",
-        moduleKey: MODUL_FORM_RM,
-        anyOf: MODUL_AKSES_FORM_RM,
-      },
+      // Item pertama = halaman yang terbuka saat modul dipilih. Per Pasien pintu
+      // utama; Katalog Formulir cadangan untuk pekerjaan per formulir.
       {
         href: "/form-rm/pasien",
         label: "Per Pasien",
@@ -204,6 +198,14 @@ export const WORKSPACES: Workspace[] = [
         label: "Riwayat Pengisian",
         icon: History,
         description: "Isian Form RM per rentang tanggal",
+        moduleKey: MODUL_FORM_RM,
+        anyOf: MODUL_AKSES_FORM_RM,
+      },
+      {
+        href: "/form-rm",
+        label: "Katalog Formulir",
+        icon: FileSignature,
+        description: "Pilih formulir, lalu pilih pasien",
         moduleKey: MODUL_FORM_RM,
         anyOf: MODUL_AKSES_FORM_RM,
       },

@@ -30,10 +30,11 @@ describe("halamanAwal (tujuan setelah masuk)", () => {
     expect(yatim).toEqual([]);
   });
 
-  it("Form RM: Katalog, Per Pasien, Riwayat Pengisian untuk setiap kategori", () => {
+  it("Form RM: Per Pasien lebih dulu, Katalog terakhir, untuk setiap kategori", () => {
     const ws = visibleWorkspaces(izin("form-rm.kebidanan")).find((w) => w.key === "form-rm");
-    expect(ws?.items.map((i) => i.href)).toEqual(["/form-rm", "/form-rm/pasien", "/form-rm/riwayat"]);
+    expect(ws?.items.map((i) => i.href)).toEqual(["/form-rm/pasien", "/form-rm/riwayat", "/form-rm"]);
     expect(workspaceKeyForPath("/form-rm/riwayat")).toBe("form-rm");
+    expect(workspaceKeyForPath("/form-rm/f/RM.03")).toBe("form-rm");
   });
 
   it("Perangkat TTD: hanya untuk form-rm.perangkat, tanpa membuka menu formulir", () => {
@@ -46,7 +47,7 @@ describe("halamanAwal (tujuan setelah masuk)", () => {
 
   it("modul alternatif (anyOf) & kategori Form RM ikut dihitung", () => {
     expect(halamanAwal(izin("berkas-klaim.paket"))).toBe("/berkas-klaim/verifikasi");
-    expect(halamanAwal(izin("form-rm.gawat-darurat"))).toBe("/form-rm");
+    expect(halamanAwal(izin("form-rm.gawat-darurat"))).toBe("/form-rm/pasien");
   });
 
   it("modul kerja didahulukan dari Master; hanya Master → Master", () => {

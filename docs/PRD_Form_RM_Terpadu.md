@@ -1459,7 +1459,7 @@ Profil pasien (`/form-rm/pasien/[nopen]`) punya filter layanan Semua / Rawat Jal
 
 ### Alamat isian mengikuti pintu masuk (15 Des 2026)
 
-Per Pasien adalah pintu utama; Katalog Formulir dan Riwayat tetap ada untuk pekerjaan per formulir. Sebelumnya isian hanya punya satu alamat (`/form-rm/isian/<id>`) yang terbaca sebagai bagian katalog, sehingga petugas yang mulai dari pasien dibawa kembali ke katalog.
+Per Pasien adalah pintu utama: menu pertama, dan yang terbuka saat modul Form RM dipilih, setelah masuk (bila Form RM modul pertama pengguna), atau dari aplikasi desktop. Riwayat Pengisian dan Katalog Formulir (`/form-rm`, menu cadangan) tetap ada untuk pekerjaan per formulir. Sebelumnya isian hanya punya satu alamat (`/form-rm/isian/<id>`) yang terbaca sebagai bagian katalog, sehingga petugas yang mulai dari pasien dibawa kembali ke katalog.
 
 | Pintu | Alamat isian | Tombol ← |
 |---|---|---|

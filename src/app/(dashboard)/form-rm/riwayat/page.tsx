@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
+import { Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FadeIn } from "@/components/motion/Motion";
 import { MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
@@ -36,11 +36,11 @@ export default async function RiwayatPengisianPage({
         description="Isian Form RM yang sudah dibuat, dari formulir yang boleh Anda lihat. Buka isian untuk melanjutkan draf, meninjau, atau mencetak yang sudah final."
         action={
           <Link
-            href="/form-rm"
+            href="/form-rm/pasien"
             className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-sm font-medium text-fg shadow-xs transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
           >
-            <LayoutGrid className="size-4" />
-            Katalog formulir
+            <Users className="size-4" />
+            Per pasien
           </Link>
         }
       />
