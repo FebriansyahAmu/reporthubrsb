@@ -152,6 +152,8 @@ export type IzinIsian = {
 /** Isian belum tertaut pada daftar pemilih pasien. */
 export type IsianBelumTertaut = {
   id: string;
+  /** Versi isi saat daftar dimuat (dikirim saat menghapus: usang → 409). */
+  rev: number;
   sebutan: string;
   jenisKelamin: IdentitasSementara["jenisKelamin"];
   perkiraanUmur: string;

@@ -31,7 +31,7 @@ export function StatusIcon({ s, className }: { s: SelStatus; className?: string 
 /** Warna avatar per profesi (identitas, bukan status). */
 export function profesiTone(p: number | null | undefined): string {
   if (p === PROFESI_DOKTER) return "bg-brand text-white";
-  if (p === PROFESI_PERAWAT) return "bg-accent text-white";
+  if (p === PROFESI_PERAWAT) return "bg-teal text-white";
   if (p === PROFESI_BIDAN) return "bg-warning text-white";
   return "bg-fg-subtle text-white";
 }

@@ -38,6 +38,7 @@ import {
   type StatusRiwayat,
 } from "./riwayat";
 import { TAMPILAN_FORM } from "./tampilan";
+import { urlIsian } from "./url";
 
 export type OpsiFormRiwayat = { kode: KodeForm; label: string };
 
@@ -395,7 +396,7 @@ function BarisRiwayat({ item, dasar, fokusPasien }: { item: ItemRiwayat; dasar: 
 
         <div className="order-2 min-w-0 md:order-3">
           <Link
-            href={`/form-rm/isian/${item.id}`}
+            href={urlIsian(fokusPasien ? "formulir" : "riwayat", { kode: item.kode, id: item.id, nopen: item.tertaut ? item.nopen : "" })}
             prefetch={false}
             data-baris
             className={cn(

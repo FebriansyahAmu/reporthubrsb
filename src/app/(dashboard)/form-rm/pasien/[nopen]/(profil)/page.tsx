@@ -1,9 +1,10 @@
-import Link from "next/link";
-import { ArrowLeft, FileWarning } from "lucide-react";
+import { FileWarning } from "lucide-react";
 import { FadeIn } from "@/components/motion/Motion";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatDateTime } from "@/lib/format";
+import { FormulirPasien } from "@/features/form-rm/FormulirPasien";
+import { JejakFormRm } from "@/features/form-rm/JejakFormRm";
 import { KartuForm, KartuFormBerulang } from "@/features/form-rm/KartuFormPasien";
 import { PitaKelengkapan } from "@/features/form-rm/PitaKelengkapan";
 import { DAFTAR_KATEGORI, KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
@@ -22,9 +23,11 @@ import { PanelRantai } from "@/features/form-rm/PanelRantai";
 export const metadata = { title: "Formulir Pasien · Form RM · AuditTrail RS BOLTIM" };
 export const dynamic = "force-dynamic";
 
+const INDUK = [{ label: "Per Pasien", href: "/form-rm/pasien" }];
+
 /**
  * Alur pasien lebih dulu (PRD §6.2): semua form yang boleh dilihat untuk satu
- * episode, dikelompokkan per kategori, beserta status dan tanda wajib. Kartu
+ * episode, dikelompokkan per kategori dengan filter layanan, beserta status dan tanda wajib. Kartu
  * berwarna menurut status (kuning = draf belum final, hijau = final); grid
  * mengikuti lebar konten (container query), bukan lebar layar.
  */
@@ -36,7 +39,7 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
   if (!header) {
     return (
       <FadeIn className="space-y-6">
-        <BackLink />
+        <JejakFormRm induk={INDUK} kini="Tidak ditemukan" />
         <Card className="flex flex-col items-center justify-center px-6 py-16 text-center">
           <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-warning-soft text-warning">
             <FileWarning className="size-7" />
@@ -79,7 +82,7 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
 
   return (
     <FadeIn className="@container space-y-6">
-      <BackLink />
+      <JejakFormRm induk={INDUK} kini={header.nama} />
 
       {/* Sampul "map rekam medis": identitas episode + pita kelengkapan form wajib. */}
       <Card className="p-5 sm:p-6">
@@ -107,44 +110,39 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
       </Card>
 
       <PanelRantai detail={detail} lanjutan={lanjutan} kelola={hak.kelola} />
-      {kategori.map(({ kat, forms: daftar }) => {
-        const KatIkon = KATEGORI_FORM[kat].ikon;
-        return (
-          <section key={kat} aria-labelledby={`kat-${kat}`} className="pt-2">
-            <div className="mb-3 flex items-center gap-2.5">
-              <KatIkon className="size-4 shrink-0 text-fg-subtle" aria-hidden />
-              <h2 id={`kat-${kat}`} className="text-sm font-semibold text-fg">
-                {KATEGORI_FORM[kat].label}
-              </h2>
-              <span className="h-px flex-1 bg-border" aria-hidden />
-              <span className="text-xs tabular-nums text-fg-subtle">{daftar.length} form</span>
-            </div>
-            <div className="grid grid-cols-1 items-start gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
-              {daftar.map((def) =>
-                def.berulang ? (
-                  <KartuFormBerulang
-                    key={def.kode}
-                    def={def}
-                    nopen={nopen}
-                    daftar={berulang[def.kode] ?? []}
-                    wajib={wajib.has(def.kode)}
-                    bolehBuat={hak.boleh(def.kategori, "create")}
-                  />
-                ) : (
-                  <KartuForm
-                    key={def.kode}
-                    def={def}
-                    nopen={nopen}
-                    isian={isian[def.kode]}
-                    wajib={wajib.has(def.kode)}
-                    bolehBuat={hak.boleh(def.kategori, "create")}
-                  />
-                ),
-              )}
-            </div>
-          </section>
-        );
-      })}
+      <FormulirPasien
+        kelompok={kategori.map(({ kat, forms: daftar }) => {
+          const KatIkon = KATEGORI_FORM[kat].ikon;
+          return {
+            kategori: kat,
+            label: KATEGORI_FORM[kat].label,
+            ikon: <KatIkon className="size-4 shrink-0 text-fg-subtle" aria-hidden />,
+            forms: daftar.map((def) => ({
+              kode: def.kode,
+              jenis: def.sasaran.jenis,
+              kartu: def.berulang ? (
+                <KartuFormBerulang
+                  key={def.kode}
+                  def={def}
+                  nopen={nopen}
+                  daftar={berulang[def.kode] ?? []}
+                  wajib={wajib.has(def.kode)}
+                  bolehBuat={hak.boleh(def.kategori, "create")}
+                />
+              ) : (
+                <KartuForm
+                  key={def.kode}
+                  def={def}
+                  nopen={nopen}
+                  isian={isian[def.kode]}
+                  wajib={wajib.has(def.kode)}
+                  bolehBuat={hak.boleh(def.kategori, "create")}
+                />
+              ),
+            })),
+          };
+        })}
+      />
 
       <p className="text-xs text-fg-subtle">
         Form diisi petugas dan disimpan ke AuditTrail RS BOLTIM (SIMRS tetap read-only). Isian final terkunci; koreksi hanya
@@ -160,17 +158,5 @@ function DataPasien({ label, nilai }: { label: string; nilai: string }) {
       <dt className="text-xs text-fg-subtle">{label}</dt>
       <dd className="mt-0.5 font-medium tabular-nums wrap-break-word text-fg">{nilai || "-"}</dd>
     </div>
-  );
-}
-
-function BackLink() {
-  return (
-    <Link
-      href="/form-rm/pasien"
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted transition-colors hover:text-fg"
-    >
-      <ArrowLeft className="size-4" />
-      Kembali ke daftar pasien
-    </Link>
   );
 }

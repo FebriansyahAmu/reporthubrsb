@@ -301,7 +301,7 @@ function SummaryChip({
     <span
       className={cn(
         "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs",
-        tone === "accent" ? "border-accent/25 bg-accent-soft text-accent" : tone === "danger" ? "border-danger/25 bg-danger-soft text-danger" : "border-border bg-surface text-fg-muted",
+        tone === "accent" ? "border-teal/25 bg-teal-soft text-teal" : tone === "danger" ? "border-danger/25 bg-danger-soft text-danger" : "border-border bg-surface text-fg-muted",
       )}
     >
       <Icon className="size-3.5" />

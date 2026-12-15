@@ -1,4 +1,4 @@
-import { DEFINISI_FORM, definisiForm } from "./registry";
+import { DEFINISI_FORM } from "./registry";
 
 /**
  * Form BERLANJUT IGD → rawat inap (docs/PRD_Form_RM_Berlanjut_IGD_RI.md) —
@@ -13,11 +13,3 @@ export const KODE_BERLANJUT = DEFINISI_FORM.filter((d) => d.berlanjut === "igd-r
  * selagi pasien masih dirawat tetap boleh, tetapi dialog memperingatkan.
  */
 export const FINAL_SAAT_PULANG: ReadonlySet<string> = new Set(["RM.01", "RM.21"]);
-
-/**
- * URL halaman isian. Form berlanjut membawa episode tempat petugas membuka
- * isian (`dari`, divalidasi server sebagai anggota rantai) — penentu konteks
- * IGD / rawat inap di halaman isian.
- */
-export const urlIsian = (kode: string, id: string, nopen: string): string =>
-  definisiForm(kode)?.berlanjut ? `/form-rm/isian/${id}?dari=${encodeURIComponent(nopen)}` : `/form-rm/isian/${id}`;

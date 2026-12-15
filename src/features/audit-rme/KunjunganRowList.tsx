@@ -76,9 +76,9 @@ export function KunjunganRowList({ items, onOpen }: { items: KunjunganCard[]; on
                     </div>
                     <p className="mt-0.5 text-[11px] text-fg-muted">
                       {fmtWaktu(k.masuk)}
-                      {k.jenis.id === 3 && <> · <span className="font-medium text-accent">Hari ke-{k.hariRawat}</span></>}
+                      {k.jenis.id === 3 && <> · <span className="font-medium text-teal">Hari ke-{k.hariRawat}</span></>}
                       {k.status !== "SELESAI" && (
-                        <> · <span className={batal ? "font-medium text-danger" : "font-medium text-accent"}>{STATUS_KUNJUNGAN_LABEL[k.status]}</span></>
+                        <> · <span className={batal ? "font-medium text-danger" : "font-medium text-teal"}>{STATUS_KUNJUNGAN_LABEL[k.status]}</span></>
                       )}
                     </p>
                   </td>

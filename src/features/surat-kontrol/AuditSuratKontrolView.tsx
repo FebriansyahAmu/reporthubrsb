@@ -559,7 +559,7 @@ export function AuditSuratKontrolView({ bolehEkspor }: { bolehEkspor: boolean })
 const LABEL_TUMPUK =
   "@max-3xl:before:mb-0.5 @max-3xl:before:block @max-3xl:before:text-[11px] @max-3xl:before:font-medium @max-3xl:before:text-fg-subtle @max-3xl:before:content-[attr(data-label)]";
 
-const TITIK: Record<string, string> = { danger: "bg-danger", warning: "bg-warning", accent: "bg-accent", neutral: "bg-fg-subtle", success: "bg-success" };
+const TITIK: Record<string, string> = { danger: "bg-danger", warning: "bg-warning", accent: "bg-teal", neutral: "bg-fg-subtle", success: "bg-success" };
 
 function SumberData({ d, loading, onSegar }: { d: AuditSuratKontrol | null; loading: boolean; onSegar: () => void }) {
   if (!d) return <p className="text-xs text-fg-muted">{loading ? "Mengambil data dari BPJS…" : "—"}</p>;
@@ -607,7 +607,7 @@ function Ubin({
   aktif: boolean;
   onClick: () => void;
 }) {
-  const warna = nada === "danger" ? "text-danger bg-danger-soft" : nada === "warning" ? "text-warning bg-warning-soft" : nada === "accent" ? "text-accent bg-accent-soft" : "text-brand bg-brand-soft";
+  const warna = nada === "danger" ? "text-danger bg-danger-soft" : nada === "warning" ? "text-warning bg-warning-soft" : nada === "accent" ? "text-teal bg-teal-soft" : "text-brand bg-brand-soft";
   return (
     <button
       type="button"

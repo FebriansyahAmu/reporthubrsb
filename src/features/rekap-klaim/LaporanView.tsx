@@ -460,7 +460,7 @@ function Tile({
   const toneBox: Record<string, string> = {
     brand: "bg-brand-soft text-brand", success: "bg-success-soft text-success",
     warning: "bg-warning-soft text-warning", danger: "bg-danger-soft text-danger",
-    accent: "bg-accent-soft text-accent", neutral: "bg-surface-2 text-fg-muted",
+    accent: "bg-teal-soft text-teal", neutral: "bg-surface-2 text-fg-muted",
   };
   return (
     <Card className={cn("p-4", highlight && "ring-1 ring-danger/30")}>

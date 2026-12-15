@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 import { formatDateTime, formatJam } from "@/lib/format";
 import { useAsyncData } from "@/lib/useAsyncData";
 import { useDebounce } from "@/lib/useDebounce";
-import { urlIsian } from "./berlanjut";
+import { urlIsian } from "./url";
 import { LABEL_BED, type BedTerisi } from "./bed";
 import { MIN_CARI, tafsirCari } from "./cari";
 import { statusPasien } from "./kelengkapan";
@@ -381,7 +381,7 @@ function BarisPasien({
           )}
           {p.isian ? (
             <Link
-              href={urlIsian(kode, p.isian.id, p.nopen)}
+              href={urlIsian("formulir", { kode, id: p.isian.id, nopen: p.nopen })}
               className={cn(
                 KELAS_TOMBOL,
                 st === "FINAL"

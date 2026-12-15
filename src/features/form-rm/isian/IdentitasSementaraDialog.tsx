@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { UserRoundPlus, UserRoundPen } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -19,6 +19,7 @@ import {
   type IdentitasSementaraNilai,
   type JkSementara,
 } from "@/features/form-rm/sementara";
+import { pintuDariPath, urlIsian } from "@/features/form-rm/url";
 import type { IsianForm } from "@/server/modules/form-rm/isian.types";
 
 const KOSONG: IdentitasSementaraNilai = { sebutan: "", jenisKelamin: "", perkiraanUmur: "", ciri: "" };
@@ -34,6 +35,7 @@ type Mode = { jenis: "buat"; kode: KodeForm } | { jenis: "ubah"; isianId: string
  */
 export function IdentitasSementaraDialog({ mode, onTutup }: { mode: Mode; onTutup: () => void }) {
   const router = useRouter();
+  const pintu = pintuDariPath(usePathname());
   const toast = useToast();
   const [nilai, setNilai] = useState<IdentitasSementaraNilai>(mode.jenis === "ubah" ? mode.awal : KOSONG);
   const [sibuk, setSibuk] = useState(false);
@@ -51,7 +53,7 @@ export function IdentitasSementaraDialog({ mode, onTutup }: { mode: Mode; onTutu
     try {
       if (mode.jenis === "buat") {
         const isian = await apiPost<IsianForm>("/api/form-rm/isian/sementara", { kode: mode.kode, sementara: sah.data });
-        router.push(`/form-rm/isian/${isian.id}`);
+        router.push(urlIsian(pintu, { kode: mode.kode, id: isian.id, nopen: "" }));
         return; // dialog tertutup bersama halaman
       }
       await apiPatch<IsianForm>(`/api/form-rm/isian/${mode.isianId}/sementara`, sah.data);

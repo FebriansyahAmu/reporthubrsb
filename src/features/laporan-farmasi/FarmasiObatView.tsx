@@ -522,7 +522,7 @@ function RankBadge({ rank }: { rank: number }) {
         "flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-sm font-bold tabular sm:size-10",
         rank === 1 && "bg-brand text-brand-fg",
         rank === 2 && "bg-brand-soft text-brand-soft-fg",
-        rank === 3 && "bg-accent-soft text-accent",
+        rank === 3 && "bg-teal-soft text-teal",
         !top3 && "bg-surface-2 text-fg-muted",
       )}
     >

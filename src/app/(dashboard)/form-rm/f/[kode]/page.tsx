@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowRight, ChevronRight, DatabaseZap, FileText, Link2Off, PencilLine } from "lucide-react";
+import { ArrowRight, DatabaseZap, FileText, Link2Off, PencilLine } from "lucide-react";
 import { FadeIn } from "@/components/motion/Motion";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { formatDateTime, tanggalHariIniWita } from "@/lib/format";
+import { JejakFormRm } from "@/features/form-rm/JejakFormRm";
 import { KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
 import { layananDariJenis, layananDariParam, TITIK_LAYANAN } from "@/features/form-rm/layanan";
 import type { RuanganPemilih } from "@/features/form-rm/PemilihPasien";
@@ -13,6 +14,7 @@ import { uraiFilterRiwayat } from "@/features/form-rm/riwayat";
 import { tabDetailDariParam } from "@/features/form-rm/tab-detail";
 import { TabDetailForm } from "@/features/form-rm/TabDetailForm";
 import { TAMPILAN_FORM } from "@/features/form-rm/tampilan";
+import { urlIsian } from "@/features/form-rm/url";
 import { BelumTertautPanel } from "@/features/form-rm/isian/BelumTertautPanel";
 import { requireAnyModule } from "@/server/rbac/guard";
 import { JENIS_KUNJUNGAN_KATEGORI } from "@/server/modules/kunjungan/kunjungan.types";
@@ -68,17 +70,7 @@ export default async function DetailFormPage({
 
   return (
     <FadeIn className="space-y-6">
-      <nav aria-label="Lokasi halaman" className="flex min-w-0 items-center gap-1.5 text-sm text-fg-muted">
-        <Link href="/form-rm" className="shrink-0 rounded-md font-medium transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring">
-          Katalog formulir
-        </Link>
-        <ChevronRight className="size-3.5 shrink-0 text-fg-subtle" aria-hidden />
-        <span className="truncate">{KATEGORI_FORM[def.kategori].label}</span>
-        <ChevronRight className="size-3.5 shrink-0 text-fg-subtle" aria-hidden />
-        <span aria-current="page" className="shrink-0 font-mono text-[13px] font-medium text-fg">
-          {def.kode}
-        </span>
-      </nav>
+      <JejakFormRm induk={[{ label: "Katalog Formulir", href: "/form-rm" }]} kini={def.kode} />
 
       <KepalaForm kode={def.kode} stat={stat} />
 
@@ -88,7 +80,7 @@ export default async function DetailFormPage({
         jumlahIsian={stat.total}
         sebelumDaftar={
           <>
-            {draf.length > 0 && <DrafAnda draf={draf} />}
+            {draf.length > 0 && <DrafAnda kode={def.kode} draf={draf} />}
             {def.tanpaPendaftaran && (
               <BelumTertautPanel kode={def.kode} items={belumTertaut} sekarang={new Date().toISOString()} bolehBuat={bolehBuat} />
             )}
@@ -138,7 +130,7 @@ function KepalaForm({ kode, stat }: { kode: string; stat: StatistikForm }) {
               {Kat.label}
             </span>
             {wajib.length > 0 && (
-              <span className="rounded-md bg-accent-soft px-1.5 text-xs font-medium leading-6 text-accent">Wajib {daftarDan(wajib)}</span>
+              <span className="rounded-md bg-teal-soft px-1.5 text-xs font-medium leading-6 text-teal">Wajib {daftarDan(wajib)}</span>
             )}
             {t.berulang && (
               <span className="rounded-md border border-dashed border-border-strong px-1.5 text-xs font-medium leading-6 text-fg-muted">
@@ -199,7 +191,7 @@ function KepalaForm({ kode, stat }: { kode: string; stat: StatistikForm }) {
 }
 
 /** Draf form ini yang dibuat pengguna — melanjutkan pekerjaan tanpa mencari pasien lagi. */
-function DrafAnda({ draf }: { draf: DrafSaya[] }) {
+function DrafAnda({ kode, draf }: { kode: string; draf: DrafSaya[] }) {
   return (
     <Card className="overflow-hidden rounded-xl">
       <section aria-labelledby="draf-anda">
@@ -216,7 +208,7 @@ function DrafAnda({ draf }: { draf: DrafSaya[] }) {
           {draf.map((d) => (
             <li key={d.id} className="shrink-0">
               <Link
-                href={`/form-rm/isian/${d.id}`}
+                href={urlIsian("formulir", { kode, id: d.id, nopen: d.nopen })}
                 className="group flex h-full w-64 items-start gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 shadow-xs transition-[border-color,box-shadow] hover:border-warning/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
               >
                 <span className="min-w-0 flex-1">

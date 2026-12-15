@@ -182,8 +182,8 @@ function RailRow({
     >
       <span className="min-w-0 flex-1 leading-snug wrap-break-word">{label}</span>
       {aktif > 0 && (
-        <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-accent" aria-label={`${aktif} sedang dilayani`}>
-          <span className="size-1.5 rounded-full bg-accent" />
+        <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-teal" aria-label={`${aktif} sedang dilayani`}>
+          <span className="size-1.5 rounded-full bg-teal" />
           {aktif}
         </span>
       )}

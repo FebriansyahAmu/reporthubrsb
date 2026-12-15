@@ -48,12 +48,18 @@ export type FormRmPatient = EpisodeSasaran & { kelengkapan: FormRmKelengkapan };
 
 export type FormRmListResult = {
   data: FormRmPatient[];
+  /** Halaman atas hasil setelah saring kelengkapan. */
   meta: PageMeta;
+  /** Semua episode dalam filter (sebelum saring kelengkapan), dasar ketiga hitungan. */
   total: number;
   /** Episode (dalam filter) yang semua form wajibnya FINAL. */
   lengkapCount: number;
   /** Episode yang punya form wajib tetapi belum semuanya FINAL. */
   belumLengkapCount: number;
+  /** Hasil dari semua tanggal: diminta, atau tak ada yang cocok dalam rentang. */
+  semuaTanggal: boolean;
+  /** Pencarian semua tanggal mencapai batas hasil → mungkin ada yang tak tampil. */
+  terpotong: boolean;
   updatedAt: string;
 };
 

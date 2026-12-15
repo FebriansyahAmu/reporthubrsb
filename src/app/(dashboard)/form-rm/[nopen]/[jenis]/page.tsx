@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
 import { definisiDariJenisLama } from "@/features/form-rm/registry";
+import { urlIsian, urlPasien } from "@/features/form-rm/url";
 import { requireAnyModule } from "@/server/rbac/guard";
 import { hakFormRm } from "@/server/modules/form-rm/form-rm.akses";
 import { nopenSchema } from "@/server/modules/form-rm/isian.schema";
@@ -19,5 +20,5 @@ export default async function RuteLamaForm({ params }: { params: Promise<{ nopen
   const def = definisiDariJenisLama(jenis);
   if (!def || !nopenSchema.safeParse(nopen).success) notFound();
   const id = (await hakFormRm(user)).boleh(def.kategori, "view") ? await cariIsianAktifEpisode(def.kode, nopen) : null;
-  redirect(id ? `/form-rm/isian/${id}` : `/form-rm/pasien/${nopen}`);
+  redirect(id ? urlIsian("pasien", { kode: def.kode, id, nopen }) : urlPasien(nopen));
 }

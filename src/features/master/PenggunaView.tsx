@@ -163,7 +163,7 @@ export function PenggunaView({
                         <div className="flex items-center gap-1.5">
                           <p className="truncate font-medium text-fg">{u.namaLengkap}</p>
                           {u.authSource === "SIMGOS" && (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-accent ring-1 ring-inset ring-accent/20">
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-soft px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-teal ring-1 ring-inset ring-teal/20">
                               <Server className="size-2.5" /> SIMGOS
                             </span>
                           )}

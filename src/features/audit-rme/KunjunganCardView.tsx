@@ -18,7 +18,7 @@ const AVATAR_TONE: Record<BadgeTone, string> = {
   success: "bg-success-soft text-success",
   warning: "bg-warning-soft text-warning",
   danger: "bg-danger-soft text-danger",
-  accent: "bg-accent-soft text-accent",
+  accent: "bg-teal-soft text-teal",
   neutral: "bg-surface-2 text-fg-muted",
 };
 
@@ -81,7 +81,7 @@ export function KunjunganCardView({ k, onOpen }: { k: KunjunganCard; onOpen?: ()
           {fmtWaktu(k.masuk)}
         </span>
         {k.jenis.id === 3 && (
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">Hari ke-{k.hariRawat}</span>
+          <span className="rounded-full bg-teal-soft px-2 py-0.5 text-[11px] font-medium text-teal">Hari ke-{k.hariRawat}</span>
         )}
         {k.status !== "SELESAI" && (
           <Badge tone={batal ? "danger" : "accent"} dot className="px-2 py-0 text-[11px]">

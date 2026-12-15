@@ -995,7 +995,7 @@ function BarisSep({ e, aktif, onPilih }: { e: SepKontrol; aktif: boolean; onPili
       </td>
       <td data-label="Surat" className={cn(sel, LABEL_TUMPUK)}>
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className={cn("rounded px-1 text-[10px] font-semibold", e.surat.jenis === 1 ? "bg-accent-soft text-accent" : "bg-brand-soft text-brand-soft-fg")}>
+          <span className={cn("rounded px-1 text-[10px] font-semibold", e.surat.jenis === 1 ? "bg-teal-soft text-teal" : "bg-brand-soft text-brand-soft-fg")}>
             {JENIS_KONTROL[e.surat.jenis].label}
           </span>
           <span className="font-mono text-[11px] text-fg">{e.surat.noSurat}</span>

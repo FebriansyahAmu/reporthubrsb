@@ -156,7 +156,7 @@ export async function daftarBelumTertaut(def: DefinisiForm, userId: string, bata
   if (!def.tanpaPendaftaran) return [];
   const rows = await getAppDb().formRmIsian.findMany({
     where: { formKode: def.kode, status: "DRAF", ...BELUM_TERTAUT },
-    select: { id: true, dibuatOlehId: true, createdAt: true, updatedAt: true, identitasSementara: true },
+    select: { id: true, rev: true, dibuatOlehId: true, createdAt: true, updatedAt: true, identitasSementara: true },
     orderBy: { createdAt: "desc" },
     take: batas,
   });
@@ -166,6 +166,7 @@ export async function daftarBelumTertaut(def: DefinisiForm, userId: string, bata
     return [
       {
         id: r.id,
+        rev: r.rev,
         sebutan: s.sebutan,
         jenisKelamin: adalahJk(s.jenisKelamin) ? s.jenisKelamin : "",
         perkiraanUmur: s.perkiraanUmur,

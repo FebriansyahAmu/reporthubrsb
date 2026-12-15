@@ -1444,6 +1444,34 @@ Baris rawat inap di pemilih pasien setiap formulir menampilkan bed dan kamar dar
 - SIMRS tidak punya kolom jenis bed; jenisnya dibaca dari nama bed (`bed.ts`). Bed dibedakan menurut ID, karena "BED 1" dan nama kamar berulang di tiap kelas.
 - IGD dan rawat jalan tidak menampilkan bed (tidak dicatat di SIMRS).
 
+### Daftar per pasien memakai shadcn (15 Des 2026)
+
+Halaman `/form-rm/pasien` didesain ulang dengan shadcn/ui (Base UI), halaman pertama yang memakainya. Kode: `src/features/form-rm/daftar-pasien/`.
+
+- Tampilan kartu atau tabel; pilihan diingat di perangkat (cookie 1 tahun). Tabel menjadi baris bertumpuk bila wadahnya < 48rem.
+- Saringan kelengkapan (`kelengkapan=belum|lengkap`) menggantikan tiga kartu angka; hitungannya sebelum saringan itu sendiri.
+- Saringan disimpan di URL dan cookie sesi 12 jam (path daftar). Kata kunci pencarian tidak disimpan karena berisi identitas pasien.
+- shadcn: komponen di `src/components/shadcn`, token di `src/app/shadcn.css` (dipetakan ke token Maritime), konfigurasi `components.json`. Warna lama `accent` bernama `teal`. Halaman lama tetap memakai `src/components/ui`.
+
+Profil pasien (`/form-rm/pasien/[nopen]`) punya filter layanan Semua / Rawat Jalan / IGD / Rawat Inap (`FormulirPasien.tsx`, `?layanan=`). Dasarnya `sasaran.jenis` form, sama dengan katalog. Pita form wajib tidak ikut tersaring; menekan kode form yang tersembunyi mengembalikan filter ke Semua.
+
+### Alamat isian mengikuti pintu masuk (15 Des 2026)
+
+Per Pasien adalah pintu utama; Katalog Formulir dan Riwayat tetap ada untuk pekerjaan per formulir. Sebelumnya isian hanya punya satu alamat (`/form-rm/isian/<id>`) yang terbaca sebagai bagian katalog, sehingga petugas yang mulai dari pasien dibawa kembali ke katalog.
+
+| Pintu | Alamat isian | Tombol ← |
+|---|---|---|
+| Per Pasien | `/form-rm/pasien/<nopen>/isian/<id>` | pasien itu |
+| Per Pasien, belum tertaut | `/form-rm/pasien/belum-terdaftar/isian/<id>` | daftar pasien |
+| Katalog Formulir | `/form-rm/f/<kode>/isian/<id>` | daftar formulir itu |
+| Riwayat Pengisian | `/form-rm/riwayat/isian/<id>` | riwayat |
+
+- Semua tautan dibuat lewat `features/form-rm/url.ts`; halaman bersama di `app/(dashboard)/form-rm/_isian/HalamanIsian.tsx`.
+- `/form-rm/isian/<id>` tetap berlaku dan dialihkan (307) ke alamat pasien. NOPEN atau kode form yang tidak cocok dengan isiannya juga dialihkan ke alamat yang benar, sebelum pembukaan dicatat di audit.
+- Form berlanjut IGD → rawat inap: NOPEN di alamat pasien = konteks; di pintu lain tetap `?dari=`.
+- Per Pasien: tombol **Triase pasien baru** dan daftar **Belum terdaftar di SIMRS**; pencarian No. RM / NIK / NOPEN / nama ke semua tanggal, otomatis bila rentang tidak punya hasil (`semua=1` bila diminta). Batas 50 pasien / 300 kunjungan ruang, ditandai bila tercapai.
+- Daftar **Belum terdaftar di SIMRS** tertutup menjadi satu baris: jumlah pasien + 3 terbaru; dibuka menampilkan semuanya. **Hapus** (izin ubah kategori triase, alasan wajib) memakai aksi `BATALKAN`: triase hilang dari daftar, tetapi isinya tetap di Riwayat Pengisian berstatus Batal dengan revisi bersegel dan audit. Tidak ada hapus permanen (§6.3). Daftar mengirim `rev`, sehingga triase yang baru disimpan atau ditautkan petugas lain tidak ikut terhapus (409).
+
 ## 17. Sumber
 
 - Kode: `src/server/modules/form-rm/*`, `src/features/form-rm/*` (termasuk `isian/`), `src/app/(dashboard)/form-rm/*`, `src/app/print/form-rm/*`, `src/app/api/form-rm/*`, `prisma/app/schema.prisma` (model `FormRm*`), `src/server/lib/request.ts`.

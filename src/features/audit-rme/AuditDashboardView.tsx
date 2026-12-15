@@ -19,7 +19,7 @@ type Tone = "brand" | "success" | "accent" | "warning" | "neutral";
 const TONE_BG: Record<Tone, string> = {
   brand: "bg-brand-soft text-brand",
   success: "bg-success-soft text-success",
-  accent: "bg-accent-soft text-accent",
+  accent: "bg-teal-soft text-teal",
   warning: "bg-warning-soft text-warning",
   neutral: "bg-surface-2 text-fg-muted",
 };
@@ -141,7 +141,7 @@ export function AuditDashboardView() {
             <AuditTrendChart
               ariaLabel="Tren login harian"
               data={d.trenLogin.map((r) => ({ date: r.date, values: [r.total] }))}
-              series={[{ key: "login", label: "Login", color: "var(--accent)" }]}
+              series={[{ key: "login", label: "Login", color: "var(--teal)" }]}
             />
           </Section>
         </>

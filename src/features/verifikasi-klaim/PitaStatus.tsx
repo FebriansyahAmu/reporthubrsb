@@ -53,7 +53,7 @@ export function PitaStatus({
                     "text-danger": tone === "danger",
                     "text-brand": tone === "brand",
                     "text-warning": tone === "warning",
-                    "text-accent": tone === "accent",
+                    "text-teal": tone === "accent",
                     "text-success": tone === "success",
                   })}
                   aria-hidden
