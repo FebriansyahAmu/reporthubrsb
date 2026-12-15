@@ -27,6 +27,7 @@ const TABLES = [
   "form_rm_perangkat_ttd",
   "form_rm_tautan_episode",
   "form_rm_isian_log",
+  "form_rm_lampiran",
 ];
 
 // Env: utamakan process.env (env_file Docker), fallback baca .env dari root.

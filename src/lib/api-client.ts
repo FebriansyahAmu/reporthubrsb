@@ -71,6 +71,33 @@ export async function apiUpload<T>(url: string, form: FormData): Promise<T> {
   return baca<T>(await fetch(url, { method: "POST", headers: { Accept: "application/json" }, body: form }));
 }
 
+/**
+ * Seperti `apiUpload`, dengan kemajuan 0–1 (fetch belum bisa melaporkan kemajuan
+ * unggahan). Dibatalkan lewat `signal` → menolak dengan `AbortError`.
+ */
+export function apiUploadProgres<T>(
+  url: string,
+  form: FormData,
+  { onProgres, signal }: { onProgres?: (bagian: number) => void; signal?: AbortSignal } = {},
+): Promise<T> {
+  return new Promise((selesai, gagal) => {
+    const batal = () => gagal(new DOMException("Unggahan dibatalkan", "AbortError"));
+    if (signal?.aborted) return batal();
+    const x = new XMLHttpRequest();
+    const hentikan = () => x.abort();
+    signal?.addEventListener("abort", hentikan, { once: true });
+    x.open("POST", url);
+    x.setRequestHeader("Accept", "application/json");
+    x.upload.onprogress = (e) => e.lengthComputable && onProgres?.(e.loaded / e.total);
+    x.onloadend = () => signal?.removeEventListener("abort", hentikan);
+    x.onabort = batal;
+    x.onerror = () => gagal(new ApiError("Koneksi ke server terputus. Coba lagi.", 0, "JARINGAN"));
+    x.onload = () =>
+      baca<T>(new Response(x.responseText, { status: x.status })).then(selesai, gagal);
+    x.send(form);
+  });
+}
+
 export async function apiDelete<T>(url: string): Promise<T> {
   return baca<T>(await fetch(url, { method: "DELETE", headers: { Accept: "application/json" } }));
 }

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Unlink } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
-import { Label } from "@/components/ui/Field";
+import { Loader2, Unlink } from "lucide-react";
+import { Button } from "@/components/shadcn/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/shadcn/dialog";
+import { Textarea } from "@/components/shadcn/textarea";
 import { useToast } from "@/components/ui/Toast";
 import { apiPost, pesanGalat } from "@/lib/api-client";
 
@@ -44,51 +44,50 @@ export function LepasTautanButton({ id, terpisah }: { id: string; terpisah: bool
   }
 
   return (
-    <>
-      <Button variant="secondary" size="sm" icon={<Unlink className="size-4" />} onClick={() => setBuka(true)}>
+    <Dialog open={buka} onOpenChange={(o) => !sibuk && setBuka(o)}>
+      <DialogTrigger render={<Button variant="outline" size="sm" className="pointer-coarse:h-9" />}>
+        <Unlink data-icon="inline-start" aria-hidden />
         {terpisah ? "Ubah keputusan" : "Lepas tautan"}
-      </Button>
-      <Modal
-        open={buka}
-        onClose={() => setBuka(false)}
-        dismissible={!sibuk}
-        title={judul}
-        description="Isian tidak berubah. Tautan tetap tercatat sebagai dilepas, beserta alasan dan nama Anda."
-        icon={<Unlink className="mt-0.5 size-4 text-danger" />}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setBuka(false)} disabled={sibuk}>
-              Kembali
-            </Button>
-            <Button variant="danger" onClick={kirim} disabled={!cukup} loading={sibuk}>
-              {terpisah ? "Batalkan keputusan" : "Lepas tautan"}
-            </Button>
-          </>
-        }
-      >
-        <Label htmlFor={`alasan-lepas-${id}`}>Alasan (wajib, tercatat)</Label>
-        <textarea
-          id={`alasan-lepas-${id}`}
-          rows={3}
-          autoFocus
-          maxLength={ALASAN_MAKS}
-          value={alasan}
-          onChange={(e) => setAlasan(e.target.value)}
-          placeholder="mis. Episode IGD itu kunjungan lain, bukan asal rawat inap ini"
-          className="w-full rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
-        />
-        <div className="mt-1 flex justify-between text-[11px] text-fg-subtle">
-          <span>{cukup ? "" : `Minimal ${ALASAN_MIN} karakter`}</span>
-          <span className="tabular-nums">
-            {alasan.length}/{ALASAN_MAKS}
-          </span>
-        </div>
-        {galat && (
-          <p role="alert" className="mt-2 text-xs text-danger">
-            {galat}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{judul}</DialogTitle>
+          <DialogDescription>Isian tidak berubah. Tautan tetap tercatat sebagai dilepas, beserta alasan dan nama Anda.</DialogDescription>
+        </DialogHeader>
+        <div>
+          <label htmlFor={`alasan-lepas-${id}`} className="mb-1 block text-xs font-medium">
+            Alasan (wajib, tercatat)
+          </label>
+          <Textarea
+            id={`alasan-lepas-${id}`}
+            maxLength={ALASAN_MAKS}
+            value={alasan}
+            onChange={(e) => setAlasan(e.target.value)}
+            placeholder="Misalnya: kunjungan IGD itu bukan asal rawat inap ini"
+            aria-describedby={`hitung-lepas-${id}`}
+          />
+          <p id={`hitung-lepas-${id}`} className="mt-1 flex justify-between text-xs tabular-nums text-muted-foreground">
+            <span>{cukup ? "" : `Minimal ${ALASAN_MIN} karakter`}</span>
+            <span>
+              {alasan.length}/{ALASAN_MAKS}
+            </span>
           </p>
-        )}
-      </Modal>
-    </>
+          {galat && (
+            <p role="alert" className="mt-2 text-xs text-danger-ink">
+              {galat}
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button size="sm" variant="outline" onClick={() => setBuka(false)} disabled={sibuk}>
+            Kembali
+          </Button>
+          <Button size="sm" variant="destructive" onClick={kirim} disabled={!cukup || sibuk}>
+            {sibuk && <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden />}
+            {terpisah ? "Batalkan keputusan" : "Lepas tautan"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

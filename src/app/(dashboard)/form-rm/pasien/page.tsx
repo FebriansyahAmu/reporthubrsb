@@ -9,6 +9,7 @@ import { DaftarPasienView, type RuanganJenis } from "@/features/form-rm/daftar-p
 import { COOKIE_SARING, COOKIE_TAMPILAN, tampilanDari, uraiSaring } from "@/features/form-rm/daftar-pasien/saring";
 import { MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
 import { JENIS_KUNJUNGAN, LABEL_JENIS_KUNJUNGAN } from "@/features/form-rm/registry";
+import { cn } from "@/lib/cn";
 import { tanggalHariIniWita } from "@/lib/format";
 import { requireAnyModule } from "@/server/rbac/guard";
 import { JENIS_KUNJUNGAN_KATEGORI } from "@/server/modules/kunjungan/kunjungan.types";
@@ -54,7 +55,7 @@ export default async function DaftarPasienFormRmPage() {
         description={`Pasien ${jenis.map((j) => LABEL_JENIS_KUNJUNGAN[j]).join(", ")}. Pilih pasien untuk melihat dan mengisi semua formulirnya.`}
         action={
           <div className="flex flex-wrap gap-2">
-            <Link href="/form-rm" data-slot="button" className={buttonVariants({ variant: "outline" })}>
+            <Link href="/form-rm" data-slot="button" className={cn(buttonVariants({ variant: "outline" }))}>
               <LayoutGrid aria-hidden />
               Katalog Formulir
             </Link>

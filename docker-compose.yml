@@ -23,7 +23,8 @@ services:
       STORAGE_DIR: /app/storage
     # Berkas aplikasi di disk, metadata di DB: sisipan & PDF Paket Klaim
     # (storage/klaim/<nopen>/…) dan foto barang Inventaris
-    # (storage/inventaris/foto/<KODE>/…). Folder biasa di samping file ini →
+    # (storage/inventaris/foto/<KODE>/…), dan berkas penunjang pasien Form RM
+    # (storage/form-rm/berkas/<nopen>/…). Folder biasa di samping file ini →
     # bisa dibuka & di-backup langsung. SEKALI di server, sebelum `up`:
     #   mkdir -p storage && sudo chown -R 1001:1001 storage
     # (container berjalan sebagai nextjs UID 1001; tanpa chown unggahan gagal

@@ -30,6 +30,7 @@ import {
   ListChecks,
   NotebookPen,
   PackageSearch,
+  Paperclip,
   ReceiptText,
   ShieldCheck,
   SlidersHorizontal,
@@ -42,6 +43,7 @@ import {
 import {
   DAFTAR_KATEGORI,
   KATEGORI_FORM,
+  MODUL_BERKAS_FORM_RM,
   MODUL_FORM_RM,
   MODUL_KELOLA_FORM_RM,
   MODUL_PERANGKAT_TTD,
@@ -197,6 +199,17 @@ export const MODULES: readonly AppModule[] = [
       order: 50 + (i + 1) / 100,
     }),
   ),
+  {
+    key: MODUL_BERKAS_FORM_RM,
+    group: "Form RM",
+    label: "Berkas Penunjang Pasien",
+    description:
+      "Lihat & unggah lembar EKG, hasil rontgen, lab, dan dokumen lain di halaman pasien. Sudah termasuk dalam Semua Kategori",
+    icon: Paperclip,
+    apiPrefixes: ["/api/form-rm/berkas"],
+    actions: ["view", "create"],
+    order: 50.9,
+  },
   {
     key: MODUL_KELOLA_FORM_RM,
     group: "Form RM",

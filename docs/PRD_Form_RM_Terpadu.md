@@ -183,7 +183,7 @@ flowchart LR
 
 ### 6.2. Alur pasien lebih dulu (dipertahankan)
 
-Daftar pasien → profil episode → semua form yang relevan untuk episode itu, dikelompokkan per kategori beserta statusnya. Kartu form berwarna menurut status: kuning = draf belum final, hijau = final, putih = belum diisi (lihat §16 "Profil pasien"). Kedua alur membuka halaman isian yang sama.
+Daftar pasien → profil episode → semua form yang relevan untuk episode itu, dikelompokkan per kategori beserta statusnya. Kartu form berwarna menurut status: kuning = draf belum final, hijau = final, putih = belum diisi (lihat §16 "Halaman pasien & berkas penunjang"). Kedua alur membuka halaman isian yang sama.
 
 ### 6.3. Siklus hidup isian
 
@@ -998,6 +998,8 @@ Formulir resmi RM 70 (foto kertas dari RS), **F4 potret, 2 halaman bolak-balik**
 
 ### Profil pasien — tata letak & warna status (14 Okt 2026)
 
+> Tata letaknya diganti 15 Des 2026, lihat "Halaman pasien & berkas penunjang". Arti warna status tetap berlaku.
+
 **Permintaan:** halaman `/form-rm/pasien/[nopen]` dirapikan (rapi, solid, responsif). Kartu form kuning selama isian belum difinalkan, hijau setelah final.
 
 **Tata letak:**
@@ -1453,7 +1455,7 @@ Halaman `/form-rm/pasien` didesain ulang dengan shadcn/ui (Base UI), halaman per
 - Saringan disimpan di URL dan cookie sesi 12 jam (path daftar). Kata kunci pencarian tidak disimpan karena berisi identitas pasien.
 - shadcn: komponen di `src/components/shadcn`, token di `src/app/shadcn.css` (dipetakan ke token Maritime), konfigurasi `components.json`. Warna lama `accent` bernama `teal`. Halaman lama tetap memakai `src/components/ui`.
 
-Profil pasien (`/form-rm/pasien/[nopen]`) punya filter layanan Semua / Rawat Jalan / IGD / Rawat Inap (`FormulirPasien.tsx`, `?layanan=`). Dasarnya `sasaran.jenis` form, sama dengan katalog. Pita form wajib tidak ikut tersaring; menekan kode form yang tersembunyi mengembalikan filter ke Semua.
+Profil pasien (`/form-rm/pasien/[nopen]`) punya filter layanan Semua / Rawat Jalan / IGD / Rawat Inap (`profil-pasien/DaftarFormulir.tsx`, `?layanan=`). Dasarnya `sasaran.jenis` form, sama dengan katalog. Pita form wajib tidak ikut tersaring; menekan kode form yang tersembunyi mengembalikan filter ke Semua.
 
 ### Alamat isian mengikuti pintu masuk (15 Des 2026)
 
@@ -1471,6 +1473,31 @@ Per Pasien adalah pintu utama; Katalog Formulir dan Riwayat tetap ada untuk peke
 - Form berlanjut IGD → rawat inap: NOPEN di alamat pasien = konteks; di pintu lain tetap `?dari=`.
 - Per Pasien: tombol **Triase pasien baru** dan daftar **Belum terdaftar di SIMRS**; pencarian No. RM / NIK / NOPEN / nama ke semua tanggal, otomatis bila rentang tidak punya hasil (`semua=1` bila diminta). Batas 50 pasien / 300 kunjungan ruang, ditandai bila tercapai.
 - Daftar **Belum terdaftar di SIMRS** tertutup menjadi satu baris: jumlah pasien + 3 terbaru; dibuka menampilkan semuanya. **Hapus** (izin ubah kategori triase, alasan wajib) memakai aksi `BATALKAN`: triase hilang dari daftar, tetapi isinya tetap di Riwayat Pengisian berstatus Batal dengan revisi bersegel dan audit. Tidak ada hapus permanen (§6.3). Daftar mengirim `rev`, sehingga triase yang baru disimpan atau ditautkan petugas lain tidak ikut terhapus (409).
+
+### Halaman pasien & berkas penunjang (15 Des 2026)
+
+`/form-rm/pasien/[nopen]` memakai shadcn (`features/form-rm/profil-pasien/`):
+
+- **Sampul:** identitas, form wajib per segmen, dan satu langkah **Berikutnya** (`formBerikutnya`): draf wajib, lalu wajib yang belum diisi, lalu draf lain.
+- **Formulir** berupa baris per kategori, bukan kartu besar. Kuning = draf, hijau = final, selalu disertai ikon dan teks.
+- **Berkas penunjang** di kolom kanan (wadah ≥ 56rem) atau di bawah formulir, dengan pintasan di sampul.
+
+Berkas penunjang = dokumen dari luar formulir: EKG, rontgen, USG, CT/MRI, lab, surat rujukan, dokumen lain (wajib berketerangan).
+
+| Hal | Aturan |
+|---|---|
+| Isi | PDF, JPG, PNG ≤ 10 MB, jenis diperiksa server dari byte-nya. Berkas dikirim apa adanya; hanya foto > 10 MB dan WebP yang dijadikan JPG di browser |
+| Simpan | `STORAGE_DIR/form-rm/berkas/<nopen>/`, metadata di tabel `form_rm_lampiran` (reporthub). SIMGOS tidak disentuh |
+| Batas | 50 berkas per pendaftaran; berkas yang sama di pendaftaran yang sama → 409 |
+| Baca | sha256 dicocokkan setiap kali dibuka; berbeda → 409 |
+| Episode terkait | Berkas IGD asal dan rawat inap lanjutannya ikut tampil |
+| Hapus | Pengunggah atau `form-rm.kelola`, alasan wajib. Hanya ditandai; berkas dan alasannya tetap tersimpan |
+| Izin | `form-rm` atau `form-rm.berkas` (lihat / buat). Izin satu kategori form tidak membukanya |
+| Audit | `form-rm.berkas.unggah` / `.unduh` / `.hapus`, tanpa identitas pasien |
+
+API: `POST /api/form-rm/pasien/[nopen]/berkas`, `GET /api/form-rm/berkas/[id]` (`?mode=miniatur|unduh`), `POST /api/form-rm/berkas/[id]/hapus`.
+
+**Rilis:** jalankan `docker compose run --rm migrate scripts/db/migrate-form-rm.mjs` sebelum aplikasi baru dinyalakan (menambah satu tabel). Cadangan folder `storage` kini juga memuat berkas pasien.
 
 ## 17. Sumber
 
