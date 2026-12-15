@@ -12,6 +12,7 @@ import {
   labelSasaran,
   pesanBukanSasaran,
   saringLeg,
+  sasaranKetat,
 } from "./registry";
 import { TAMPILAN_FORM } from "./tampilan";
 
@@ -89,6 +90,7 @@ describe("registri form RM", () => {
     expect(slot("RM.41")).toEqual(["petugasTtd", "saksiTtd", "pernyataTtd"]);
     expect(slot("RM.50")).toEqual([]);
     expect(slot("RM.70")).toEqual([]);
+    for (const kode of ["BP.IGD", "BP.RI"]) expect(slot(kode)).toEqual(["pesertaTtd", "kepalaTtd"]);
     const rm50 = definisiForm("RM.50")!;
     const hasil: string[] = [];
     rm50.petaTtd({ ...(rm50.kosong() as object), kantong: [{ paraf: "" }, { paraf: "" }] }, (v, s) => (hasil.push(s), v));
@@ -168,6 +170,21 @@ describe("registri form RM", () => {
     expect(pesanBukanSasaran(s)).toBe(
       "Formulir ini hanya untuk pasien IRDO & Perawatan OBGYN; pendaftaran ini tidak punya kunjungan di ruang tersebut",
     );
+  });
+
+  it("Bukti Pelayanan: IGD & rawat inap terpisah dan ketat, tanpa jalur tanpa-pendaftaran", () => {
+    const leg = (jenis: number) => ({ jenis, ruanganId: "101010102" });
+    for (const [kode, jenis, lain] of [["BP.IGD", 2, 3], ["BP.RI", 3, 2]] as const) {
+      const d = definisiForm(kode)!;
+      expect([d.sasaran.jenis, d.berulang, d.wajibUntuk, d.berlanjut, d.tanpaPendaftaran ?? false], kode).toEqual([[jenis], false, [], undefined, false]);
+      expect(sasaranKetat(d.sasaran), kode).toBe(true);
+      expect(cocokSasaran(d.sasaran, [leg(jenis)]), kode).toBe(true);
+      expect(cocokSasaran(d.sasaran, [leg(lain)]), kode).toBe(false);
+      const dariSimrs = d.simrs.flatMap((b) => b.kolom.map((k) => k.path));
+      for (const p of d.tertaut!) expect(dariSimrs, `${kode}:${p}`).toContain(p);
+    }
+    expect(sasaranKetat(definisiForm("RM.70")!.sasaran)).toBe(true);
+    expect(sasaranKetat(definisiForm("RM.41")!.sasaran)).toBe(false);
   });
 
   it("form tanpa batas ruangan: cocok per jenis kunjungan saja, pesan lama tetap", () => {

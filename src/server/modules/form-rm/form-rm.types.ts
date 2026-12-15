@@ -3,6 +3,7 @@
  * reporthub). Type-only → aman diimpor client & server.
  */
 import type { PageMeta } from "@/lib/types";
+import type { BedTerisi } from "@/features/form-rm/bed";
 import type { JenisKunjungan, KodeForm } from "@/features/form-rm/registry";
 import type { RingkasIsian } from "./isian.types";
 import type { RantaiRingkas } from "./rantai.inti";
@@ -61,6 +62,8 @@ export type PasienSasaran = EpisodeSasaran & {
   isian: RingkasIsian | null;
   /** Rantai IGD → RI episode rawat inap (form berlanjut); null = tanpa rantai. */
   rantai: RantaiRingkas | null;
+  /** Bed rawat inap, terawal dulu (terakhir = yang ditempati); kosong untuk IGD/rawat jalan. */
+  bed: BedTerisi[];
 };
 
 export type DaftarPasienForm = {

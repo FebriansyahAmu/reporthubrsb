@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowRightLeft, DoorOpen, GitMerge, Info, RefreshCw, Search, Split, UsersRound } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, BedDouble, DoorOpen, GitMerge, Info, RefreshCw, Search, Split, UsersRound } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { InputWithIcon, Label } from "@/components/ui/Field";
 import { NumberedPagination } from "@/components/ui/NumberedPagination";
@@ -16,6 +16,7 @@ import { formatDateTime, formatJam } from "@/lib/format";
 import { useAsyncData } from "@/lib/useAsyncData";
 import { useDebounce } from "@/lib/useDebounce";
 import { urlIsian } from "./berlanjut";
+import { LABEL_BED, type BedTerisi } from "./bed";
 import { MIN_CARI, tafsirCari } from "./cari";
 import { statusPasien } from "./kelengkapan";
 import { jenisDariLayanan, LAYANAN, layananDariJenis, TITIK_LAYANAN, type KunciLayanan } from "./layanan";
@@ -352,6 +353,7 @@ function BarisPasien({
           <DoorOpen className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" aria-hidden />
           <span className="min-w-0 truncate">{p.ruang}</span>
         </p>
+        {p.jenis === 3 && <InfoBed bed={p.bed} dirawat={p.dirawat} />}
         <p className="text-xs text-fg-muted">Masuk {formatDateTime(p.masuk)}</p>
       </div>
 
@@ -398,6 +400,54 @@ function BarisPasien({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Bed rawat inap: nama bed & kamar persis seperti di SIMRS; bed sementara
+ * (boarding / titip / ekstra) diberi label. Pasien yang pernah pindah
+ * menampilkan bed sebelumnya, mis. dari boarding ke bed rawat inap.
+ */
+function InfoBed({ bed, dirawat }: { bed: BedTerisi[]; dirawat: boolean }) {
+  const kini = bed.at(-1);
+  if (!kini?.nama) {
+    return (
+      <p className="flex items-start gap-1.5 text-fg-subtle">
+        <BedDouble className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        Bed tidak tercatat di SIMRS
+      </p>
+    );
+  }
+  const sebelum = bed.slice(0, -1);
+  return (
+    <>
+      <p className="flex min-w-0 items-start gap-1.5 text-fg">
+        <BedDouble className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" aria-hidden />
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span className="sr-only">{dirawat ? "Bed saat ini:" : "Bed terakhir:"}</span>
+          <span className="min-w-0 break-words">
+            <b className="font-semibold">{kini.nama}</b>
+            {kini.kamar && `, kamar ${kini.kamar}`}
+          </span>
+          {kini.jenis !== "ranap" && (
+            <span className="inline-flex items-center rounded-full bg-warning-soft px-2 text-[11px] font-medium leading-5 text-warning">
+              {LABEL_BED[kini.jenis]}
+            </span>
+          )}
+        </span>
+      </p>
+      {sebelum.length > 0 && (
+        <p className="pl-5 text-xs text-fg-muted">
+          Sebelumnya{" "}
+          {sebelum
+            .map(
+              (b) =>
+                `${b.nama ?? "bed tidak tercatat"}${b.ruang && b.ruang !== kini.ruang ? ` (${b.ruang})` : ""} sejak ${formatDateTime(b.masuk)}`,
+            )
+            .join(", lalu ")}
+        </p>
+      )}
+    </>
   );
 }
 

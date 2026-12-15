@@ -13,7 +13,7 @@ import {
 import { ambilPath, normalkanAsal, pasangPath, samaNilai, type AsalIsian } from "@/features/form-rm/asal";
 import { bentukIsian, daunBeda, nilaiDi, tumpang, type Perubahan } from "@/features/form-rm/gabung";
 import type { AksiForm, HakForm } from "@/features/form-rm/hak";
-import { cocokSasaran, definisiForm, pesanBukanSasaran, type DefinisiForm } from "@/features/form-rm/registry";
+import { cocokSasaran, definisiForm, pesanBukanSasaran, sasaranKetat, type DefinisiForm } from "@/features/form-rm/registry";
 import { pangkasTeksPanjang } from "@/features/form-rm/skema";
 import { JK_SEMENTARA, SYARAT_TERTAUT, type IdentitasSementara } from "@/features/form-rm/sementara";
 import {
@@ -218,11 +218,11 @@ export async function bukaAtauBuatIsian(input: BuatIsianInput, aktor: AktorForm)
 
   const [header, legs, nopenSimrs] = await Promise.all([
     getFormRmHeader(subjek),
-    def.sasaran.ruangan ? legEpisode(subjek) : null,
+    sasaranKetat(def.sasaran) ? legEpisode(subjek) : null,
     episodeSimrs(def, subjek),
   ]);
   if (!header) throw new NotFoundError("Pendaftaran tidak ditemukan atau tidak aktif");
-  // Form berbatas ruangan (mis. partograf): hanya episode yang pernah di ruang itu.
+  // Sasaran ketat (partograf: ruang persalinan; Bukti Pelayanan: IGD / rawat inap saja).
   if (legs && !cocokSasaran(def.sasaran, legs)) throw new BusinessRuleError(pesanBukanSasaran(def.sasaran));
   // Form berlanjut: isi otomatis dari episode terakhir rantai (RI), identitas tetap episode akar.
   const headerSimrs = nopenSimrs === subjek ? header : ((await getFormRmHeader(nopenSimrs)) ?? header);
@@ -556,7 +556,7 @@ export async function terapkanSimrs(
  * tak lagi aktif di SIMRS → null (nilai tersimpan dipertahankan).
  */
 async function bekukanTertaut(def: DefinisiForm, row: BarisIsian) {
-  const gagal = new ServiceUnavailableError("Data SIMRS untuk kolom tertaut (mis. keadaan keluar) tidak dapat dibaca. Coba finalkan lagi sebentar lagi.");
+  const gagal = new ServiceUnavailableError("Data SIMRS untuk kolom tertaut (mis. keadaan keluar, tindakan) tidak dapat dibaca. Coba finalkan lagi sebentar lagi.");
   const nopen = await episodeSimrs(def, row.nopen);
   const header = await getFormRmHeader(nopen).catch(() => {
     throw gagal;

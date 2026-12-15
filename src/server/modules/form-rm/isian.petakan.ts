@@ -1,4 +1,5 @@
 import { terisi, type SumberId } from "@/features/form-rm/asal";
+import { keadaanKeluarBukti, LAYANAN_BUKTI, MAKS_RENCANA, MAKS_TEKS_RENCANA, MAKS_TINDAKAN, type KodeBukti } from "@/features/form-rm/bukti.constants";
 import { jkDariHeader, umurTahun } from "@/features/form-rm/persetujuan/informasi";
 import type { KodeForm } from "@/features/form-rm/registry";
 import { tindakanRujukan } from "@/features/form-rm/rm33.constants";
@@ -7,7 +8,21 @@ import { GOLONGAN_DARAH } from "@/features/form-rm/rm50.constants";
 import { bulatSetengahJam, TEMPAT_RS } from "@/features/form-rm/rm70.constants";
 import type { DiagnosaRow, TriaseSimgosRow } from "./form-rm.dal";
 import type { FormRmHeader, KeluarSimrs, TriaseForm, TriaseSimrs } from "./form-rm.types";
-import type { AlergiRow, EdukasiRow, EpisodeRow, KeluargaRow, MorseRow, ObstetriRow, PulangRow, RujukanRow, SosialRow } from "./isian.sumber.dal";
+import type {
+  AlergiRow,
+  EdukasiRow,
+  EpisodeRow,
+  KeluargaRow,
+  MorseRow,
+  ObstetriRow,
+  PerawatanRow,
+  PesertaRow,
+  PulangRow,
+  RencanaTerapiRow,
+  RujukanRow,
+  SosialRow,
+  TindakanBuktiRow,
+} from "./isian.sumber.dal";
 
 /**
  * PEMETAAN ISI OTOMATIS (PRD §8.3) — fungsi MURNI: baris sumber SIMGOS → nilai
@@ -29,6 +44,10 @@ export type TipeSumber = {
   rujukan: RujukanRow;
   alergi: AlergiRow[];
   obstetri: ObstetriRow;
+  perawatan: PerawatanRow[];
+  tindakan: TindakanBuktiRow[];
+  rencanaTerapi: RencanaTerapiRow[];
+  peserta: PesertaRow;
 };
 
 /** Hasil sumber yang ADA datanya (sumber kosong / gagal tidak dicantumkan). */
@@ -339,6 +358,79 @@ export function teksDiagnosis(rows: readonly DiagnosaRow[]): string {
     return nama && k ? `${nama} (${k})` : nama || k;
   });
   return [...new Set(teks.filter(Boolean))].join("; ");
+}
+
+/* ---------------------------------------------------------- bukti pelayanan */
+
+/** Teks SIMRS dipangkas ke batas kolom: kolom tertaut ditempel langsung, jadi harus selalu lolos skema. */
+const potong = (s: string | null | undefined, maks: number) => {
+  const t = bersih(s);
+  return t.length > maks ? `${t.slice(0, maks - 1)}…` : t;
+};
+
+/** Huruf besar semua dari SIMRS ("BELUM SEMBUH") → huruf besar di awal kata. */
+const judulkan = (s: string) =>
+  s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s)\p{L}/gu, (h) => h.toUpperCase()) : s;
+
+/** Bukti Pelayanan: hanya kunjungan berjenis formulirnya (IGD / rawat inap) yang masuk ringkasan rawat. */
+function petaBukti(kodeForm: KodeBukti): PetaForm {
+  return {
+    sumber: ["identitas", "perawatan", "diagnosa", "tindakan", "rencanaTerapi", "pulang", "peserta"],
+    petakan(h) {
+      const out: NilaiSimrs = {};
+      const keluar = h.pulang
+        ? keadaanKeluarBukti(kode(h.pulang.CARA), kode(h.pulang.KEADAAN), judulkan(bersih(h.pulang.KEADAAN_DESK) || bersih(h.pulang.CARA_DESK)))
+        : "";
+      // Penanda tangan = pasien; pasien meninggal → keluarganya, diisi petugas.
+      if (h.identitas && keluar !== "Meninggal") isi(out, "identitas", { pesertaNama: potong(bukanStrip(h.identitas.nama), 120) });
+      if (h.perawatan) {
+        const legs = h.perawatan.filter((r) => kode(r.JENIS) === LAYANAN_BUKTI[kodeForm].jenis);
+        isi(out, "perawatan", {
+          perawatan: legs.slice(0, 30).map((r) => ({
+            ruang: potong(r.RUANG, 150),
+            ruanganId: potong(r.RUANGAN, 20),
+            kelas: potong(r.KELAS, 40),
+            masuk: waktu(r.MASUK),
+            keluar: waktu(r.KELUAR),
+            dpjp: potong(r.DPJP, 150),
+          })),
+          // Cadangan: diagnosa masuk, sampai diagnosa episode dikoding.
+          diagnosa: potong(h.perawatan[0]?.DIAGNOSA_MASUK, 2000),
+        });
+      }
+      if (h.diagnosa) isi(out, "diagnosa", { diagnosa: potong(teksDiagnosis(h.diagnosa), 2000) });
+      if (h.tindakan) {
+        isi(out, "tindakan", {
+          tindakan: h.tindakan.slice(0, MAKS_TINDAKAN).map((r) => ({
+            id: bersih(r.ID),
+            waktu: waktu(r.WAKTU),
+            nama: potong(r.NAMA, 300) || "(tanpa nama)",
+            ruang: potong(r.RUANG, 150),
+            petugas: potong(r.PETUGAS, 600),
+          })),
+        });
+      }
+      if (h.rencanaTerapi) {
+        isi(out, "rencanaTerapi", {
+          rencanaTerapi: h.rencanaTerapi.slice(0, MAKS_RENCANA).map((r) => ({
+            ruang: potong(r.RUANG, 150),
+            waktu: waktu(r.WAKTU),
+            oleh: potong(r.OLEH, 150),
+            isi: potong(r.DESKRIPSI, MAKS_TEKS_RENCANA),
+          })),
+        });
+      }
+      isi(out, "pulang", { keadaanKeluar: potong(keluar, 60) });
+      if (h.peserta) {
+        isi(out, "peserta", {
+          noSep: potong(h.peserta.SEP, 30),
+          noKartu: potong(h.peserta.NO_KARTU, 30),
+          namaPeserta: potong(h.peserta.NAMA_PESERTA, 120),
+        });
+      }
+      return out;
+    },
+  };
 }
 
 /* ------------------------------------------------- informasi & persetujuan */
@@ -767,6 +859,8 @@ export const PETA_FORM: Readonly<Partial<Record<KodeForm, PetaForm>>> = {
       if (!p.tempat) Object.assign(p, { tempat: "lainnya", tempatLain: TEMPAT_RS });
     },
   },
+  "BP.IGD": petaBukti("BP.IGD"),
+  "BP.RI": petaBukti("BP.RI"),
   "RM.MORSE": {
     sumber: ["morse"],
     petakan(h) {

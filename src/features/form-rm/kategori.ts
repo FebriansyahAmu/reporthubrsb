@@ -11,7 +11,7 @@ import { Baby, ClipboardPlus, FileSignature, FileText, GraduationCap, Siren, typ
 export const KATEGORI_FORM = {
   "administrasi-persetujuan": {
     label: "Administrasi & Persetujuan",
-    keterangan: "Persetujuan umum, persetujuan tindakan, dan penanggung jawab pasien.",
+    keterangan: "Persetujuan umum, persetujuan tindakan, dan bukti pelayanan pasien.",
     ikon: FileSignature,
   },
   "gawat-darurat": {

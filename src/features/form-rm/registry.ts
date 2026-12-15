@@ -3,6 +3,7 @@ import type { BagianSimrs } from "./asal";
 import { emptyConsentForm, CONSENT_JENIS, kekuranganConsent } from "./consent.constants";
 import type { StrukturDeklaratif } from "./deklaratif";
 import { emptyEdukasiForm, EDUKASI_JENIS, kekuranganEdukasi } from "./edukasi.constants";
+import { cekTtdBukti, emptyBuktiForm, kekuranganBukti, LAYANAN_BUKTI, TERTAUT_BUKTI, type KodeBukti } from "./bukti.constants";
 import { morse } from "./forms/morse";
 import { emptyRingkasanForm, kekuranganRingkasan, lengkapiRingkasan, RINGKASAN_JENIS } from "./ringkasan.constants";
 import { cekTtdPernyataan, emptyRm22Form, kekuranganRm22, ringkasRm22, type Rm22Data } from "./rm22.constants";
@@ -13,6 +14,7 @@ import { cekParafRm70, emptyRm70Form, kekuranganRm70 } from "./rm70.constants";
 import { emptyTriaseForm, kekuranganTriase, TRIASE_JENIS } from "./triase.constants";
 import { KATEGORI_FORM, type KategoriForm } from "./kategori";
 import {
+  buktiFormSchema,
   consentFormSchema,
   edukasiFormSchema,
   ringkasanFormSchema,
@@ -39,7 +41,7 @@ import {
 export { KATEGORI_FORM, type KategoriForm };
 
 /** "RM.MORSE" = kode sementara — diganti nomor RM resmi dari templat RS sebelum dipakai di produksi. */
-export const KODE_FORM = ["RM.04", "RM.21", "RM.01", "RM.03", "RM.22", "RM.33", "RM.41", "RM.50", "RM.70", "RM.MORSE"] as const;
+export const KODE_FORM = ["RM.04", "RM.21", "RM.01", "RM.03", "RM.22", "RM.33", "RM.41", "RM.50", "RM.70", "BP.IGD", "BP.RI", "RM.MORSE"] as const;
 export type KodeForm = (typeof KODE_FORM)[number];
 
 /** EPISODE = satu isian per pendaftaran (NOPEN); KUNJUNGAN = per kunjungan ruang. */
@@ -66,7 +68,16 @@ export type SasaranPasien = {
    * satu ruang, 7 digit = bangsal beserta semua ruangnya).
    */
   readonly ruangan?: readonly RuangSasaran[];
+  /**
+   * true = episode tanpa leg berjenis `jenis` DITOLAK server saat isian dibuat
+   * dan formulirnya tak tampil di profil pasien (mis. Bukti Pelayanan IGD untuk
+   * pendaftaran rawat inap). Sasaran berbatas `ruangan` selalu begitu.
+   */
+  readonly ketat?: boolean;
 };
+
+/** Kecocokan sasaran wajib dicek server (berbatas ruangan / `ketat`), bukan hanya penyaring daftar. */
+export const sasaranKetat = (s: SasaranPasien): boolean => !!s.ruangan || !!s.ketat;
 
 export type RuangSasaran = { readonly id: string; readonly nama: string };
 
@@ -718,6 +729,56 @@ const partograf: DefinisiForm<z.output<typeof rm70FormSchema>> = {
   cekPerubahan: cekParafRm70,
 };
 
+/*
+ * BP.IGD & BP.RI: Bukti Pelayanan / Perawatan Peserta JKN-KIS — satu isian per
+ * pendaftaran, TERPISAH antara IGD dan rawat inap (SIMGOS memberi NOPEN
+ * berbeda; sasaran `ketat` menolak pendaftaran jenis lain). Tak bisa dibuat
+ * tanpa pasien terdaftar: data pelayanan tertaut SIMRS. Format = Bukti
+ * Pelayanan Berkas Klaim + rencana terapi. Belum punya nomor RM resmi.
+ */
+const SIMRS_BUKTI: readonly BagianSimrs[] = [
+  {
+    id: "pelayanan",
+    judul: "Data pelayanan",
+    kolom: [
+      { path: "perawatan", label: "Ruang rawat, MRS, KRS & DPJP", sumber: "perawatan" },
+      { path: "diagnosa", label: "Diagnosa rumah sakit", sumber: "diagnosa" },
+      { path: "tindakan", label: "Tindakan & pelayanan", sumber: "tindakan" },
+      { path: "rencanaTerapi", label: "Rencana terapi", sumber: "rencanaTerapi" },
+      { path: "keadaanKeluar", label: "Keadaan setelah keluar RS", sumber: "pulang" },
+    ],
+  },
+  {
+    id: "peserta",
+    judul: "Data peserta",
+    kolom: [
+      { path: "noSep", label: "No. surat jaminan perawatan / SEP", sumber: "peserta" },
+      { path: "noKartu", label: "No. kartu JKN", sumber: "peserta" },
+      { path: "namaPeserta", label: "Nama peserta / KK", sumber: "peserta" },
+      { path: "pesertaNama", label: "Nama peserta / keluarga (penanda tangan)", sumber: "identitas" },
+    ],
+  },
+];
+
+const buktiPelayanan = (kode: KodeBukti): DefinisiForm<z.output<typeof buktiFormSchema>> => ({
+  kode,
+  versi: 1,
+  judul: `Bukti Pelayanan / Perawatan Peserta JKN-KIS — ${LAYANAN_BUKTI[kode].label}`,
+  kategori: "administrasi-persetujuan",
+  cakupan: "EPISODE",
+  berulang: false,
+  sasaran: { jenis: [LAYANAN_BUKTI[kode].jenis], jendelaJam: 24 * 7, ketat: true },
+  wajibUntuk: [],
+  kertas: { ukuran: "F4", orientasi: "potret" },
+  simrs: SIMRS_BUKTI,
+  tertaut: TERTAUT_BUKTI,
+  skema: buktiFormSchema,
+  kosong: () => buktiFormSchema.parse(emptyBuktiForm()),
+  petaTtd: (d, f) => ({ ...d, pesertaTtd: f(d.pesertaTtd, "pesertaTtd"), kepalaTtd: f(d.kepalaTtd, "kepalaTtd") }),
+  syaratFinal: (d) => Object.values(kekuranganBukti(d)).flat(),
+  cekPerubahan: cekTtdBukti,
+});
+
 /** Urutan = urutan tampil di katalog. */
 export const DEFINISI_FORM: readonly DefinisiForm[] = [
   triase,
@@ -729,6 +790,8 @@ export const DEFINISI_FORM: readonly DefinisiForm[] = [
   pulangAps,
   monitoringTransfusi,
   partograf,
+  buktiPelayanan("BP.IGD"),
+  buktiPelayanan("BP.RI"),
   morse,
 ];
 
