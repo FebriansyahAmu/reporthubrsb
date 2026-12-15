@@ -498,6 +498,43 @@ describe("peta isi otomatis per form", () => {
     expect(data.persalinan).toMatchObject({ tempat: "lainnya", tempatLain: "RSUD Boltim" });
   });
 
+  it("Bukti Pelayanan: hanya leg sesuai formulirnya, teks dipangkas ke batas skema, diagnosa masuk = cadangan", () => {
+    const leg = (o: object) => ({
+      JENIS: 2, RUANG: "NON BEDAH", RUANGAN: "101010102", KELAS: null, MASUK: "2026-12-12T08:00", KELUAR: "2026-12-12T11:00",
+      DPJP: "dr. Uji", DIAGNOSA_MASUK: "Demam", ...o,
+    });
+    const h: HasilSumber = {
+      identitas: header,
+      perawatan: [leg({}), leg({ JENIS: 3, RUANG: "INTERNA", RUANGAN: "101020201", KELAS: "Kelas III", KELUAR: null })],
+      tindakan: [
+        { ID: "25121200001", WAKTU: "2026-12-12T08:10", NAMA: "x".repeat(400), RUANG: "NON BEDAH", PETUGAS: "Ns. Uji" },
+        { ID: "25121200002", WAKTU: null, NAMA: " ", RUANG: null, PETUGAS: null },
+      ],
+      rencanaTerapi: [{ RUANG: "NON BEDAH", WAKTU: "2026-12-12T09:00", OLEH: "dr. Uji", DESKRIPSI: `Jam 08.00 : RL\n${"y".repeat(25_000)}` }],
+      pulang: { ...lengkap.pulang!, CARA: 1, KEADAAN: 3, KEADAAN_DESK: "BELUM SEMBUH" },
+      peserta: { SEP: "SEP-UJI", NO_KARTU: "0001", NAMA_PESERTA: "PESERTA UJI" },
+    };
+    for (const [kode, ruang] of [["BP.IGD", "NON BEDAH"], ["BP.RI", "INTERNA"]] as const) {
+      const n = petaWajib(kode).petakan(h);
+      const def = DEFINISI_FORM.find((x) => x.kode === kode)!;
+      const data = def.kosong() as Record<string, unknown>;
+      for (const [p, v] of Object.entries(n)) expect(pasangPath(data, p, v.nilai), p).toBe(true);
+      expect(def.skema.safeParse(data).success, kode).toBe(true);
+      expect((data.perawatan as { ruang: string }[]).map((x) => x.ruang)).toEqual([ruang]);
+      expect(data).toMatchObject({ diagnosa: "Demam", keadaanKeluar: "Belum Sembuh", noSep: "SEP-UJI", namaPeserta: "PESERTA UJI", pesertaNama: "PASIEN UJI" });
+      expect(data.tindakan).toMatchObject([{ id: "25121200001" }, { nama: "(tanpa nama)", waktu: "", petugas: "" }]);
+      // Baris baru rencana terapi dipertahankan.
+      expect((data.rencanaTerapi as { isi: string }[])[0].isi).toMatch(/^Jam 08\.00 : RL\ny/);
+    }
+    // Diagnosa terkoding menang atas diagnosa masuk.
+    const n = petaWajib("BP.IGD").petakan({ ...h, diagnosa: [{ UTAMA: 1, KODE: "A09", DIAGNOSA: "diare" }] });
+    expect([n.diagnosa.nilai, n.diagnosa.sumber]).toEqual(["diare (A09)", "diagnosa"]);
+    expect(petaWajib("BP.RI").petakan({ perawatan: [leg({ DIAGNOSA_MASUK: null })] }).perawatan).toBeUndefined();
+    // Pasien meninggal tak diusulkan sebagai penanda tangan.
+    const wafat = petaWajib("BP.RI").petakan({ ...h, pulang: { ...lengkap.pulang!, CARA: 6 } });
+    expect([wafat.keadaanKeluar.nilai, wafat.pesertaNama]).toEqual(["Meninggal", undefined]);
+  });
+
   it("G/P/A: spasi & huruf kecil dibaca; G < P + A atau G 0 = salah tulis (tidak diisi)", () => {
     expect(petaObstetri({ GPA: "g2 p1 a0" })).toEqual({ gravida: "2", para: "1", abortus: "0" });
     expect(petaObstetri({ GPA: "G4P1A2" })).toEqual({ gravida: "4", para: "1", abortus: "2" });

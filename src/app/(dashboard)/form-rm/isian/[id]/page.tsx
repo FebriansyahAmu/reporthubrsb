@@ -4,6 +4,8 @@ import { ArrowLeft, GitMerge, UserRound } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FadeIn } from "@/components/motion/Motion";
+import { BuktiFormView } from "@/features/form-rm/BuktiFormView";
+import { KODE_BUKTI, type BuktiData } from "@/features/form-rm/bukti.constants";
 import { ConsentFormView } from "@/features/form-rm/ConsentFormView";
 import { EdukasiFormView } from "@/features/form-rm/EdukasiFormView";
 import { FormDeklaratifView } from "@/features/form-rm/FormDeklaratifView";
@@ -25,6 +27,7 @@ import { ID_RE, nopenSchema } from "@/server/modules/form-rm/isian.schema";
 import { bacaIsian, episodeSimrsIsian, identitasIsian, tertautTerkini } from "@/server/modules/form-rm/isian.service";
 import type { EpisodeRingkas } from "@/server/modules/form-rm/rantai.inti";
 import { konteksIsian, ringkasEpisode } from "@/server/modules/form-rm/rantai.service";
+import { getKepalaRuangan } from "@/server/modules/master/ruangan/ruangan-pejabat.service";
 import type { BacaKeluarSimrs, FormRmHeader, KebutuhanEdukasiSimrs, TriaseSimrs } from "@/server/modules/form-rm/form-rm.types";
 import type { IsianForm, IzinIsian } from "@/server/modules/form-rm/isian.types";
 
@@ -82,6 +85,9 @@ export default async function IsianPage({
     tertautTerkini(tersimpan, header),
     ruangMasihDirawat(tersimpan, episodeRantai, nopenSimrs, rujukan.keluar),
   ]);
+  // tertautTerkini mengembalikan isian apa adanya bila SIMRS tak terbaca.
+  const simrsGagal = isian === tersimpan && isian.status === "DRAF";
+  const kepala = await kepalaBukti(isian);
   const { hak } = aktor;
   const izin: IzinIsian = {
     ubah: hak.boleh(isian.kategori, "update"),
@@ -118,7 +124,7 @@ export default async function IsianPage({
       />
       {episodeRantai && <PitaBerlanjut episode={episodeRantai} konteks={rantai.konteks} />}
       <KonteksIsianProvider konteks={rantai.konteks} dirawatDi={dirawatDi}>
-        <TampilanForm isian={isian} header={header} izin={izin} rujukan={rujukan} />
+        <TampilanForm isian={isian} header={header} izin={izin} rujukan={rujukan} kepala={kepala} simrsGagal={simrsGagal} />
       </KonteksIsianProvider>
     </FadeIn>
   );
@@ -139,6 +145,17 @@ async function ruangMasihDirawat(
   const pulang = keluar ?? (await bacaKeluarSimrs(nopenSimrs));
   if (pulang.status !== "kosong") return null;
   return episode.find((e) => e.nopen === nopenSimrs)?.ruang ?? episode[episode.length - 1].ruang;
+}
+
+/**
+ * Bukti Pelayanan: kepala ruangan terakhir dari Master › Mapping Ruangan (nama &
+ * NIP saja — TTD tersimpannya tak ditawarkan: yang bersangkutan menandatangani sendiri).
+ */
+async function kepalaBukti(isian: IsianForm): Promise<{ nama: string; nip: string } | null> {
+  if (isian.status !== "DRAF" || !(KODE_BUKTI as readonly string[]).includes(isian.kode)) return null;
+  const ruanganId = (isian.data as Partial<BuktiData>).perawatan?.at(-1)?.ruanganId;
+  const p = ruanganId ? await getKepalaRuangan(ruanganId).catch(() => null) : null;
+  return p?.nama ? { nama: p.nama, nip: p.nip } : null;
 }
 
 /** Jam dinding SIMGOS di field UTC → buang "Z" agar tak digeser zona waktu. */
@@ -192,11 +209,15 @@ function TampilanForm({
   header,
   izin,
   rujukan,
+  kepala,
+  simrsGagal,
 }: {
   isian: IsianForm;
   header: FormRmHeader;
   izin: IzinIsian;
   rujukan: RujukanSimrs;
+  kepala: { nama: string; nip: string } | null;
+  simrsGagal: boolean;
 }) {
   const key = `${isian.id}:${isian.rev}`;
   switch (isian.kode) {
@@ -218,6 +239,9 @@ function TampilanForm({
       return <Rm50FormView key={key} isian={isian} header={header} izin={izin} />;
     case "RM.70":
       return <Rm70FormView key={key} isian={isian} header={header} izin={izin} />;
+    case "BP.IGD":
+    case "BP.RI":
+      return <BuktiFormView key={key} isian={isian} header={header} izin={izin} kepala={kepala} simrsGagal={simrsGagal} />;
     default:
       // Form deklaratif: renderer generik dari struktur registri.
       return <FormDeklaratifView key={key} isian={isian} header={header} izin={izin} />;

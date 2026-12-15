@@ -8,7 +8,7 @@ import { KartuForm, KartuFormBerulang } from "@/features/form-rm/KartuFormPasien
 import { PitaKelengkapan } from "@/features/form-rm/PitaKelengkapan";
 import { DAFTAR_KATEGORI, KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
 import { kelengkapanDari } from "@/features/form-rm/kelengkapan";
-import { cocokSasaran, LABEL_JENIS_KUNJUNGAN } from "@/features/form-rm/registry";
+import { cocokSasaran, LABEL_JENIS_KUNJUNGAN, sasaranKetat } from "@/features/form-rm/registry";
 import { requireAnyModule } from "@/server/rbac/guard";
 import { formBoleh, hakFormRm } from "@/server/modules/form-rm/form-rm.akses";
 import { jenisDariLeg } from "@/server/modules/form-rm/form-rm.episode";
@@ -67,9 +67,9 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
     legEpisode(nopen),
   ]);
   const jenis = jenisDariLeg(legs);
-  // Form berbatas ruangan (mis. partograf) hanya untuk episode di ruang itu — kecuali sudah punya isian.
+  // Sasaran ketat (partograf, Bukti Pelayanan IGD / RI) hanya untuk episode yang cocok — kecuali sudah punya isian.
   const forms = boleh.filter(
-    (d) => !d.sasaran.ruangan || cocokSasaran(d.sasaran, legs) || isian[d.kode] || (berulang[d.kode]?.length ?? 0) > 0,
+    (d) => !sasaranKetat(d.sasaran) || cocokSasaran(d.sasaran, legs) || isian[d.kode] || (berulang[d.kode]?.length ?? 0) > 0,
   );
   const k = kelengkapanDari(isian, forms, jenis);
   const wajib = new Set(k.formulir.filter((f) => f.wajib).map((f) => f.kode));

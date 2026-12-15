@@ -19,10 +19,18 @@ export const SUMBER_SIMRS = [
   "rujukan",
   "alergi",
   "obstetri",
+  "perawatan",
+  "tindakan",
+  "rencanaTerapi",
+  "peserta",
 ] as const;
 export type SumberId = (typeof SUMBER_SIMRS)[number];
 
 export const LABEL_SUMBER: Record<SumberId, string> = {
+  perawatan: "Kunjungan ruang",
+  tindakan: "Tindakan medis",
+  rencanaTerapi: "Rencana terapi",
+  peserta: "Peserta BPJS & SEP",
   obstetri: "Riwayat obstetri (CPPT)",
   rujukan: "Rujukan keluar",
   alergi: "Riwayat alergi",

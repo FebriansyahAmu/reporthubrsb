@@ -4,7 +4,8 @@ import type { HakForm } from "@/features/form-rm/hak";
 import { kelengkapanDari, statusPasien } from "@/features/form-rm/kelengkapan";
 import { saringLeg, type DefinisiForm, type JenisKunjungan, type LegEpisode } from "@/features/form-rm/registry";
 import { formBoleh } from "./form-rm.akses";
-import { queryLegAktif, queryLegEpisode, queryLegPasien, queryLegRentang, queryNormCari } from "./form-rm.dal";
+import { queryBedRanap, queryLegAktif, queryLegEpisode, queryLegPasien, queryLegRentang, queryNormCari } from "./form-rm.dal";
+import { jejakBed } from "@/features/form-rm/bed";
 import { tafsirCari } from "@/features/form-rm/cari";
 import { halamanDari, kelompokkanEpisode, legDariBaris, petaJenisEpisode } from "./form-rm.episode";
 import type {
@@ -67,7 +68,7 @@ export async function daftarPasienForm(def: DefinisiForm, a: PasienFormArgs): Pr
   const nopens = sesuaiLayanan.map((e) => e.nopen);
   const rantai = def.berlanjut ? await ringkasRantai(sesuaiLayanan.filter((e) => e.jenis === 3).map((e) => e.nopen)) : null;
   const isian = rantai ? await isianAktifPerEpisode(nopens, [def.kode], rantai) : await isianAktifPerNopen(nopens, [def.kode]);
-  const semua: PasienSasaran[] = sesuaiLayanan.map((e) => ({
+  const semua: Omit<PasienSasaran, "bed">[] = sesuaiLayanan.map((e) => ({
     ...e,
     isian: isian.get(e.nopen)?.[def.kode] ?? null,
     rantai: rantai?.get(e.nopen) ?? null,
@@ -75,7 +76,17 @@ export async function daftarPasienForm(def: DefinisiForm, a: PasienFormArgs): Pr
   for (const p of semua) ringkas[statusPasien(p.isian)]++;
   const tersaring = a.status ? semua.filter((p) => statusPasien(p.isian) === a.status) : semua;
 
-  return { ...halamanDari(tersaring, a.halaman, UKURAN_PEMILIH), mode, ringkas, perLayanan, updatedAt: acuan.toISOString() };
+  // Bed hanya untuk baris yang tampil, dari seluruh leg rawat inapnya (bukan hanya leg dalam jendela daftar).
+  const { data, meta } = halamanDari(tersaring, a.halaman, UKURAN_PEMILIH);
+  const bed = jejakBed(await queryBedRanap(data.filter((p) => p.jenis === 3).map((p) => p.nopen)));
+  return {
+    data: data.map((p) => ({ ...p, bed: bed.get(p.nopen) ?? [] })),
+    meta,
+    mode,
+    ringkas,
+    perLayanan,
+    updatedAt: acuan.toISOString(),
+  };
 }
 
 /** Gabungan jenis kunjungan sasaran form yang boleh dilihat (urut 1, 2, 3). */

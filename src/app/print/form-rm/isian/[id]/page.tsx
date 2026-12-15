@@ -1,5 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { PrintToolbar } from "@/components/report/PrintToolbar";
+import { BuktiDocument } from "@/features/form-rm/BuktiDocument";
+import type { BuktiData } from "@/features/form-rm/bukti.constants";
 import { ConsentDocument } from "@/features/form-rm/ConsentDocument";
 import { DokumenDeklaratif } from "@/features/form-rm/DokumenDeklaratif";
 import type { DataDeklaratif } from "@/features/form-rm/deklaratif";
@@ -135,6 +137,12 @@ async function Dokumen({ isian, header }: { isian: IsianForm; header: FormRmHead
       return <Rm50Document header={header} data={isian.data as Rm50Data} />;
     case "RM.70":
       return <Rm70Document header={header} data={isian.data as Rm70Data} />;
+    case "BP.IGD":
+    case "BP.RI": {
+      const data = isian.data as BuktiData;
+      const qr = await qrSvgDataUriMap([...data.perawatan.map((p) => p.dpjp), ...data.tindakan.map((t) => t.petugas)]);
+      return <BuktiDocument kode={isian.kode} header={header} data={data} qr={qr} />;
+    }
     default: {
       // Form deklaratif: dokumen cetak generik dari struktur registri.
       const def = definisiForm(isian.kode);

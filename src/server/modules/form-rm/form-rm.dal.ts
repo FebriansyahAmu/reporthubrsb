@@ -212,6 +212,40 @@ export async function queryLegEpisode(nopens: readonly string[]): Promise<LegEpi
   return getSimgos().$queryRawUnsafe(sql, ...nopens);
 }
 
+/** Satu leg rawat inap beserta bed yang ditempati (master kamar & tempat tidur SIMGOS). */
+export type BedRanapRow = {
+  NOPEN: string;
+  RUANG: string | null;
+  KAMAR: string | null;
+  BED: string | null;
+  /** ID master bed: nama bed & kamar berulang di kelas yang berbeda. */
+  BED_ID: number | null;
+  /** "YYYY-MM-DDTHH:mm:ss" */
+  MASUK: string;
+};
+
+/**
+ * Bed tiap leg rawat inap episode (terawal dulu). Pindah bed = kunjungan baru di
+ * SIMGOS, jadi urutan leg = riwayat bed. Baris master yang sudah nonaktif tetap
+ * dibaca agar riwayat lama utuh. READ-ONLY.
+ */
+export async function queryBedRanap(nopens: readonly string[]): Promise<BedRanapRow[]> {
+  if (nopens.length === 0) return [];
+  const P = SIMGOS_DB.PENDAFTARAN;
+  const M = SIMGOS_DB.MASTER;
+  const sql = `
+    SELECT ${CAP} k.NOPEN, r.DESKRIPSI AS RUANG, rk.KAMAR, rkt.TEMPAT_TIDUR AS BED, rkt.ID AS BED_ID,
+           DATE_FORMAT(k.MASUK, '%Y-%m-%dT%H:%i:%s') AS MASUK
+    FROM ${P}.kunjungan k
+    JOIN ${M}.ruangan r ON r.ID = k.RUANGAN
+    LEFT JOIN ${M}.ruang_kamar_tidur rkt ON rkt.ID = k.RUANG_KAMAR_TIDUR
+    LEFT JOIN ${M}.ruang_kamar rk ON rk.ID = rkt.RUANG_KAMAR
+    WHERE k.NOPEN IN (${nopens.map(() => "?").join(", ")}) AND k.STATUS <> 0
+      AND CHAR_LENGTH(r.ID) = 9 AND r.JENIS_KUNJUNGAN = 3
+    ORDER BY k.MASUK, k.NOMOR`;
+  return getSimgos().$queryRawUnsafe<BedRanapRow[]>(sql, ...nopens);
+}
+
 /** Susun nama lengkap pegawai + gelar (alias `pg`). */
 const PEGAWAI_NAMA = `TRIM(CONCAT_WS(' ', NULLIF(pg.GELAR_DEPAN, ''), pg.NAMA, NULLIF(pg.GELAR_BELAKANG, '')))`;
 

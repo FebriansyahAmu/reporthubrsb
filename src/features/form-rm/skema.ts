@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ANESTESI, MAKS_KETERANGAN, MAKS_RENCANA, MAKS_TEKS_RENCANA, MAKS_TINDAKAN, STATUS_PESERTA } from "./bukti.constants";
 import { JENIS_INFORMASI, JK_PILIHAN, type IdInformasi } from "./persetujuan/informasi";
 import { LEMBAR_RM22 } from "./rm22.constants";
 import { KEPUTUSAN_RM33 } from "./rm33.constants";
@@ -345,6 +346,42 @@ const kantongRm50Schema = z.strictObject({
   reaksi: str(80),
   parafNama: str(120),
   paraf: ttdSchema,
+});
+
+/* ------------------------------------------------ BP.IGD / BP.RI Bukti Pelayanan */
+
+const idTindakanSchema = z.string().regex(/^[A-Za-z0-9]{1,20}$/, "Pengenal tindakan tidak valid");
+
+export const buktiFormSchema = z.strictObject({
+  perawatan: z
+    .array(z.strictObject({ ruang: str(150), ruanganId: str(20), kelas: str(40), masuk: waktuSchema, keluar: waktuSchema, dpjp: str(150) }))
+    .max(30)
+    .default([]),
+  diagnosa: str(2000),
+  tindakan: z
+    .array(z.strictObject({ id: idTindakanSchema, waktu: waktuSchema, nama: str(300), ruang: str(150), petugas: str(600) }))
+    .max(MAKS_TINDAKAN)
+    .default([]),
+  rencanaTerapi: z
+    .array(z.strictObject({ ruang: str(150), waktu: waktuSchema, oleh: str(150), isi: str(MAKS_TEKS_RENCANA) }))
+    .max(MAKS_RENCANA)
+    .default([]),
+  keadaanKeluar: str(60),
+  noSep: str(30),
+  noKartu: str(30),
+  namaPeserta: str(120),
+  statusPeserta: z.enum(["", ...STATUS_PESERTA]).default(""),
+  anakKe: z.string().regex(/^\d{0,2}$/, "Anak ke- diisi angka").default(""),
+  jenisOperasi: str(200),
+  anestesi: z.enum(["", ...ANESTESI]).default(""),
+  keterangan: z.record(idTindakanSchema, z.string().max(MAKS_KETERANGAN)).default({}),
+  pesertaNama: str(120),
+  pesertaTtd: ttdSchema,
+  pesertaJumlah: z.string().regex(/^\d{0,4}$/).default(""),
+  tanggalTerima: tanggalSchema,
+  kepalaNama: str(120),
+  kepalaNip: str(40),
+  kepalaTtd: ttdSchema,
 });
 
 export const rm50FormSchema = z.strictObject({

@@ -1403,6 +1403,47 @@ Tanpa perubahan tabel.
   - 5 lebar layar tanpa gulir menyamping; tanpa galat JS.
 - **Regresi Riwayat:** E2E 61/61, UI 47/47.
 
+### Bukti Pelayanan IGD & Rawat Inap (15 Des 2026)
+
+Dua formulir, `BP.IGD` dan `BP.RI` (kode sementara: belum ada nomor RM resmi), kategori Administrasi & Persetujuan, satu isian per pendaftaran, tidak wajib.
+
+**Aturan**
+
+- **Harus dari pasien terdaftar.** Tidak ada jalur tanpa pendaftaran.
+- **IGD dan rawat inap terpisah.** `sasaran.ketat` membuat server menolak (409) pendaftaran yang tidak punya kunjungan jenis itu, dan profil pasien hanya menampilkan formulir yang cocok. Isi tidak mengambil cadangan dari episode IGD asal.
+- **Data pelayanan tertaut SIMRS** (`tertaut`): hanya baca, mengikuti SIMRS selama DRAF, dibekukan saat FINALKAN (SIMRS tak terbaca → 503). Nilai kiriman klien diabaikan.
+
+**Sumber (SIMGOS, hanya SELECT)**
+
+| Kolom | Sumber |
+| --- | --- |
+| Ruang, kelas, MRS, KRS, DPJP | `pendaftaran.kunjungan` + `master` (hanya jenis kunjungan formulirnya) |
+| Diagnosa | diagnosa episode; cadangan diagnosa masuk |
+| Tindakan & petugas | `layanan.tindakan_medis`, `petugas_tindakan_medis` (maks. 500) |
+| Rencana terapi | `medicalrecord.rencana_terapi` per KUNJUNGAN; `TANGGAL` = terakhir diubah |
+| Keadaan keluar | `layanan.pasien_pulang`; di luar 4 pilihan kertas ditulis sesuai SIMRS ("Membaik", "Lanjut Rawat Inap") |
+| SEP, kartu, nama peserta | kueri Berkas Klaim |
+
+**Keputusan**
+
+- Rencana terapi berupa teks bebas. `uraiRencana` hanya menata per baris tanggal dan jam; tidak ada kata yang dibuang (diuji: gabungan hasil = teks asal).
+- Hari rawat = selisih tanggal per ruang; pindah ruang di hari yang sama = 0, minimal 1 hari per episode. Berkas Klaim tidak diubah.
+- Jumlah tindakan dicatat saat peserta menandatangani; layar memperingatkan bila jumlahnya berubah sesudahnya.
+- Pasien meninggal tidak diusulkan sebagai penanda tangan.
+- Nama dan NIP kepala ruangan ditawarkan dari Master › Mapping Ruangan; TTD tersimpannya tidak ditempel otomatis.
+- Cetak F4 potret, berhalaman. TTD dan QR ditulis sekali (`<symbol>`), dirujuk di setiap baris.
+- Tidak ada perubahan skema basis data.
+
+**Uji:** unit `bukti.test.ts`, `registry.test.ts`, `isian.petakan.test.ts`; seluruh vitest 896 lulus. UI + API di dev dengan data SIMRS nyata 49/49 (isi = SQL pembanding, silang IGD/RI 409, cari, isi sekaligus + urungkan, TTD, finalkan, cetak, 390/360 px).
+
+### Bed di pemilih pasien (15 Des 2026)
+
+Baris rawat inap di pemilih pasien setiap formulir menampilkan bed dan kamar dari SIMRS, label untuk bed sementara (Boarding, Titip IGD, Ekstra bed), dan bed sebelumnya bila pasien pernah pindah.
+
+- Sumber (hanya SELECT): `pendaftaran.kunjungan.RUANG_KAMAR_TIDUR` → `master.ruang_kamar_tidur` → `master.ruang_kamar`, hanya untuk pasien yang tampil di halaman itu. Pindah bed = kunjungan baru, jadi urutan kunjungan = riwayat bed.
+- SIMRS tidak punya kolom jenis bed; jenisnya dibaca dari nama bed (`bed.ts`). Bed dibedakan menurut ID, karena "BED 1" dan nama kamar berulang di tiap kelas.
+- IGD dan rawat jalan tidak menampilkan bed (tidak dicatat di SIMRS).
+
 ## 17. Sumber
 
 - Kode: `src/server/modules/form-rm/*`, `src/features/form-rm/*` (termasuk `isian/`), `src/app/(dashboard)/form-rm/*`, `src/app/print/form-rm/*`, `src/app/api/form-rm/*`, `prisma/app/schema.prisma` (model `FormRm*`), `src/server/lib/request.ts`.

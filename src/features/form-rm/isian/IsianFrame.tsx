@@ -165,7 +165,8 @@ function RingkasAsal<T>({ kendali: k, onMuatUlang }: { kendali: KendaliIsian<T>;
   const paths = Object.keys(k.isian.asal);
   const bolehMuat = k.isian.status === "DRAF" && k.izin.ubah && k.isian.tertaut;
   if (paths.length === 0 && !bolehMuat) return null;
-  const diubah = paths.filter((p) => statusAsal(k.isian.asal, k.form, p) === "diubah").length;
+  // Kolom tertaut mengikuti SIMRS sendiri — selisihnya dengan nilai tersimpan bukan ubahan petugas.
+  const diubah = paths.filter((p) => !k.def.tertaut?.includes(p) && statusAsal(k.isian.asal, k.form, p) === "diubah").length;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[var(--radius-md)] border border-brand/25 bg-brand-soft/60 px-3 py-2 text-[13px] text-brand-soft-fg">

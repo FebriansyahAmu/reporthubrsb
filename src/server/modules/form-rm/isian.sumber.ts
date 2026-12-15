@@ -11,9 +11,13 @@ import {
   queryKeluarga,
   queryMorse,
   queryObstetri,
+  queryPerawatan,
+  queryPeserta,
   queryPulang,
+  queryRencanaTerapi,
   queryRujukan,
   querySosial,
+  queryTindakanBukti,
 } from "./isian.sumber.dal";
 
 /**
@@ -51,6 +55,11 @@ const SUMBER: { readonly [S in SumberId]: DefSumber<S> } = {
   obstetri: { igdAsal: true, ambil: (k) => queryObstetri(k.nopen) },
   // Rujukan milik episode tempat dibuat (episode RI membuat rujukannya sendiri).
   rujukan: { igdAsal: false, ambil: (k) => queryRujukan(k.nopen) },
+  // Bukti Pelayanan: IGD & rawat inap TIDAK disatukan → tanpa cadangan episode IGD asal.
+  perawatan: { igdAsal: false, ambil: async (k) => takKosong(await queryPerawatan(k.nopen)) },
+  tindakan: { igdAsal: false, ambil: async (k) => takKosong(await queryTindakanBukti(k.nopen)) },
+  rencanaTerapi: { igdAsal: false, ambil: async (k) => takKosong(await queryRencanaTerapi(k.nopen)) },
+  peserta: { igdAsal: false, ambil: (k) => queryPeserta(k.nopen) },
 };
 
 /** Jalankan `fn` atas `items` dengan paling banyak `batas` sekaligus; urutan hasil = urutan masukan. */

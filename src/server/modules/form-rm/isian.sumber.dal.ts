@@ -1,6 +1,8 @@
 import "server-only";
 import { getSimgos } from "@/server/db/simgos.client";
 import { SIMGOS_DB } from "@/server/db/simgos-databases";
+import { MAKS_RENCANA, MAKS_TINDAKAN } from "@/features/form-rm/bukti.constants";
+import { queryBuktiReportHeader, querySepByNopen } from "@/server/modules/berkas-klaim/berkas-klaim.dal";
 import { queryKandidatAkar } from "./rantai.dal";
 
 /**
@@ -332,6 +334,95 @@ export async function queryObstetri(nopen: string): Promise<ObstetriRow | null> 
     LIMIT 1`;
   const rows = await getSimgos().$queryRawUnsafe<ObstetriRow[]>(sql, nopen);
   return rows[0] ?? null;
+}
+
+/* -------------------------------------------------------- bukti pelayanan */
+
+/** Kunjungan ruang rawat jalan / IGD / rawat inap satu episode, urut masuk. */
+export type PerawatanRow = {
+  JENIS: Id;
+  RUANG: string | null;
+  RUANGAN: string | null;
+  /** Kelas kamar (referensi JENIS 19); null untuk IGD. */
+  KELAS: string | null;
+  MASUK: string | null;
+  KELUAR: string | null;
+  DPJP: string | null;
+  DIAGNOSA_MASUK: string | null;
+};
+
+export async function queryPerawatan(nopen: string): Promise<PerawatanRow[]> {
+  const sql = `
+    SELECT ${CAP} r.JENIS_KUNJUNGAN AS JENIS, r.DESKRIPSI AS RUANG, r.ID AS RUANGAN,
+      (SELECT rf.DESKRIPSI FROM ${M}.ruang_kamar_tidur rkt JOIN ${M}.ruang_kamar rk ON rk.ID = rkt.RUANG_KAMAR
+         JOIN ${M}.referensi rf ON rf.JENIS = 19 AND rf.ID = rk.KELAS
+         WHERE rkt.ID = k.RUANG_KAMAR_TIDUR LIMIT 1) AS KELAS,
+      DATE_FORMAT(k.MASUK, '%Y-%m-%dT%H:%i') AS MASUK, DATE_FORMAT(k.KELUAR, '%Y-%m-%dT%H:%i') AS KELUAR,
+      (SELECT ${PEGAWAI_NAMA} FROM ${M}.dokter dk JOIN ${M}.pegawai pg ON pg.NIP = dk.NIP WHERE dk.ID = k.DPJP LIMIT 1) AS DPJP,
+      (SELECT COALESCE(NULLIF(NULLIF(TRIM(dm.DIAGNOSA), ''), '0'), NULLIF(TRIM(dm.ICD), ''))
+         FROM ${M}.diagnosa_masuk dm WHERE dm.ID = pp.DIAGNOSA_MASUK LIMIT 1) AS DIAGNOSA_MASUK
+    FROM ${P}.kunjungan k
+    JOIN ${P}.pendaftaran pp ON pp.NOMOR = k.NOPEN
+    JOIN ${M}.ruangan r ON r.ID = k.RUANGAN
+    WHERE k.NOPEN = ? AND k.STATUS <> 0 AND r.JENIS_KUNJUNGAN IN (1, 2, 3)
+    ORDER BY k.MASUK ASC, k.NOMOR ASC
+    LIMIT 30`;
+  return getSimgos().$queryRawUnsafe<PerawatanRow[]>(sql, nopen);
+}
+
+/**
+ * Tindakan medis seluruh kunjungan episode (termasuk penunjang pada pendaftaran
+ * yang sama). Petugas = `layanan.petugas_tindakan_medis.MEDIS` →
+ * `master.perawat` → pegawai (aturan sama dengan Berkas Klaim, lihat
+ * `queryTindakanByNopen`); bisa lebih dari satu nama.
+ */
+export type TindakanBuktiRow = { ID: string; WAKTU: string | null; NAMA: string | null; RUANG: string | null; PETUGAS: string | null };
+
+export async function queryTindakanBukti(nopen: string): Promise<TindakanBuktiRow[]> {
+  const sql = `
+    SELECT ${CAP} tm.ID, DATE_FORMAT(tm.TANGGAL, '%Y-%m-%dT%H:%i') AS WAKTU, mt.NAMA AS NAMA, r.DESKRIPSI AS RUANG,
+      (SELECT GROUP_CONCAT(DISTINCT ${PEGAWAI_NAMA} ORDER BY ${PEGAWAI_NAMA} SEPARATOR ', ')
+         FROM ${SIMGOS_DB.LAYANAN}.petugas_tindakan_medis ptm
+         JOIN ${M}.perawat pr ON pr.ID = ptm.MEDIS JOIN ${M}.pegawai pg ON pg.NIP = pr.NIP
+         WHERE ptm.TINDAKAN_MEDIS = tm.ID AND ptm.STATUS = 1) AS PETUGAS
+    FROM ${P}.kunjungan k
+    JOIN ${SIMGOS_DB.LAYANAN}.tindakan_medis tm ON tm.KUNJUNGAN = k.NOMOR AND tm.STATUS = 1
+    LEFT JOIN ${M}.ruangan r ON r.ID = k.RUANGAN
+    LEFT JOIN ${M}.tindakan mt ON mt.ID = tm.TINDAKAN
+    WHERE k.NOPEN = ? AND k.STATUS <> 0
+    ORDER BY tm.TANGGAL ASC, tm.ID ASC
+    LIMIT ${MAKS_TINDAKAN}`;
+  return getSimgos().$queryRawUnsafe<TindakanBuktiRow[]>(sql, nopen);
+}
+
+/**
+ * Rencana terapi (`medicalrecord.rencana_terapi`): satu baris teks bebas per
+ * KUNJUNGAN (kunci unik). `TANGGAL` ber-ON UPDATE CURRENT_TIMESTAMP → waktu
+ * TERAKHIR DIUBAH, bukan waktu dibuat.
+ */
+export type RencanaTerapiRow = { RUANG: string | null; WAKTU: string | null; OLEH: string | null; DESKRIPSI: string | null };
+
+export async function queryRencanaTerapi(nopen: string): Promise<RencanaTerapiRow[]> {
+  const sql = `
+    SELECT ${CAP} r.DESKRIPSI AS RUANG, DATE_FORMAT(rt.TANGGAL, '%Y-%m-%dT%H:%i') AS WAKTU,
+      (SELECT COALESCE(NULLIF(${PEGAWAI_NAMA}, ''), u.NAMA) FROM ${SIMGOS_DB.APLIKASI}.pengguna u
+         LEFT JOIN ${M}.pegawai pg ON pg.NIP = u.NIP WHERE u.ID = rt.OLEH LIMIT 1) AS OLEH,
+      rt.DESKRIPSI
+    FROM ${P}.kunjungan k
+    JOIN ${MR}.rencana_terapi rt ON rt.KUNJUNGAN = k.NOMOR AND rt.STATUS = 1
+    LEFT JOIN ${M}.ruangan r ON r.ID = k.RUANGAN
+    WHERE k.NOPEN = ? AND k.STATUS <> 0 AND TRIM(COALESCE(rt.DESKRIPSI, '')) <> ''
+    ORDER BY k.MASUK ASC, rt.ID ASC
+    LIMIT ${MAKS_RENCANA}`;
+  return getSimgos().$queryRawUnsafe<RencanaTerapiRow[]>(sql, nopen);
+}
+
+/** Peserta BPJS & SEP episode — penelusuran yang sama dengan Berkas Klaim (NIK → peserta → SEP). */
+export type PesertaRow = { SEP: string | null; NO_KARTU: string | null; NAMA_PESERTA: string | null };
+
+export async function queryPeserta(nopen: string): Promise<PesertaRow | null> {
+  const [h, sep] = await Promise.all([queryBuktiReportHeader(nopen), querySepByNopen(nopen)]);
+  return h?.NO_KARTU || sep ? { SEP: sep, NO_KARTU: h?.NO_KARTU ?? null, NAMA_PESERTA: h?.NAMA_PESERTA ?? null } : null;
 }
 
 /* -------------------------------------------------------- episode IGD asal */
