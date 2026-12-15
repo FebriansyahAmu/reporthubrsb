@@ -1,4 +1,4 @@
-import { Activity, Ambulance, ClipboardCheck, DoorOpen, Droplet, FileHeart, FilePenLine, FileText, GraduationCap, ShieldAlert, Siren, type LucideIcon } from "lucide-react";
+import { Activity, Ambulance, ClipboardCheck, DoorOpen, Droplet, FileHeart, FilePenLine, FileText, GraduationCap, ShieldAlert, Siren, Utensils, type LucideIcon } from "lucide-react";
 import type { KodeForm } from "./registry";
 
 type TampilanForm = {
@@ -83,6 +83,12 @@ export const TAMPILAN_FORM: Record<KodeForm, TampilanForm> = {
     label: "Bukti Pelayanan Rawat Inap",
     keterangan: "Tindakan & rencana terapi selama rawat inap dari SIMRS, ditandatangani peserta dan kepala ruangan.",
     ikon: ClipboardCheck,
+  },
+  "BP.GIZI": {
+    singkat: "Bukti Pelayanan Gizi",
+    label: "Bukti Pelayanan Gizi (Makanan Pasien)",
+    keterangan: "Ceklis makan & snack per hari selama rawat inap, ditandatangani peserta dan kepala ruangan.",
+    ikon: Utensils,
   },
   "RM.MORSE": {
     singkat: "Risiko Jatuh",

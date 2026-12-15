@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ANESTESI, MAKS_KETERANGAN, MAKS_RENCANA, MAKS_TEKS_RENCANA, MAKS_TINDAKAN, STATUS_PESERTA } from "./bukti.constants";
+import { MAKS_DIAGNOSA, MAKS_HARI, MAKS_KET, MAKS_RUANG, tanggalSah, WAKTU_MAKAN, type IdMakan } from "./gizi.constants";
 import { JENIS_INFORMASI, JK_PILIHAN, type IdInformasi } from "./persetujuan/informasi";
 import { LEMBAR_RM22 } from "./rm22.constants";
 import { KEPUTUSAN_RM33 } from "./rm33.constants";
@@ -352,11 +353,13 @@ const kantongRm50Schema = z.strictObject({
 
 const idTindakanSchema = z.string().regex(/^[A-Za-z0-9]{1,20}$/, "Pengenal tindakan tidak valid");
 
+const perawatanSchema = z
+  .array(z.strictObject({ ruang: str(150), ruanganId: str(20), kelas: str(40), masuk: waktuSchema, keluar: waktuSchema, dpjp: str(150) }))
+  .max(30)
+  .default([]);
+
 export const buktiFormSchema = z.strictObject({
-  perawatan: z
-    .array(z.strictObject({ ruang: str(150), ruanganId: str(20), kelas: str(40), masuk: waktuSchema, keluar: waktuSchema, dpjp: str(150) }))
-    .max(30)
-    .default([]),
+  perawatan: perawatanSchema,
   diagnosa: str(2000),
   tindakan: z
     .array(z.strictObject({ id: idTindakanSchema, waktu: waktuSchema, nama: str(300), ruang: str(150), petugas: str(600) }))
@@ -381,6 +384,40 @@ export const buktiFormSchema = z.strictObject({
   tanggalTerima: tanggalSchema,
   kepalaNama: str(120),
   kepalaNip: str(40),
+  kepalaTtd: ttdSchema,
+});
+
+/* --------------------------------------------------- BP.GIZI Bukti Pelayanan Gizi */
+
+const tandaMakanSchema = z.enum(["", "ya", "tidak"]).default("");
+
+const hariGiziSchema = z
+  .strictObject({
+    tanggal: z.string().refine(tanggalSah, "Tanggal pelayanan tidak valid"),
+    ruang: str(MAKS_RUANG),
+    makan: z.strictObject(Object.fromEntries(WAKTU_MAKAN.map((w) => [w.id, tandaMakanSchema])) as Record<IdMakan, typeof tandaMakanSchema>),
+    ket: str(MAKS_KET),
+    ttdNama: str(120),
+    ttd: ttdSchema,
+  })
+  .refine((h) => (h.ttd === "") === (h.ttdNama.trim() === ""), "Tanda tangan harian harus disertai nama yang menandatangani");
+
+export const giziFormSchema = z.strictObject({
+  perawatan: perawatanSchema,
+  diagnosa: str(MAKS_DIAGNOSA),
+  jenisDiet: str(120),
+  ruangKelas: str(MAKS_RUANG),
+  hari: z
+    .array(hariGiziSchema)
+    .max(MAKS_HARI, `Paling banyak ${MAKS_HARI} hari pelayanan`)
+    .default([])
+    .refine((h) => h.every((x, i) => i === 0 || h[i - 1].tanggal < x.tanggal), "Tanggal pelayanan harus urut dan tidak boleh ganda"),
+  penandaNama: str(120),
+  terimaTanggal: tanggalSchema,
+  terimaNama: str(120),
+  terimaTtd: ttdSchema,
+  terimaRekap: z.string().regex(/^[0-9yt.|]{0,900}$/).default(""),
+  kepalaNama: str(120),
   kepalaTtd: ttdSchema,
 });
 

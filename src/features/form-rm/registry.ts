@@ -4,6 +4,7 @@ import { emptyConsentForm, CONSENT_JENIS, kekuranganConsent } from "./consent.co
 import type { StrukturDeklaratif } from "./deklaratif";
 import { emptyEdukasiForm, EDUKASI_JENIS, kekuranganEdukasi } from "./edukasi.constants";
 import { cekTtdBukti, emptyBuktiForm, kekuranganBukti, LAYANAN_BUKTI, TERTAUT_BUKTI, type KodeBukti } from "./bukti.constants";
+import { cekTtdGizi, emptyGiziForm, kekuranganGizi, TERTAUT_GIZI } from "./gizi.constants";
 import { morse } from "./forms/morse";
 import { emptyRingkasanForm, kekuranganRingkasan, lengkapiRingkasan, RINGKASAN_JENIS } from "./ringkasan.constants";
 import { cekTtdPernyataan, emptyRm22Form, kekuranganRm22, ringkasRm22, type Rm22Data } from "./rm22.constants";
@@ -17,6 +18,7 @@ import {
   buktiFormSchema,
   consentFormSchema,
   edukasiFormSchema,
+  giziFormSchema,
   ringkasanFormSchema,
   rm22FormSchema,
   rm33FormSchema,
@@ -41,7 +43,7 @@ import {
 export { KATEGORI_FORM, type KategoriForm };
 
 /** "RM.MORSE" = kode sementara — diganti nomor RM resmi dari templat RS sebelum dipakai di produksi. */
-export const KODE_FORM = ["RM.04", "RM.21", "RM.01", "RM.03", "RM.22", "RM.33", "RM.41", "RM.50", "RM.70", "BP.IGD", "BP.RI", "RM.MORSE"] as const;
+export const KODE_FORM = ["RM.04", "RM.21", "RM.01", "RM.03", "RM.22", "RM.33", "RM.41", "RM.50", "RM.70", "BP.IGD", "BP.RI", "BP.GIZI", "RM.MORSE"] as const;
 export type KodeForm = (typeof KODE_FORM)[number];
 
 /** EPISODE = satu isian per pendaftaran (NOPEN); KUNJUNGAN = per kunjungan ruang. */
@@ -779,6 +781,50 @@ const buktiPelayanan = (kode: KodeBukti): DefinisiForm<z.output<typeof buktiForm
   cekPerubahan: cekTtdBukti,
 });
 
+/*
+ * BP.GIZI: Bukti Pelayanan Gizi (makanan pasien) — satu isian per pendaftaran
+ * rawat inap, diisi petugas setiap hari. Catatan makan & jenis diet belum pernah
+ * dicatat di SIMRS (tabel diet SIMGOS kosong) → isi otomatis hanya kunjungan
+ * ruang (tertaut: dasar hari pelayanan), diagnosa, dan ruang / kelas. Tanda
+ * tangan harian terikat pada catatan hari itu (`cekTtdGizi`). Belum punya nomor
+ * RM resmi.
+ */
+const SIMRS_GIZI: readonly BagianSimrs[] = [
+  {
+    id: "pasien",
+    judul: "Data pasien",
+    kolom: [
+      { path: "perawatan", label: "Ruang rawat inap, masuk & keluar", sumber: "perawatan" },
+      { path: "diagnosa", label: "Diagnosa", sumber: "diagnosa" },
+      { path: "ruangKelas", label: "Ruang / kelas", sumber: "perawatan" },
+    ],
+  },
+];
+
+const buktiGizi: DefinisiForm<z.output<typeof giziFormSchema>> = {
+  kode: "BP.GIZI",
+  versi: 1,
+  judul: "Bukti Pelayanan Gizi (Makanan Pasien) JKN-KIS / Umum",
+  kategori: "administrasi-persetujuan",
+  cakupan: "EPISODE",
+  berulang: false,
+  sasaran: { jenis: [3], jendelaJam: 24 * 7, ketat: true },
+  wajibUntuk: [],
+  kertas: { ukuran: "F4", orientasi: "potret" },
+  simrs: SIMRS_GIZI,
+  tertaut: TERTAUT_GIZI,
+  skema: giziFormSchema,
+  kosong: () => giziFormSchema.parse(emptyGiziForm()),
+  petaTtd: (d, f) => ({
+    ...d,
+    hari: d.hari.map((h, i) => ({ ...h, ttd: f(h.ttd, `hari.${i}.ttd`) })),
+    terimaTtd: f(d.terimaTtd, "terimaTtd"),
+    kepalaTtd: f(d.kepalaTtd, "kepalaTtd"),
+  }),
+  syaratFinal: (d) => Object.values(kekuranganGizi(d)).flatMap((x) => x.map((k) => k.pesan)),
+  cekPerubahan: cekTtdGizi,
+};
+
 /** Urutan = urutan tampil di katalog. */
 export const DEFINISI_FORM: readonly DefinisiForm[] = [
   triase,
@@ -792,6 +838,7 @@ export const DEFINISI_FORM: readonly DefinisiForm[] = [
   partograf,
   buktiPelayanan("BP.IGD"),
   buktiPelayanan("BP.RI"),
+  buktiGizi,
   morse,
 ];
 
