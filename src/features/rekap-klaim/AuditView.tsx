@@ -37,7 +37,7 @@ const ACTION_META: Record<AuditActionType, { label: string; tone: Tone; icon: Lu
 const ENTITY_LABEL: Record<string, string> = { klaim: "Klaim", potongan: "Potongan", lainnya: "Lainnya" };
 const TONE_BOX: Record<Tone, string> = {
   success: "bg-success-soft text-success", brand: "bg-brand-soft text-brand",
-  danger: "bg-danger-soft text-danger", accent: "bg-accent-soft text-accent", neutral: "bg-surface-2 text-fg-muted",
+  danger: "bg-danger-soft text-danger", accent: "bg-teal-soft text-teal", neutral: "bg-surface-2 text-fg-muted",
 };
 
 const FIELD_LABEL: Record<string, string> = {

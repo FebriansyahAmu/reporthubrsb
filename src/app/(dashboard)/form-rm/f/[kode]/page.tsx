@@ -138,7 +138,7 @@ function KepalaForm({ kode, stat }: { kode: string; stat: StatistikForm }) {
               {Kat.label}
             </span>
             {wajib.length > 0 && (
-              <span className="rounded-md bg-accent-soft px-1.5 text-xs font-medium leading-6 text-accent">Wajib {daftarDan(wajib)}</span>
+              <span className="rounded-md bg-teal-soft px-1.5 text-xs font-medium leading-6 text-teal">Wajib {daftarDan(wajib)}</span>
             )}
             {t.berulang && (
               <span className="rounded-md border border-dashed border-border-strong px-1.5 text-xs font-medium leading-6 text-fg-muted">

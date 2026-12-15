@@ -48,7 +48,9 @@ export type FormRmPatient = EpisodeSasaran & { kelengkapan: FormRmKelengkapan };
 
 export type FormRmListResult = {
   data: FormRmPatient[];
+  /** Halaman atas hasil setelah saring kelengkapan. */
   meta: PageMeta;
+  /** Semua episode dalam filter (sebelum saring kelengkapan), dasar ketiga hitungan. */
   total: number;
   /** Episode (dalam filter) yang semua form wajibnya FINAL. */
   lengkapCount: number;

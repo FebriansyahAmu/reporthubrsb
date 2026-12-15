@@ -435,12 +435,12 @@ function SplitTile({
       ) : (
         <>
           <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
-            <span className="h-full bg-accent" style={{ width: `${aPct}%` }} />
+            <span className="h-full bg-teal" style={{ width: `${aPct}%` }} />
             <span className="h-full bg-brand" style={{ width: `${100 - aPct}%` }} />
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-fg-muted tabular">
             <span className="inline-flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-accent" />
+              <span className="size-1.5 rounded-full bg-teal" />
               {aLabel} {formatNumber(a)}
             </span>
             <span className="inline-flex items-center gap-1">

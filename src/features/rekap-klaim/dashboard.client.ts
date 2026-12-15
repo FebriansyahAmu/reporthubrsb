@@ -18,7 +18,7 @@ export const TONE_COLOR: Record<string, string> = {
   success: "var(--success)",
   warning: "var(--warning)",
   danger: "var(--danger)",
-  accent: "var(--accent)",
+  accent: "var(--teal)",
   brand: "var(--brand)",
   neutral: "var(--chart-axis)",
 };

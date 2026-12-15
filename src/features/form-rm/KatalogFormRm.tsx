@@ -242,7 +242,7 @@ function KartuForm({ item, layanan }: { item: ItemKatalog; layanan: KunciLayanan
               {item.kode}
             </span>
             {wajib.length > 0 && (
-              <span className="rounded-md bg-accent-soft px-1.5 text-[11px] font-medium leading-5 text-accent">
+              <span className="rounded-md bg-teal-soft px-1.5 text-[11px] font-medium leading-5 text-teal">
                 Wajib {daftarDan(wajib)}
               </span>
             )}

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
 
 /* Aplikasi hanya memakai tema TERANG. Dark mode dihapus (2026-09-02) — tidak ada
    toggle, tidak ada blok gelap, tidak mengikuti prefers-color-scheme. */
@@ -32,8 +34,9 @@
   --brand-soft-fg: #1f5f96;
   --brand-ring: #4e9ad9; /* Signal Blue cerah — ring fokus & aksen aktif */
 
-  --accent: #178079; /* Active Teal didalam-kan agar terbaca sbg link/kategori */
-  --accent-soft: #dcf1f0;
+  /* Bernama `teal`, bukan `accent`: nama itu milik shadcn (latar hover), lihat shadcn.css. */
+  --teal: #178079; /* Active Teal didalam-kan agar terbaca sbg link/kategori */
+  --teal-soft: #dcf1f0;
 
   --success: #2f8a4e;
   --success-soft: #e3f3e8;
@@ -92,8 +95,8 @@
   --color-brand-soft-fg: var(--brand-soft-fg);
   --color-brand-ring: var(--brand-ring);
 
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

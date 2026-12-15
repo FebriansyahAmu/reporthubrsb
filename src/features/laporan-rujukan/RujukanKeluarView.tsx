@@ -308,7 +308,7 @@ function RujukanCard({ item }: { item: RujukanKeluarItem }) {
       className={cn(
         "rounded-[var(--radius-lg)] border border-border bg-surface p-4 shadow-xs transition-colors hover:border-brand/40",
         "border-l-[3px]",
-        ri ? "border-l-brand" : "border-l-accent",
+        ri ? "border-l-brand" : "border-l-teal",
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">

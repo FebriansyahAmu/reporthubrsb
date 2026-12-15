@@ -20,7 +20,7 @@ type Tone = "brand" | "success" | "accent" | "danger" | "warning" | "neutral";
 const TONE_BG: Record<Tone, string> = {
   brand: "bg-brand-soft text-brand",
   success: "bg-success-soft text-success",
-  accent: "bg-accent-soft text-accent",
+  accent: "bg-teal-soft text-teal",
   danger: "bg-danger-soft text-danger",
   warning: "bg-warning-soft text-warning",
   neutral: "bg-surface-2 text-fg-muted",

@@ -4,6 +4,7 @@ import { FadeIn } from "@/components/motion/Motion";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatDateTime } from "@/lib/format";
+import { FormulirPasien } from "@/features/form-rm/FormulirPasien";
 import { KartuForm, KartuFormBerulang } from "@/features/form-rm/KartuFormPasien";
 import { PitaKelengkapan } from "@/features/form-rm/PitaKelengkapan";
 import { DAFTAR_KATEGORI, KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Alur pasien lebih dulu (PRD §6.2): semua form yang boleh dilihat untuk satu
- * episode, dikelompokkan per kategori, beserta status dan tanda wajib. Kartu
+ * episode, dikelompokkan per kategori dengan filter layanan, beserta status dan tanda wajib. Kartu
  * berwarna menurut status (kuning = draf belum final, hijau = final); grid
  * mengikuti lebar konten (container query), bukan lebar layar.
  */
@@ -107,44 +108,39 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
       </Card>
 
       <PanelRantai detail={detail} lanjutan={lanjutan} kelola={hak.kelola} />
-      {kategori.map(({ kat, forms: daftar }) => {
-        const KatIkon = KATEGORI_FORM[kat].ikon;
-        return (
-          <section key={kat} aria-labelledby={`kat-${kat}`} className="pt-2">
-            <div className="mb-3 flex items-center gap-2.5">
-              <KatIkon className="size-4 shrink-0 text-fg-subtle" aria-hidden />
-              <h2 id={`kat-${kat}`} className="text-sm font-semibold text-fg">
-                {KATEGORI_FORM[kat].label}
-              </h2>
-              <span className="h-px flex-1 bg-border" aria-hidden />
-              <span className="text-xs tabular-nums text-fg-subtle">{daftar.length} form</span>
-            </div>
-            <div className="grid grid-cols-1 items-start gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
-              {daftar.map((def) =>
-                def.berulang ? (
-                  <KartuFormBerulang
-                    key={def.kode}
-                    def={def}
-                    nopen={nopen}
-                    daftar={berulang[def.kode] ?? []}
-                    wajib={wajib.has(def.kode)}
-                    bolehBuat={hak.boleh(def.kategori, "create")}
-                  />
-                ) : (
-                  <KartuForm
-                    key={def.kode}
-                    def={def}
-                    nopen={nopen}
-                    isian={isian[def.kode]}
-                    wajib={wajib.has(def.kode)}
-                    bolehBuat={hak.boleh(def.kategori, "create")}
-                  />
-                ),
-              )}
-            </div>
-          </section>
-        );
-      })}
+      <FormulirPasien
+        kelompok={kategori.map(({ kat, forms: daftar }) => {
+          const KatIkon = KATEGORI_FORM[kat].ikon;
+          return {
+            kategori: kat,
+            label: KATEGORI_FORM[kat].label,
+            ikon: <KatIkon className="size-4 shrink-0 text-fg-subtle" aria-hidden />,
+            forms: daftar.map((def) => ({
+              kode: def.kode,
+              jenis: def.sasaran.jenis,
+              kartu: def.berulang ? (
+                <KartuFormBerulang
+                  key={def.kode}
+                  def={def}
+                  nopen={nopen}
+                  daftar={berulang[def.kode] ?? []}
+                  wajib={wajib.has(def.kode)}
+                  bolehBuat={hak.boleh(def.kategori, "create")}
+                />
+              ) : (
+                <KartuForm
+                  key={def.kode}
+                  def={def}
+                  nopen={nopen}
+                  isian={isian[def.kode]}
+                  wajib={wajib.has(def.kode)}
+                  bolehBuat={hak.boleh(def.kategori, "create")}
+                />
+              ),
+            })),
+          };
+        })}
+      />
 
       <p className="text-xs text-fg-subtle">
         Form diisi petugas dan disimpan ke AuditTrail RS BOLTIM (SIMRS tetap read-only). Isian final terkunci; koreksi hanya

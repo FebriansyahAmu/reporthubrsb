@@ -9,7 +9,7 @@ const tones: Record<Tone, string> = {
   success: "bg-success-soft text-success ring-success/20",
   warning: "bg-warning-soft text-warning ring-warning/20",
   danger: "bg-danger-soft text-danger ring-danger/20",
-  accent: "bg-accent-soft text-accent ring-accent/20",
+  accent: "bg-teal-soft text-teal ring-teal/20",
 };
 
 const dotColor: Record<Tone, string> = {
@@ -18,7 +18,7 @@ const dotColor: Record<Tone, string> = {
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-danger",
-  accent: "bg-accent",
+  accent: "bg-teal",
 };
 
 export function Badge({

@@ -227,7 +227,7 @@ export function PengunjungDaftar({ filter }: { filter: FilterValues }) {
                       </div>
                     </TD>
                     <TD align="center">
-                      <span className={cn("text-xs font-semibold", it.jk === "L" ? "text-accent" : "text-brand")}>
+                      <span className={cn("text-xs font-semibold", it.jk === "L" ? "text-teal" : "text-brand")}>
                         {it.jk}
                       </span>
                     </TD>

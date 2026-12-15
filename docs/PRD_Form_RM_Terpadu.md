@@ -1444,6 +1444,17 @@ Baris rawat inap di pemilih pasien setiap formulir menampilkan bed dan kamar dar
 - SIMRS tidak punya kolom jenis bed; jenisnya dibaca dari nama bed (`bed.ts`). Bed dibedakan menurut ID, karena "BED 1" dan nama kamar berulang di tiap kelas.
 - IGD dan rawat jalan tidak menampilkan bed (tidak dicatat di SIMRS).
 
+### Daftar per pasien memakai shadcn (15 Des 2026)
+
+Halaman `/form-rm/pasien` didesain ulang dengan shadcn/ui (Base UI), halaman pertama yang memakainya. Kode: `src/features/form-rm/daftar-pasien/`.
+
+- Tampilan kartu atau tabel; pilihan diingat di perangkat (cookie 1 tahun). Tabel menjadi baris bertumpuk bila wadahnya < 48rem.
+- Saringan kelengkapan (`kelengkapan=belum|lengkap`) menggantikan tiga kartu angka; hitungannya sebelum saringan itu sendiri.
+- Saringan disimpan di URL dan cookie sesi 12 jam (path daftar). Kata kunci pencarian tidak disimpan karena berisi identitas pasien.
+- shadcn: komponen di `src/components/shadcn`, token di `src/app/shadcn.css` (dipetakan ke token Maritime), konfigurasi `components.json`. Warna lama `accent` bernama `teal`. Halaman lama tetap memakai `src/components/ui`.
+
+Profil pasien (`/form-rm/pasien/[nopen]`) punya filter layanan Semua / Rawat Jalan / IGD / Rawat Inap (`FormulirPasien.tsx`, `?layanan=`). Dasarnya `sasaran.jenis` form, sama dengan katalog. Pita form wajib tidak ikut tersaring; menekan kode form yang tersembunyi mengembalikan filter ke Semua.
+
 ## 17. Sumber
 
 - Kode: `src/server/modules/form-rm/*`, `src/features/form-rm/*` (termasuk `isian/`), `src/app/(dashboard)/form-rm/*`, `src/app/print/form-rm/*`, `src/app/api/form-rm/*`, `prisma/app/schema.prisma` (model `FormRm*`), `src/server/lib/request.ts`.

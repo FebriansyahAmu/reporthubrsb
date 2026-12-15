@@ -559,7 +559,7 @@ function RankBadge({ rank }: { rank: number }) {
         "flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-sm font-bold tabular sm:size-10",
         rank === 1 && "bg-brand text-brand-fg",
         rank === 2 && "bg-brand-soft text-brand-soft-fg",
-        rank === 3 && "bg-accent-soft text-accent",
+        rank === 3 && "bg-teal-soft text-teal",
         !top3 && "bg-surface-2 text-fg-muted",
       )}
     >
@@ -570,7 +570,7 @@ function RankBadge({ rank }: { rank: number }) {
 
 function KodeBadge({ kode }: { kode: string }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-teal">
       <Hash className="size-3" />
       {kode}
     </span>
@@ -587,12 +587,12 @@ function GenderBar({ lk, pr }: { lk: number; pr: number }) {
   return (
     <div className="space-y-1">
       <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
-        <span className="h-full bg-accent" style={{ width: `${lkPct}%` }} />
+        <span className="h-full bg-teal" style={{ width: `${lkPct}%` }} />
         <span className="h-full bg-brand" style={{ width: `${100 - lkPct}%` }} />
       </div>
       <div className="flex items-center gap-3 text-[11px] text-fg-subtle tabular">
         <span className="inline-flex items-center gap-1">
-          <span className="size-1.5 rounded-full bg-accent" />L {formatNumber(lk)}
+          <span className="size-1.5 rounded-full bg-teal" />L {formatNumber(lk)}
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="size-1.5 rounded-full bg-brand" />P {formatNumber(pr)}

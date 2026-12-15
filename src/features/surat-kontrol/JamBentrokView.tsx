@@ -55,11 +55,11 @@ export function JamBentrokView({
                 </span>
                 <span className="hidden items-center gap-2 sm:flex" aria-hidden>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
-                    <span className="block h-full rounded-full bg-accent" style={{ width: `${(s.jumlah / maks) * 100}%` }} />
+                    <span className="block h-full rounded-full bg-teal" style={{ width: `${(s.jumlah / maks) * 100}%` }} />
                   </span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent tabular">{s.jumlah} pasien</span>
+                  <span className="rounded-full bg-teal-soft px-2 py-0.5 text-[11px] font-semibold text-teal tabular">{s.jumlah} pasien</span>
                   <ChevronDown className={cn("size-4 text-fg-subtle transition-transform", terbuka && "rotate-180")} />
                 </span>
               </button>

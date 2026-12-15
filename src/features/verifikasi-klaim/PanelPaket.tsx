@@ -560,7 +560,7 @@ function StatusPaket({ data, berubah }: { data: PaketKlaim; berubah: boolean }) 
       Gabungkan ulang agar PDF sesuai susunan di layar sebelum mengunci FINAL.
     </Banner>
   ) : (
-    <Banner tone="accent" icon={<FileStack className="size-4 text-accent" aria-hidden />} judul={`Draf paket v${p.versi} siap diperiksa`}>
+    <Banner tone="accent" icon={<FileStack className="size-4 text-teal" aria-hidden />} judul={`Draf paket v${p.versi} siap diperiksa`}>
       {p.halaman} halaman · {formatUkuran(p.ukuran)} · digabung {p.dibuatOlehNama ?? "—"} {formatDateTime(p.digabungPada)}
       {p.manifest.durasiMs > 0 && ` (${(p.manifest.durasiMs / 1000).toFixed(1).replace(".", ",")} dtk)`}
     </Banner>
@@ -570,7 +570,7 @@ function StatusPaket({ data, berubah }: { data: PaketKlaim; berubah: boolean }) 
 const TONE_BANNER = {
   success: "border-success/30 bg-success-soft/60",
   warning: "border-warning/30 bg-warning-soft/60",
-  accent: "border-accent/30 bg-accent-soft/50",
+  accent: "border-teal/30 bg-teal-soft/50",
   neutral: "border-border bg-surface-2/60",
 } as const;
 
@@ -649,7 +649,7 @@ function BarisDokumen({
           className="size-4 shrink-0 accent-[var(--brand)]"
         />
       )}
-      <Ikon className={cn("size-4 shrink-0", info.jenis === "komponen" ? "text-brand" : "text-accent")} aria-hidden />
+      <Ikon className={cn("size-4 shrink-0", info.jenis === "komponen" ? "text-brand" : "text-teal")} aria-hidden />
       <div className={cn("min-w-0 flex-1", !aktif && "opacity-60")}>
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="truncate text-sm font-medium text-fg">{info.label}</span>

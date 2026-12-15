@@ -119,7 +119,7 @@ export function StatusPanel({
                       <span className="text-xs font-medium text-fg">{shortBulan(a.klaim.bulanPelayanan)} {a.klaim.tahunPelayanan}</span>
                       <span className="text-[11px] text-fg-muted">{JENIS_LAYANAN_LABEL[a.klaim.jenisLayanan]}</span>
                     </div>
-                    <p className={cn("mt-0.5 text-[11px]", a.severity === "danger" ? "text-danger" : a.severity === "warning" ? "text-warning" : "text-accent")}>{a.reason}</p>
+                    <p className={cn("mt-0.5 text-[11px]", a.severity === "danger" ? "text-danger" : a.severity === "warning" ? "text-warning" : "text-teal")}>{a.reason}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="text-sm font-semibold text-fg tabular-nums">{formatRupiah(a.klaim.jumlah)}</span>
@@ -147,11 +147,11 @@ function Chip({
   onClick: () => void;
 }) {
   const toneRing: Record<string, string> = {
-    danger: "text-danger", warning: "text-warning", accent: "text-accent", brand: "text-brand",
+    danger: "text-danger", warning: "text-warning", accent: "text-teal", brand: "text-brand",
   };
   const activeBg: Record<string, string> = {
     danger: "border-danger/40 bg-danger-soft/40", warning: "border-warning/40 bg-warning-soft/40",
-    accent: "border-accent/40 bg-accent-soft/40", brand: "border-brand/40 bg-brand-soft/40",
+    accent: "border-teal/40 bg-teal-soft/40", brand: "border-brand/40 bg-brand-soft/40",
   };
   return (
     <button

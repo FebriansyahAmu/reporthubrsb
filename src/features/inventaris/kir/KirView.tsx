@@ -160,7 +160,7 @@ export function KirView({ canPrint, canUpdate }: { canPrint: boolean; canUpdate:
                         </span>
                         <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{r.nama}</span>
                         {r.publik === "AKTIF" && (
-                          <span title="QR publik aktif" className="shrink-0 text-accent">
+                          <span title="QR publik aktif" className="shrink-0 text-teal">
                             <QrCode className="size-3.5" aria-hidden />
                             <span className="sr-only">QR publik aktif</span>
                           </span>

@@ -94,7 +94,7 @@ export function TaskTimeline({
                   <span
                     className={cn(
                       "font-medium tabular",
-                      isWait ? "text-accent" : "text-fg",
+                      isWait ? "text-teal" : "text-fg",
                     )}
                   >
                     {formatDurasi(segMenit)}

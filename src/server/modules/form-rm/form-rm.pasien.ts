@@ -98,6 +98,7 @@ export type FormRmListArgs = {
   toExclusive: string;
   ruanganId?: string;
   jenis?: JenisKunjungan;
+  kelengkapan?: "belum" | "lengkap";
   search?: string;
   page: number;
 };
@@ -141,13 +142,15 @@ export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<Fo
     kelengkapan: kelengkapanDari(isianMap.get(e.nopen) ?? {}, forms, jenisEpisode.get(e.nopen) ?? new Set([e.jenis])),
   }));
 
-  const lengkapCount = data.filter((p) => p.kelengkapan.lengkap).length;
-  const belumLengkapCount = data.filter((p) => p.kelengkapan.total > 0 && !p.kelengkapan.lengkap).length;
+  // Hitungan sebelum saring kelengkapan: angka di tiap pilihan = hasil bila dipilih.
+  const lengkap = data.filter((p) => p.kelengkapan.lengkap);
+  const belum = data.filter((p) => p.kelengkapan.total > 0 && !p.kelengkapan.lengkap);
+  const tersaring = a.kelengkapan === "lengkap" ? lengkap : a.kelengkapan === "belum" ? belum : data;
   return {
-    ...halamanDari(data, a.page, UKURAN_DAFTAR),
+    ...halamanDari(tersaring, a.page, UKURAN_DAFTAR),
     total: data.length,
-    lengkapCount,
-    belumLengkapCount,
+    lengkapCount: lengkap.length,
+    belumLengkapCount: belum.length,
     updatedAt: new Date().toISOString(),
   };
 }
