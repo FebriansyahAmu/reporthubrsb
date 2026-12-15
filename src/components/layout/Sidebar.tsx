@@ -74,6 +74,7 @@ export function Sidebar({
                     <Link
                       href={item.href}
                       onClick={onNavigate}
+                      aria-current={isActive ? (pathname === item.href ? "page" : "true") : undefined}
                       className={cn(
                         "group flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium transition-colors",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring",

@@ -182,7 +182,7 @@ export const MODULES: readonly AppModule[] = [
     description:
       "Seluruh kategori formulir RM (mis. Instalasi RM). Untuk membatasi per unit, berikan modul kategori di bawah sebagai gantinya",
     icon: FileSignature,
-    navHref: "/form-rm",
+    navHref: "/form-rm/pasien",
     apiPrefixes: ["/api/form-rm"],
     actions: ["view", "create", "update", "print"],
     order: 50,
