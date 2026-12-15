@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { formatDateTime, formatRelatif } from "@/lib/format";
 import type { KodeForm } from "@/features/form-rm/registry";
 import { JAM_PERINGATAN_BELUM_TERTAUT, ringkasSementara, terlaluLamaBelumTertaut } from "@/features/form-rm/sementara";
+import { urlIsian } from "@/features/form-rm/url";
 import type { IsianBelumTertaut } from "@/server/modules/form-rm/isian.types";
 import { IdentitasSementaraDialog } from "./IdentitasSementaraDialog";
 
@@ -70,7 +71,7 @@ export function BelumTertautPanel({
               return (
                 <li key={it.id}>
                   <Link
-                    href={`/form-rm/isian/${it.id}`}
+                    href={urlIsian("formulir", { kode, id: it.id, nopen: "" })}
                     className="group grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-surface-2/70 focus-visible:bg-surface-2/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ring md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_auto] md:items-center"
                   >
                     <span className="min-w-0">

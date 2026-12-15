@@ -157,10 +157,14 @@ export async function queryLegRentang(a: {
   return getSimgos().$queryRawUnsafe<LegSasaranRow[]>(sqlLeg(j.sql, syarat, 1000), ...params);
 }
 
+/** Batas hasil pencarian tanpa tanggal; mencapainya = hasil mungkin terpotong. */
+export const BATAS_NORM_CARI = 50;
+export const BATAS_LEG_PASIEN = 300;
+
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /**
- * NORM pasien yang cocok dengan kunci pencarian (maks 50). Angka dicocokkan
+ * NORM pasien yang cocok dengan kunci pencarian (maks `BATAS_NORM_CARI`). Angka dicocokkan
  * persis ke No.RM, NIK (kartu identitas KTP), atau NOPEN — masing-masing lewat
  * indeksnya; nama = LIKE penggalan (indeks NAMA, dibatasi waktu). READ-ONLY.
  */
@@ -176,10 +180,10 @@ export async function queryNormCari(kunci: KunciCariPasien): Promise<string[]> {
       SELECT ${CAP} x.NORM FROM (
         ${normSql}SELECT ki.NORM FROM ${M}.kartu_identitas_pasien ki WHERE ki.NOMOR = ? AND ki.JENIS = 1
         UNION SELECT pp.NORM FROM ${P}.pendaftaran pp WHERE pp.NOMOR = ?
-      ) x LIMIT 50`;
+      ) x LIMIT ${BATAS_NORM_CARI}`;
     params = kunci.angka.length <= 10 ? [Number(kunci.angka), kunci.angka, kunci.angka] : [kunci.angka, kunci.angka];
   } else {
-    sql = `SELECT ${CAP} ps.NORM FROM ${M}.pasien ps WHERE ps.NAMA LIKE ? ORDER BY ps.NAMA LIMIT 50`;
+    sql = `SELECT ${CAP} ps.NORM FROM ${M}.pasien ps WHERE ps.NAMA LIKE ? ORDER BY ps.NAMA LIMIT ${BATAS_NORM_CARI}`;
     params = [`%${escapeLike(kunci.nama)}%`];
   }
   const rows = await getSimgos().$queryRawUnsafe<{ NORM: string | number | bigint }[]>(sql, ...params);
@@ -187,11 +191,20 @@ export async function queryNormCari(kunci: KunciCariPasien): Promise<string[]> {
 }
 
 /** Leg sasaran milik pasien tertentu (terbaru dulu, maks 300). READ-ONLY. */
-export async function queryLegPasien(a: { sasaran: readonly SaringLeg[]; norm: readonly string[] }): Promise<LegSasaranRow[]> {
+export async function queryLegPasien(a: {
+  sasaran: readonly SaringLeg[];
+  norm: readonly string[];
+  ruanganId?: string;
+}): Promise<LegSasaranRow[]> {
   if (a.norm.length === 0) return [];
   const j = klausaSasaran(a.sasaran);
-  const syarat = `pp.NORM IN (${a.norm.map(() => "?").join(", ")})`;
-  return getSimgos().$queryRawUnsafe<LegSasaranRow[]>(sqlLeg(j.sql, syarat, 300), ...j.params, ...a.norm.map(Number));
+  let syarat = `pp.NORM IN (${a.norm.map(() => "?").join(", ")})`;
+  const params: unknown[] = [...j.params, ...a.norm.map(Number)];
+  if (a.ruanganId) {
+    syarat += " AND k.RUANGAN = ?";
+    params.push(a.ruanganId);
+  }
+  return getSimgos().$queryRawUnsafe<LegSasaranRow[]>(sqlLeg(j.sql, syarat, BATAS_LEG_PASIEN), ...params);
 }
 
 export type LegEpisodeRow = { NOPEN: string; JENIS_KUNJUNGAN: number | string; RUANGAN_ID: string };

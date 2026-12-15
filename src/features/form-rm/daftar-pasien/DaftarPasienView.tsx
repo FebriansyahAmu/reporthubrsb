@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, LayoutGrid, RefreshCw, SearchX, TableProperties, TriangleAlert, X } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight, LayoutGrid, RefreshCw, Search, SearchX, TableProperties, TriangleAlert, X } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import { Card } from "@/components/shadcn/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/shadcn/empty";
@@ -14,6 +14,7 @@ import { formatJam } from "@/lib/format";
 import { useAsyncData } from "@/lib/useAsyncData";
 import { useDebounce } from "@/lib/useDebounce";
 import type { FormRmListResult } from "@/server/modules/form-rm/form-rm.types";
+import { tafsirCari } from "@/features/form-rm/cari";
 import { tambahHari } from "@/features/form-rm/riwayat";
 import { BilahSaring, type RuanganJenis } from "./BilahSaring";
 import { KartuPasien } from "./KartuPasien";
@@ -37,12 +38,13 @@ import {
 
 export type { RuanganJenis };
 
-function ambilDaftar(f: SaringPasien, cari: string): Promise<FormRmListResult> {
+function ambilDaftar(f: SaringPasien, cari: string, semuaTanggal: boolean): Promise<FormRmListResult> {
   const p = new URLSearchParams({ from: f.dari, to: tambahHari(f.sampai, 1), page: String(f.halaman) });
   if (f.jenis) p.set("jenis", String(f.jenis));
   if (f.ruangan) p.set("ruangan", f.ruangan);
   if (f.kelengkapan !== "semua") p.set("kelengkapan", f.kelengkapan);
   if (cari) p.set("search", cari);
+  if (semuaTanggal) p.set("semua", "1");
   return apiGet<FormRmListResult>(`/api/form-rm/list?${p.toString()}`);
 }
 
@@ -78,11 +80,16 @@ export function DaftarPasienView({
   const [tampilan, setTampilan] = useState(awalTampilan);
   const [cariInput, setCariInput] = useState("");
   const cari = useDebounce(cariInput, 350).trim();
+  // Pencarian semua tanggal atas permintaan; server juga melakukannya sendiri bila rentang tak punya hasil.
+  const [mintaSemua, setMintaSemua] = useState(false);
+  const bisaSemua = tafsirCari(cari) !== null;
+  const semuaTanggal = mintaSemua && bisaSemua;
 
   // Kata kunci baru → kembali ke halaman 1 (kata kunci tidak termasuk `saring`).
   const [cariLama, setCariLama] = useState(cari);
   if (cariLama !== cari) {
     setCariLama(cari);
+    if (!cari) setMintaSemua(false);
     setSaring((s) => ({ ...s, halaman: 1 }));
   }
 
@@ -95,7 +102,7 @@ export function DaftarPasienView({
     simpanCookie(COOKIE_SARING, qs, UMUR_SARING_DETIK);
   }, [qs]);
 
-  const { result, loading, error, reload } = useAsyncData<FormRmListResult>(() => ambilDaftar(saring, cari), [qs, cari]);
+  const { result, loading, error, reload } = useAsyncData<FormRmListResult>(() => ambilDaftar(saring, cari, semuaTanggal), [qs, cari, semuaTanggal]);
 
   const items = result?.data ?? [];
   const meta = result?.meta;
@@ -103,7 +110,13 @@ export function DaftarPasienView({
   const adaSaringan = cariInput !== "" || keQuery({ ...saring, halaman: 1 }, hariIni) !== "";
   const aturUlang = () => {
     setCariInput("");
+    setMintaSemua(false);
     setSaring(b);
+  };
+
+  const gantiCakupan = (semua: boolean) => {
+    setMintaSemua(semua);
+    ubah({});
   };
 
   return (
@@ -169,15 +182,34 @@ export function DaftarPasienView({
         </div>
       </Card>
 
-      <p className="px-1 text-sm text-muted-foreground" aria-live="polite">
-        {meta && !error && (
-          <>
-            <span className="font-semibold tabular-nums text-foreground">{meta.total}</span> pasien masuk{" "}
-            {labelRentang(saring.dari, saring.sampai)}
-            {cari && ` yang cocok dengan “${cari}”`}
-          </>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {meta && !error && result && (
+            <>
+              {result.semuaTanggal && !semuaTanggal && `Tidak ada di ${labelRentang(saring.dari, saring.sampai)}. `}
+              <span className="font-semibold tabular-nums text-foreground">{meta.total}</span>{" "}
+              {result.semuaTanggal ? "kunjungan dari semua tanggal" : `pasien masuk ${labelRentang(saring.dari, saring.sampai)}`}
+              {cari && ` yang cocok dengan “${cari}”`}
+              {result.terpotong && ". Hasil dibatasi, perjelas kata kuncinya"}
+            </>
+          )}
+        </p>
+        {semuaTanggal ? (
+          <Button variant="outline" size="xs" onClick={() => gantiCakupan(false)}>
+            <CalendarRange data-icon="inline-start" aria-hidden />
+            Batasi ke {labelRentang(saring.dari, saring.sampai)}
+          </Button>
+        ) : (
+          bisaSemua &&
+          result &&
+          !result.semuaTanggal && (
+            <Button variant="outline" size="xs" onClick={() => gantiCakupan(true)}>
+              <Search data-icon="inline-start" aria-hidden />
+              Cari di semua tanggal
+            </Button>
+          )
         )}
-      </p>
+      </div>
 
       {error ? (
         <Pesan
@@ -197,7 +229,11 @@ export function DaftarPasienView({
           ikon={<SearchX />}
           judul="Tidak ada pasien yang cocok"
           keterangan={
-            adaSaringan ? "Coba rentang tanggal, ruangan, atau kata kunci lain." : "Belum ada kunjungan dalam 7 hari terakhir."
+            result.semuaTanggal
+              ? "Sudah dicari ke semua tanggal. Periksa ejaan nama atau nomornya, dan saringan layanan atau ruangan."
+              : adaSaringan
+                ? "Coba rentang tanggal, ruangan, atau kata kunci lain."
+                : "Belum ada kunjungan dalam 7 hari terakhir."
           }
           aksi={
             adaSaringan ? (

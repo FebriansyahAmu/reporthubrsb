@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowRight, FileSignature, Loader2, Plus } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { apiPost, pesanGalat } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
-import { urlIsian } from "@/features/form-rm/berlanjut";
+import { pintuDariPath, urlIsian } from "@/features/form-rm/url";
 import type { KodeForm } from "@/features/form-rm/registry";
 import type { IsianForm } from "@/server/modules/form-rm/isian.types";
 import type { KonfirmasiRantai } from "@/server/modules/form-rm/rantai.inti";
@@ -39,6 +39,7 @@ export function BukaIsianButton({
   ikon?: "isi" | "tambah";
 }) {
   const router = useRouter();
+  const pintu = pintuDariPath(usePathname());
   const toast = useToast();
   const [sibuk, setSibuk] = useState(false);
   const [konfirmasi, setKonfirmasi] = useState<KonfirmasiRantai | null>(null);
@@ -54,7 +55,7 @@ export function BukaIsianButton({
         setSibuk(false);
         return;
       }
-      router.push(urlIsian(kode, r.isian.id, nopen));
+      router.push(urlIsian(pintu, { kode, id: r.isian.id, nopen }));
     } catch (e) {
       toast.error("Form gagal dibuka", pesanGalat(e));
       setSibuk(false);

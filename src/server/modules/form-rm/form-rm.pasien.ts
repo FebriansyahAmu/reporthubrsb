@@ -4,12 +4,13 @@ import type { HakForm } from "@/features/form-rm/hak";
 import { kelengkapanDari, statusPasien } from "@/features/form-rm/kelengkapan";
 import { saringLeg, type DefinisiForm, type JenisKunjungan, type LegEpisode } from "@/features/form-rm/registry";
 import { formBoleh } from "./form-rm.akses";
-import { queryBedRanap, queryLegAktif, queryLegEpisode, queryLegPasien, queryLegRentang, queryNormCari } from "./form-rm.dal";
+import { BATAS_LEG_PASIEN, BATAS_NORM_CARI, queryBedRanap, queryLegAktif, queryLegEpisode, queryLegPasien, queryLegRentang, queryNormCari } from "./form-rm.dal";
 import { jejakBed } from "@/features/form-rm/bed";
 import { tafsirCari } from "@/features/form-rm/cari";
 import { halamanDari, kelompokkanEpisode, legDariBaris, petaJenisEpisode } from "./form-rm.episode";
 import type {
   DaftarPasienForm,
+  EpisodeSasaran,
   FormRmListResult,
   FormRmPatient,
   PasienSasaran,
@@ -100,6 +101,8 @@ export type FormRmListArgs = {
   jenis?: JenisKunjungan;
   kelengkapan?: "belum" | "lengkap";
   search?: string;
+  /** Cari ke semua tanggal (tanpa from/to); hanya berlaku bila kata kuncinya layak dicari. */
+  semuaTanggal?: boolean;
   page: number;
 };
 
@@ -108,6 +111,10 @@ export type FormRmListArgs = {
  * termasuk batas ruangannya) yang masuk dalam rentang, beserta kelengkapan
  * form wajibnya. Jenis kunjungan episode diambil dari SEMUA lognya (bukan hanya
  * yang di rentang) agar form wajib tepat.
+ *
+ * Kata kunci dicari di rentang tanggal dulu (nama, No.RM, NOPEN, ruang). Bila
+ * tak ada yang cocok, atau `semuaTanggal`, dicari ke semua tanggal lewat No.RM /
+ * NIK / NOPEN / nama; saringan layanan & ruangan tetap berlaku.
  */
 export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<FormRmListResult> {
   const forms = formBoleh(hak);
@@ -120,16 +127,31 @@ export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<Fo
     lengkapCount: 0,
     belumLengkapCount: 0,
     total: 0,
+    semuaTanggal: false,
+    terpotong: false,
     updatedAt: new Date().toISOString(),
   };
   if (!isSimgosConfigured() || sasaran.length === 0) return kosong;
 
-  const episode = kelompokkanEpisode(
-    await queryLegRentang({ sasaran, from: a.from, toExclusive: a.toExclusive, ruanganId: a.ruanganId }),
-    new Date(),
-  );
-  const q = a.search?.trim().toLowerCase();
-  const cocok = q ? episode.filter((e) => `${e.nama} ${e.norm} ${e.nopen} ${e.ruang}`.toLowerCase().includes(q)) : episode;
+  const kunci = a.search ? tafsirCari(a.search) : null;
+  let semuaTanggal = !!a.semuaTanggal && kunci !== null;
+  let terpotong = false;
+  let cocok: EpisodeSasaran[] = [];
+  if (!semuaTanggal) {
+    const episode = kelompokkanEpisode(
+      await queryLegRentang({ sasaran, from: a.from, toExclusive: a.toExclusive, ruanganId: a.ruanganId }),
+      new Date(),
+    );
+    const q = a.search?.trim().toLowerCase();
+    cocok = q ? episode.filter((e) => `${e.nama} ${e.norm} ${e.nopen} ${e.ruang}`.toLowerCase().includes(q)) : episode;
+  }
+  if (kunci && cocok.length === 0) {
+    const norm = await queryNormCari(kunci);
+    const legs = await queryLegPasien({ sasaran, norm, ruanganId: a.ruanganId });
+    cocok = kelompokkanEpisode(legs, new Date());
+    semuaTanggal = true;
+    terpotong = norm.length >= BATAS_NORM_CARI || legs.length >= BATAS_LEG_PASIEN;
+  }
 
   const nopens = cocok.map((e) => e.nopen);
   const [jenisRows, isianMap] = await Promise.all([
@@ -151,6 +173,8 @@ export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<Fo
     total: data.length,
     lengkapCount: lengkap.length,
     belumLengkapCount: belum.length,
+    semuaTanggal,
+    terpotong,
     updatedAt: new Date().toISOString(),
   };
 }

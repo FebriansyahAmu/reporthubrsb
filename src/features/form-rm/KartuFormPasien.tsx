@@ -3,13 +3,13 @@ import { ArrowRight, ChevronRight, CircleAlert, CircleDashed, Eye, GitMerge, Loc
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
-import { urlIsian } from "@/features/form-rm/berlanjut";
 import { BukaIsianButton } from "@/features/form-rm/isian/BukaIsianButton";
 import { LABEL_STATUS } from "@/features/form-rm/isian/StatusIsianBadge";
 import { statusPasien } from "@/features/form-rm/kelengkapan";
 import { jangkarForm, statusBerulang } from "@/features/form-rm/profil";
 import type { DefinisiForm } from "@/features/form-rm/registry";
 import { TAMPILAN_FORM } from "@/features/form-rm/tampilan";
+import { urlIsian } from "@/features/form-rm/url";
 import type { StatusFormPasien } from "@/server/modules/form-rm/form-rm.types";
 import type { IsianBerulang, RingkasIsian } from "@/server/modules/form-rm/isian.types";
 
@@ -140,7 +140,7 @@ function HanyaLihat() {
   );
 }
 
-/** Kartu form satu isian per episode (mis. RM.03, RM.04). */
+/** Kartu form satu isian per episode (mis. RM.03, RM.04); tautannya tetap di bawah alamat pasien. */
 export function KartuForm({
   def,
   nopen,
@@ -155,7 +155,7 @@ export function KartuForm({
   bolehBuat: boolean;
 }) {
   const status = statusPasien(isian);
-  const href = isian ? urlIsian(def.kode, isian.id, nopen) : "";
+  const href = isian ? urlIsian("pasien", { kode: def.kode, id: isian.id, nopen }) : "";
   return (
     <BingkaiKartu def={def} status={status} wajib={wajib}>
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -178,7 +178,7 @@ export function KartuForm({
           <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>
             Ada dua isian untuk perawatan ini: isian episode ini dan{" "}
-            <Link href={urlIsian(def.kode, isian.ganda.id, isian.ganda.nopen)} className="font-semibold underline underline-offset-2">
+            <Link href={urlIsian("pasien", { kode: def.kode, id: isian.ganda.id, nopen: isian.ganda.nopen })} className="font-semibold underline underline-offset-2">
               isian IGD
             </Link>
             . Pengelola rekam medis perlu membatalkan salah satu.
@@ -251,7 +251,7 @@ export function KartuFormBerulang({
           {daftar.map((x) => (
             <li key={x.id}>
               <Link
-                href={`/form-rm/isian/${x.id}`}
+                href={urlIsian("pasien", { kode: def.kode, id: x.id, nopen })}
                 className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2 transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
               >
                 <span className="text-xs font-semibold tabular-nums text-fg-subtle">#{x.urutan}</span>

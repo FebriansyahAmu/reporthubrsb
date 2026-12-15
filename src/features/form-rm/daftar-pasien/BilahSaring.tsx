@@ -61,7 +61,7 @@ export function BilahSaring({
           value={cari}
           maxLength={60}
           onChange={(e) => onCari(e.target.value)}
-          placeholder="Cari nama, No. RM, NOPEN, ruang"
+          placeholder="Cari nama, No. RM, NIK, NOPEN"
           aria-label="Cari pasien"
           autoComplete="off"
           spellCheck={false}

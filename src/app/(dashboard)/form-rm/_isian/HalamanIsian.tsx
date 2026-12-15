@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ArrowLeft, GitMerge, UserRound } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import { GitMerge, UserRound } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FadeIn } from "@/components/motion/Motion";
@@ -18,51 +18,62 @@ import { Rm70FormView } from "@/features/form-rm/Rm70FormView";
 import { TriaseFormView } from "@/features/form-rm/TriaseFormView";
 import { FINAL_SAAT_PULANG } from "@/features/form-rm/berlanjut";
 import { KonteksIsianProvider } from "@/features/form-rm/isian/KonteksIsian";
+import { JejakFormRm, type LangkahJejak } from "@/features/form-rm/JejakFormRm";
 import { KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
+import { BELUM_TERDAFTAR, urlFormulir, urlIsian, urlPasien, type PintuIsian } from "@/features/form-rm/url";
 import { NotFoundError } from "@/server/lib/errors";
 import { requireAnyModule } from "@/server/rbac/guard";
 import { bacaKebutuhanEdukasi, bacaKeluarSimrs, bacaTriaseSimrs } from "@/server/modules/form-rm/form-rm.service";
 import { aktorHalaman } from "@/server/modules/form-rm/isian.jaga";
 import { ID_RE, nopenSchema } from "@/server/modules/form-rm/isian.schema";
-import { bacaIsian, episodeSimrsIsian, identitasIsian, tertautTerkini } from "@/server/modules/form-rm/isian.service";
+import { bacaIsian, cariIsianBoleh, episodeSimrsIsian, identitasIsian, tertaut, tertautTerkini } from "@/server/modules/form-rm/isian.service";
 import type { EpisodeRingkas } from "@/server/modules/form-rm/rantai.inti";
 import { konteksIsian, ringkasEpisode } from "@/server/modules/form-rm/rantai.service";
 import { getKepalaRuangan } from "@/server/modules/master/ruangan/ruangan-pejabat.service";
 import type { BacaKeluarSimrs, FormRmHeader, KebutuhanEdukasiSimrs, TriaseSimrs } from "@/server/modules/form-rm/form-rm.types";
 import type { IsianForm, IzinIsian } from "@/server/modules/form-rm/isian.types";
 
-export const metadata = { title: "Isian Form RM · AuditTrail RS BOLTIM" };
-export const dynamic = "force-dynamic";
+export const METADATA_ISIAN = { title: "Isian Form RM · AuditTrail RS BOLTIM" };
 
 /**
- * Halaman isian — satu URL per isian (PRD §8.4). Pembukaan dicatat di audit;
- * hak dicek per kategori form (kategori tak terlihat → 404 seragam).
+ * Halaman isian, dipakai bersama oleh ketiga pintu (lihat `features/form-rm/url.ts`).
+ * Alamat yang tak cocok dengan isiannya (tautan lama, isian baru ditautkan, tautan
+ * rantai dilepas) dialihkan ke alamat yang benar di pintu yang sama, SEBELUM
+ * pembukaan dicatat di audit. Hak dicek per kategori form (tak terlihat → 404 seragam).
  */
-export default async function IsianPage({
-  params,
-  searchParams,
+export async function HalamanIsian({
+  id,
+  pintu,
+  segmen,
+  dari,
 }: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ dari?: string | string[] }>;
+  id: string;
+  pintu: PintuIsian;
+  /** Induk di alamat: NOPEN (pasien) atau kode form (formulir); null = alamat netral → selalu dialihkan. */
+  segmen?: string | null;
+  dari?: string | string[];
 }) {
   const user = await requireAnyModule(MODUL_AKSES_FORM_RM);
-  const { id } = await params;
   if (!ID_RE.test(id)) notFound();
-  const { dari } = await searchParams;
 
   const aktor = await aktorHalaman(user);
-  const tersimpan = await bacaIsian(id, aktor).catch((e: unknown) => {
+  const takAda = (e: unknown) => {
     if (e instanceof NotFoundError) return null;
     throw e;
-  });
+  };
+  const baris = await cariIsianBoleh(id, aktor.hak, "view").catch(takAda);
+  if (!baris) notFound();
+  const alamat = { kode: baris.formKode, nopen: baris.nopen, tertaut: tertaut(baris) };
+  // Form berlanjut IGD → RI: konteks (episode tempat isian dibuka) hanya anggota rantai.
+  const rantai = await konteksIsian(alamat, typeof dari === "string" && nopenSchema.safeParse(dari).success ? dari : null);
+  const benar = pintu === "pasien" ? rantai.konteks || BELUM_TERDAFTAR : pintu === "formulir" ? alamat.kode : undefined;
+  if (segmen !== benar) redirect(urlIsian(pintu, { ...alamat, id, nopen: rantai.konteks }));
+
+  const tersimpan = await bacaIsian(id, aktor).catch(takAda);
   if (!tersimpan) notFound();
 
-  // Form berlanjut IGD → RI: konteks (episode tempat isian dibuka) hanya anggota rantai;
-  // rujukan & kolom tertaut SIMRS dari episode terakhir rantai (rawat inap).
-  const [rantai, nopenSimrs] = await Promise.all([
-    konteksIsian(tersimpan, typeof dari === "string" && nopenSchema.safeParse(dari).success ? dari : null),
-    episodeSimrsIsian(tersimpan),
-  ]);
+  // Rujukan & kolom tertaut SIMRS dari episode terakhir rantai (rawat inap).
+  const nopenSimrs = await episodeSimrsIsian(tersimpan);
 
   // Rujukan SIMRS baca-saja (bukan isi isian): dibaca langsung tiap halaman dibuka.
   // Isian belum tertaut belum punya pendaftaran → tanpa rujukan.
@@ -98,24 +109,21 @@ export default async function IsianPage({
 
   return (
     <FadeIn className="space-y-6">
-      <nav aria-label="Kembali" className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-medium">
-        <Link
-          href={`/form-rm/f/${isian.kode}`}
-          className="inline-flex items-center gap-1.5 text-fg-muted transition-colors hover:text-fg"
-        >
-          <ArrowLeft className="size-4" />
-          Pasien {isian.kode}
-        </Link>
-        {isian.tertaut && (
-          <Link
-            href={`/form-rm/pasien/${rantai.konteks}`}
-            className="inline-flex items-center gap-1.5 text-fg-muted transition-colors hover:text-fg"
-          >
-            <UserRound className="size-4" />
-            Semua formulir pasien ini
-          </Link>
-        )}
-      </nav>
+      <JejakFormRm
+        {...jejak(pintu, tersimpan.kode, header.nama, rantai.konteks)}
+        aksi={
+          pintu !== "pasien" &&
+          isian.tertaut && (
+            <Link
+              href={urlPasien(rantai.konteks)}
+              className="inline-flex items-center gap-1.5 rounded-md font-medium text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+            >
+              <UserRound className="size-4" aria-hidden />
+              Semua formulir pasien ini
+            </Link>
+          )
+        }
+      />
       <PageHeader
         title={isian.judul}
         description={`${isian.kode} · ${KATEGORI_FORM[isian.kategori].label} · ${header.nama} · ${
@@ -128,6 +136,20 @@ export default async function IsianPage({
       </KonteksIsianProvider>
     </FadeIn>
   );
+}
+
+/** Jejak = susunan alamat: pasien › form, atau formulir › pasien, atau riwayat › isian. */
+function jejak(pintu: PintuIsian, kode: string, nama: string, konteks: string): { induk: LangkahJejak[]; kini: string } {
+  if (pintu === "formulir")
+    return { induk: [{ label: "Katalog Formulir", href: "/form-rm" }, { label: kode, href: urlFormulir(kode) }], kini: nama };
+  if (pintu === "riwayat") return { induk: [{ label: "Riwayat Pengisian", href: "/form-rm/riwayat" }], kini: `${kode}, ${nama}` };
+  return {
+    induk: [
+      { label: "Per Pasien", href: "/form-rm/pasien" },
+      konteks ? { label: nama, href: urlPasien(konteks), pasien: true } : { label: `${nama} (belum terdaftar)`, pasien: true },
+    ],
+    kini: kode,
+  };
 }
 
 /**

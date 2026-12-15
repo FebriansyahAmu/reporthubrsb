@@ -25,6 +25,8 @@ export const formRmListQuerySchema = z
     search: z.string().trim().max(60).optional(),
     /** Kelengkapan form wajib: `belum` = ada yang belum final. */
     kelengkapan: z.enum(["belum", "lengkap"]).optional(),
+    /** "1" = cari ke semua tanggal (mengabaikan from/to). */
+    semua: z.literal("1").optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
   })
   .refine((v) => v.from <= v.to, {

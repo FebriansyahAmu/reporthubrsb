@@ -56,6 +56,10 @@ export type FormRmListResult = {
   lengkapCount: number;
   /** Episode yang punya form wajib tetapi belum semuanya FINAL. */
   belumLengkapCount: number;
+  /** Hasil dari semua tanggal: diminta, atau tak ada yang cocok dalam rentang. */
+  semuaTanggal: boolean;
+  /** Pencarian semua tanggal mencapai batas hasil → mungkin ada yang tak tampil. */
+  terpotong: boolean;
   updatedAt: string;
 };
 

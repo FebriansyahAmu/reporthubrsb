@@ -1,10 +1,10 @@
-import Link from "next/link";
-import { ArrowLeft, FileWarning } from "lucide-react";
+import { FileWarning } from "lucide-react";
 import { FadeIn } from "@/components/motion/Motion";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatDateTime } from "@/lib/format";
 import { FormulirPasien } from "@/features/form-rm/FormulirPasien";
+import { JejakFormRm } from "@/features/form-rm/JejakFormRm";
 import { KartuForm, KartuFormBerulang } from "@/features/form-rm/KartuFormPasien";
 import { PitaKelengkapan } from "@/features/form-rm/PitaKelengkapan";
 import { DAFTAR_KATEGORI, KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
@@ -23,6 +23,8 @@ import { PanelRantai } from "@/features/form-rm/PanelRantai";
 export const metadata = { title: "Formulir Pasien · Form RM · AuditTrail RS BOLTIM" };
 export const dynamic = "force-dynamic";
 
+const INDUK = [{ label: "Per Pasien", href: "/form-rm/pasien" }];
+
 /**
  * Alur pasien lebih dulu (PRD §6.2): semua form yang boleh dilihat untuk satu
  * episode, dikelompokkan per kategori dengan filter layanan, beserta status dan tanda wajib. Kartu
@@ -37,7 +39,7 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
   if (!header) {
     return (
       <FadeIn className="space-y-6">
-        <BackLink />
+        <JejakFormRm induk={INDUK} kini="Tidak ditemukan" />
         <Card className="flex flex-col items-center justify-center px-6 py-16 text-center">
           <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-warning-soft text-warning">
             <FileWarning className="size-7" />
@@ -80,7 +82,7 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
 
   return (
     <FadeIn className="@container space-y-6">
-      <BackLink />
+      <JejakFormRm induk={INDUK} kini={header.nama} />
 
       {/* Sampul "map rekam medis": identitas episode + pita kelengkapan form wajib. */}
       <Card className="p-5 sm:p-6">
@@ -156,17 +158,5 @@ function DataPasien({ label, nilai }: { label: string; nilai: string }) {
       <dt className="text-xs text-fg-subtle">{label}</dt>
       <dd className="mt-0.5 font-medium tabular-nums wrap-break-word text-fg">{nilai || "-"}</dd>
     </div>
-  );
-}
-
-function BackLink() {
-  return (
-    <Link
-      href="/form-rm/pasien"
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted transition-colors hover:text-fg"
-    >
-      <ArrowLeft className="size-4" />
-      Kembali ke daftar pasien
-    </Link>
   );
 }

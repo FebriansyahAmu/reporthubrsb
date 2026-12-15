@@ -9,7 +9,7 @@ import { ok, fail, tanpaCache } from "@/server/lib/http";
 export const runtime = "nodejs";
 
 /**
- * GET /api/form-rm/list?from=YYYY-MM-DD&to=YYYY-MM-DD[&jenis&ruangan&search&kelengkapan&page]
+ * GET /api/form-rm/list?from=YYYY-MM-DD&to=YYYY-MM-DD[&jenis&ruangan&search&semua&kelengkapan&page]
  * Daftar per pasien: episode sasaran form yang boleh dilihat + kelengkapan form
  * wajibnya. `to` bersifat EKSKLUSIF.
  */
@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
         jenis: input.jenis,
         search: input.search,
         kelengkapan: input.kelengkapan,
+        semuaTanggal: input.semua === "1",
         page: input.page,
       },
       await hakFormRm(user),

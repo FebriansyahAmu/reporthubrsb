@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Ban,
   Check,
@@ -24,6 +24,7 @@ import { apiPost, pesanGalat } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { statusAsal } from "@/features/form-rm/asal";
 import type { AksiIsian } from "@/features/form-rm/isian.status";
+import { pintuDariPath, urlIsian } from "@/features/form-rm/url";
 import type { IsianForm } from "@/server/modules/form-rm/isian.types";
 import { TtdPerangkatProvider } from "@/features/form-rm/ttd-siaga/TtdPerangkatProvider";
 import { AksiIsianDialog } from "./AksiIsianDialog";
@@ -43,7 +44,7 @@ const PESAN_BERHASIL: Record<AksiIsian, string> = {
   BATALKAN: "Isian dibatalkan",
 };
 /** Isian belum tertaut yang dibatalkan = ditutup karena pasien tak pernah didaftarkan. */
-const PESAN_DITUTUP = "Isian ditutup tanpa pendaftaran";
+const PESAN_DITUTUP = "Isian dihapus dari daftar Belum terdaftar";
 
 /**
  * Bingkai halaman isian (dipakai keempat form): pemberitahuan status, konteks
@@ -238,7 +239,7 @@ function PemberitahuanStatus<T>({ kendali: k, onRiwayat }: { kendali: KendaliIsi
             </>
           ) : (
             <>
-              Isian ini <b>ditutup tanpa pendaftaran</b> — pasien tidak pernah ditautkan.
+              Isian ini <b>dihapus dari daftar Belum terdaftar</b> dan tidak pernah ditautkan ke pasien.
             </>
           )}{" "}
           Alasannya tercatat di{" "}
@@ -281,13 +282,14 @@ function Pita({ nada, ikon, children }: { nada: keyof typeof NADA_PITA; ikon: Re
 
 function BuatIsianBaru({ isian }: { isian: IsianForm }) {
   const router = useRouter();
+  const pintu = pintuDariPath(usePathname());
   const toast = useToast();
   const [sibuk, setSibuk] = useState(false);
   async function buat() {
     setSibuk(true);
     try {
       const r = await apiPost<{ isian: IsianForm }>("/api/form-rm/isian", { kode: isian.kode, nopen: isian.nopen });
-      router.push(`/form-rm/isian/${r.isian.id}`);
+      router.push(urlIsian(pintu, { kode: isian.kode, id: r.isian.id, nopen: isian.nopen }));
     } catch (e) {
       toast.error("Gagal membuat isian baru", pesanGalat(e));
       setSibuk(false);
@@ -368,9 +370,9 @@ function BilahAksi<T>({
               onClick={() => onAksi("BATALKAN")}
               disabled={k.sibuk !== null}
               className="text-danger hover:text-danger"
-              title={isian.tertaut ? "Batalkan isian" : "Tutup isian (pasien tidak didaftarkan)"}
+              title={isian.tertaut ? "Batalkan isian" : "Hapus isian (pasien tidak didaftarkan)"}
             >
-              <span className="hidden xl:inline">{isian.tertaut ? "Batalkan" : "Tutup"}</span>
+              <span className="hidden xl:inline">{isian.tertaut ? "Batalkan" : "Hapus"}</span>
             </Button>
           )}
           {draf && izin.ubah && (
