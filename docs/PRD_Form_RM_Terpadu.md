@@ -1438,6 +1438,28 @@ Dua formulir, `BP.IGD` dan `BP.RI` (kode sementara: belum ada nomor RM resmi), k
 
 **Uji:** unit `bukti.test.ts`, `registry.test.ts`, `isian.petakan.test.ts`; seluruh vitest 896 lulus. UI + API di dev dengan data SIMRS nyata 49/49 (isi = SQL pembanding, silang IGD/RI 409, cari, isi sekaligus + urungkan, TTD, finalkan, cetak, 390/360 px).
 
+### Bukti Pelayanan Gizi (15 Des 2026)
+
+`BP.GIZI` (kode sementara: belum ada nomor RM resmi), kategori Administrasi & Persetujuan, khusus rawat inap (`sasaran.ketat` → 409 untuk lainnya), satu isian per pendaftaran, tidak wajib. Cetak F4 potret 1:1 dengan blangko "Bukti Pelayanan Gizi (Makanan Pasien) JKN – KIS / Umum".
+
+| Kolom | Asal |
+| --- | --- |
+| Identitas | kepala pasien SIMRS |
+| Ruang rawat per hari | `pendaftaran.kunjungan` rawat inap (tertaut); pindah ruang = dua baris pada hari itu, bisa dibetulkan petugas |
+| Diagnosa | diagnosa utama; cadangan diagnosa masuk; bisa diubah |
+| Jenis diet, centang makan, keterangan | diisi petugas (tabel diet di SIMRS kosong) |
+
+**Keputusan**
+
+- Hari pelayanan dibuat dari masa rawat (masuk pertama s.d. keluar, atau hari ini), maks. 60 hari, tanggal unik. Tiap waktu makan: ✓ diberikan, – tidak diberikan, kosong.
+- Hari dengan makanan diberikan wajib ditandatangani; hari tanpa makanan tidak. Satu goresan boleh untuk beberapa hari, dan hari-harinya tertulis di layar sebelum kanvas dibuka. Penerimaan akhir tercentang otomatis hanya bila pasien sudah pulang.
+- Tanda tangan harian terikat pada tanggal, nama, dan centang hari itu (`cekTtdGizi`, dibandingkan dengan data tersimpan → 409). Untuk mengubah centang, tanda tangannya dibatalkan dulu. Ruang dan keterangan tetap bisa dilengkapi.
+- Catatan berubah setelah penerimaan ditandatangani → peringatan di layar.
+- Enam hari per lembar; hari ke-7 dan seterusnya ke lembar berikutnya dengan kop dan identitas yang sama, nomor berlanjut. Teks panjang mengecil, tinggi baris tetap 5,7 mm.
+- Tidak ada perubahan skema basis data.
+
+**Uji:** unit `gizi.test.ts`, `registry.test.ts`, `isian.petakan.test.ts`. UI + API + cetak di dev dengan pendaftaran nyata 7 hari dan 2 ruang: 38/38.
+
 ### Bed di pemilih pasien (15 Des 2026)
 
 Baris rawat inap di pemilih pasien setiap formulir menampilkan bed dan kamar dari SIMRS, label untuk bed sementara (Boarding, Titip IGD, Ekstra bed), dan bed sebelumnya bila pasien pernah pindah.

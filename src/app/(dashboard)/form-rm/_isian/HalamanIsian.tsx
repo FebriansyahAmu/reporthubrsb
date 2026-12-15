@@ -9,6 +9,8 @@ import { KODE_BUKTI, type BuktiData } from "@/features/form-rm/bukti.constants";
 import { ConsentFormView } from "@/features/form-rm/ConsentFormView";
 import { EdukasiFormView } from "@/features/form-rm/EdukasiFormView";
 import { FormDeklaratifView } from "@/features/form-rm/FormDeklaratifView";
+import { GiziFormView } from "@/features/form-rm/GiziFormView";
+import { KODE_GIZI } from "@/features/form-rm/gizi.constants";
 import { RingkasanFormView } from "@/features/form-rm/RingkasanFormView";
 import { Rm22FormView } from "@/features/form-rm/Rm22FormView";
 import { Rm33FormView } from "@/features/form-rm/Rm33FormView";
@@ -174,7 +176,7 @@ async function ruangMasihDirawat(
  * NIP saja — TTD tersimpannya tak ditawarkan: yang bersangkutan menandatangani sendiri).
  */
 async function kepalaBukti(isian: IsianForm): Promise<{ nama: string; nip: string } | null> {
-  if (isian.status !== "DRAF" || !(KODE_BUKTI as readonly string[]).includes(isian.kode)) return null;
+  if (isian.status !== "DRAF" || ![...KODE_BUKTI, KODE_GIZI].includes(isian.kode)) return null;
   const ruanganId = (isian.data as Partial<BuktiData>).perawatan?.at(-1)?.ruanganId;
   const p = ruanganId ? await getKepalaRuangan(ruanganId).catch(() => null) : null;
   return p?.nama ? { nama: p.nama, nip: p.nip } : null;
@@ -264,6 +266,8 @@ function TampilanForm({
     case "BP.IGD":
     case "BP.RI":
       return <BuktiFormView key={key} isian={isian} header={header} izin={izin} kepala={kepala} simrsGagal={simrsGagal} />;
+    case "BP.GIZI":
+      return <GiziFormView key={key} isian={isian} header={header} izin={izin} kepala={kepala} simrsGagal={simrsGagal} />;
     default:
       // Form deklaratif: renderer generik dari struktur registri.
       return <FormDeklaratifView key={key} isian={isian} header={header} izin={izin} />;

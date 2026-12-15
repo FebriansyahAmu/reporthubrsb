@@ -1,5 +1,6 @@
 import { terisi, type SumberId } from "@/features/form-rm/asal";
-import { keadaanKeluarBukti, LAYANAN_BUKTI, MAKS_RENCANA, MAKS_TEKS_RENCANA, MAKS_TINDAKAN, type KodeBukti } from "@/features/form-rm/bukti.constants";
+import { keadaanKeluarBukti, LAYANAN_BUKTI, MAKS_RENCANA, MAKS_TEKS_RENCANA, MAKS_TINDAKAN, type KodeBukti, type PerawatanBukti } from "@/features/form-rm/bukti.constants";
+import { MAKS_DIAGNOSA, ruangTerakhir } from "@/features/form-rm/gizi.constants";
 import { jkDariHeader, umurTahun } from "@/features/form-rm/persetujuan/informasi";
 import type { KodeForm } from "@/features/form-rm/registry";
 import { tindakanRujukan } from "@/features/form-rm/rm33.constants";
@@ -372,6 +373,20 @@ const potong = (s: string | null | undefined, maks: number) => {
 const judulkan = (s: string) =>
   s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s)\p{L}/gu, (h) => h.toUpperCase()) : s;
 
+/** Kunjungan ruang berjenis `jenis` (2 = IGD, 3 = rawat inap), urut masuk. */
+const perawatanJenis = (rows: readonly PerawatanRow[], jenis: number): PerawatanBukti[] =>
+  rows
+    .filter((r) => kode(r.JENIS) === jenis)
+    .slice(0, 30)
+    .map((r) => ({
+      ruang: potong(r.RUANG, 150),
+      ruanganId: potong(r.RUANGAN, 20),
+      kelas: potong(r.KELAS, 40),
+      masuk: waktu(r.MASUK),
+      keluar: waktu(r.KELUAR),
+      dpjp: potong(r.DPJP, 150),
+    }));
+
 /** Bukti Pelayanan: hanya kunjungan berjenis formulirnya (IGD / rawat inap) yang masuk ringkasan rawat. */
 function petaBukti(kodeForm: KodeBukti): PetaForm {
   return {
@@ -384,16 +399,8 @@ function petaBukti(kodeForm: KodeBukti): PetaForm {
       // Penanda tangan = pasien; pasien meninggal → keluarganya, diisi petugas.
       if (h.identitas && keluar !== "Meninggal") isi(out, "identitas", { pesertaNama: potong(bukanStrip(h.identitas.nama), 120) });
       if (h.perawatan) {
-        const legs = h.perawatan.filter((r) => kode(r.JENIS) === LAYANAN_BUKTI[kodeForm].jenis);
         isi(out, "perawatan", {
-          perawatan: legs.slice(0, 30).map((r) => ({
-            ruang: potong(r.RUANG, 150),
-            ruanganId: potong(r.RUANGAN, 20),
-            kelas: potong(r.KELAS, 40),
-            masuk: waktu(r.MASUK),
-            keluar: waktu(r.KELUAR),
-            dpjp: potong(r.DPJP, 150),
-          })),
+          perawatan: perawatanJenis(h.perawatan, LAYANAN_BUKTI[kodeForm].jenis),
           // Cadangan: diagnosa masuk, sampai diagnosa episode dikoding.
           diagnosa: potong(h.perawatan[0]?.DIAGNOSA_MASUK, 2000),
         });
@@ -861,6 +868,22 @@ export const PETA_FORM: Readonly<Partial<Record<KodeForm, PetaForm>>> = {
   },
   "BP.IGD": petaBukti("BP.IGD"),
   "BP.RI": petaBukti("BP.RI"),
+  "BP.GIZI": {
+    sumber: ["perawatan", "diagnosa"],
+    petakan(h) {
+      const out: NilaiSimrs = {};
+      if (h.perawatan) {
+        const perawatan = perawatanJenis(h.perawatan, 3);
+        // Cadangan: diagnosa masuk, sampai diagnosa episode dikoding.
+        isi(out, "perawatan", { perawatan, ruangKelas: ruangTerakhir(perawatan), diagnosa: potong(h.perawatan[0]?.DIAGNOSA_MASUK, MAKS_DIAGNOSA) });
+      }
+      if (h.diagnosa) {
+        const utama = h.diagnosa.find((r) => Number(r.UTAMA) === 1) ?? h.diagnosa[0];
+        isi(out, "diagnosa", { diagnosa: potong(utama?.DIAGNOSA, MAKS_DIAGNOSA) });
+      }
+      return out;
+    },
+  },
   "RM.MORSE": {
     sumber: ["morse"],
     petakan(h) {

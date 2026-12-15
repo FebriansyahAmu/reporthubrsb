@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pasangPath } from "@/features/form-rm/asal";
 import { EDUKASI_KATEGORI, HAMBATAN_OPTS, PENDIDIKAN_OPTS as PENDIDIKAN_RM21_OPTS } from "@/features/form-rm/edukasi.constants";
 import { KELAS_OPTS } from "@/features/form-rm/consent.constants";
-import { DEFINISI_FORM, type KodeForm } from "@/features/form-rm/registry";
+import { DEFINISI_FORM, definisiForm, type KodeForm } from "@/features/form-rm/registry";
 import {
   AGAMA_OPTS,
   CARA_MASUK_OPTS,
@@ -533,6 +533,27 @@ describe("peta isi otomatis per form", () => {
     // Pasien meninggal tak diusulkan sebagai penanda tangan.
     const wafat = petaWajib("BP.RI").petakan({ ...h, pulang: { ...lengkap.pulang!, CARA: 6 } });
     expect([wafat.keadaanKeluar.nilai, wafat.pesertaNama]).toEqual(["Meninggal", undefined]);
+  });
+
+  it("Bukti Pelayanan Gizi: kunjungan rawat inap saja, ruang terakhir, diagnosa utama (cadangan diagnosa masuk)", () => {
+    const leg = (o: object) => ({
+      JENIS: 3, RUANG: "INTERNA", RUANGAN: "101020201", KELAS: "Kelas III", MASUK: "2026-12-12T11:00", KELUAR: "2026-12-13T08:00",
+      DPJP: "dr. Uji", DIAGNOSA_MASUK: "Demam", ...o,
+    });
+    const h: HasilSumber = {
+      identitas: header,
+      perawatan: [leg({ JENIS: 2, RUANG: "NON BEDAH" }), leg({}), leg({ RUANG: "BEDAH", KELAS: "Kelas I", KELUAR: null })],
+    };
+    const isi = (x: HasilSumber) => {
+      const data = definisiForm("BP.GIZI")!.kosong() as Record<string, unknown>;
+      for (const [p, v] of Object.entries(petaWajib("BP.GIZI").petakan(x))) expect(pasangPath(data, p, v.nilai), p).toBe(true);
+      expect(definisiForm("BP.GIZI")!.skema.safeParse(data).success).toBe(true);
+      return data;
+    };
+    const data = isi(h);
+    expect((data.perawatan as { ruang: string }[]).map((x) => x.ruang)).toEqual(["INTERNA", "BEDAH"]);
+    expect(data).toMatchObject({ ruangKelas: "BEDAH / Kelas I", diagnosa: "Demam", jenisDiet: "", hari: [] });
+    expect(isi({ ...h, diagnosa: [{ UTAMA: 2, KODE: "E86", DIAGNOSA: "dehidrasi" }, { UTAMA: 1, KODE: "A09", DIAGNOSA: "diare" }] }).diagnosa).toBe("diare");
   });
 
   it("G/P/A: spasi & huruf kecil dibaca; G < P + A atau G 0 = salah tulis (tidak diisi)", () => {
