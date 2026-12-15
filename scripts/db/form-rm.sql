@@ -191,3 +191,36 @@ CREATE TABLE IF NOT EXISTS form_rm_isian_log (
   KEY idx_form_rm_isian_log_waktu (isian_id, created_at),
   CONSTRAINT fk_form_rm_isian_log_isian FOREIGN KEY (isian_id) REFERENCES form_rm_isian(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Berkas penunjang satu episode yang datang dari luar form (lembar EKG, hasil
+-- rontgen/USG/lab, surat rujukan, …), diunggah petugas. Isi berkas TIDAK di DB:
+-- disimpan di STORAGE_DIR (form-rm/berkas/<nopen>/…), dicocokkan dengan sha256
+-- setiap kali dibaca. Dihapus = ditandai (siapa, kapan, alasan); baris & berkasnya
+-- tetap ada sebagai jejak rekam medis. aktif_kunci = sha256 selama aktif, NULL
+-- setelah dihapus -> berkas yang sama tak bisa aktif dua kali di satu episode.
+CREATE TABLE IF NOT EXISTS form_rm_lampiran (
+  id                   VARCHAR(30)  NOT NULL PRIMARY KEY,
+  nopen                VARCHAR(20)  NOT NULL,
+  norm                 VARCHAR(20)  NOT NULL,                       -- snapshot SIMGOS
+  jenis                VARCHAR(20)  NOT NULL,                       -- EKG / RONTGEN / LAB / ...
+  tanggal_pemeriksaan  DATE         NOT NULL,
+  keterangan           VARCHAR(200) NOT NULL DEFAULT '',
+  nama_berkas          VARCHAR(255) NOT NULL,
+  mime                 VARCHAR(100) NOT NULL,                       -- dari isi berkas, bukan kiriman browser
+  ukuran               INT          NOT NULL,
+  halaman              SMALLINT     NOT NULL DEFAULT 1,
+  sha256               CHAR(64)     NOT NULL,
+  aktif_kunci          CHAR(64)     NULL,
+  lokasi               VARCHAR(255) NOT NULL,                       -- relatif terhadap STORAGE_DIR
+  lokasi_miniatur      VARCHAR(255) NULL,
+  diunggah_oleh_id     VARCHAR(191) NULL,
+  diunggah_oleh_nama   VARCHAR(191) NULL,
+  created_at           DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  dihapus_at           DATETIME(3)  NULL,
+  dihapus_oleh_id      VARCHAR(191) NULL,
+  dihapus_oleh_nama    VARCHAR(191) NULL,
+  alasan_hapus         VARCHAR(500) NULL,
+  UNIQUE KEY uq_form_rm_lampiran_aktif (nopen, aktif_kunci),
+  KEY idx_form_rm_lampiran_nopen (nopen, dihapus_at),
+  KEY idx_form_rm_lampiran_norm (norm)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

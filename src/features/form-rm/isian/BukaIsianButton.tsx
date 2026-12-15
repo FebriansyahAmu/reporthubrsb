@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowRight, FileSignature, Loader2, Plus } from "lucide-react";
+import { buttonVariants } from "@/components/shadcn/button";
 import { useToast } from "@/components/ui/Toast";
 import { apiPost, pesanGalat } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
@@ -14,6 +15,12 @@ import { DialogLanjutkanIgd } from "./DialogLanjutkanIgd";
 
 /** Jawaban POST /api/form-rm/isian (lihat `bukaAtauBuatIsian`). */
 type HasilBuka = { isian: IsianForm; baru: boolean } | { perluKonfirmasi: KonfirmasiRantai };
+
+const KECIL = {
+  utama: buttonVariants({ size: "sm" }),
+  ajakan: buttonVariants({ size: "sm", className: "bg-brand-soft text-brand-soft-fg hover:bg-brand-soft hover:border-brand-soft-fg/40" }),
+  biasa: buttonVariants({ size: "sm", variant: "outline" }),
+};
 
 /**
  * Mulai mengisi form untuk pasien: buat-atau-buka isian (POST — isi otomatis
@@ -28,6 +35,8 @@ export function BukaIsianButton({
   label = "Isi Form",
   varian = "utama",
   ikon = varian === "utama" ? "isi" : "tambah",
+  kecil,
+  untuk,
 }: {
   kode: KodeForm;
   nopen: string;
@@ -37,6 +46,10 @@ export function BukaIsianButton({
   varian?: "utama" | "kedua";
   /** Ikon depan: "isi" (mulai mengisi) atau "tambah" (isian baru form berulang). */
   ikon?: "isi" | "tambah";
+  /** Tombol kecil shadcn (halaman pasien): "utama" penuh, "ajakan" bernada, "biasa" bergaris. */
+  kecil?: keyof typeof KECIL;
+  /** Nama form untuk pembaca layar, bila beberapa tombol berlabel sama berderet. */
+  untuk?: string;
 }) {
   const router = useRouter();
   const pintu = pintuDariPath(usePathname());
@@ -82,23 +95,26 @@ export function BukaIsianButton({
         type="button"
         onClick={() => void buka()}
         disabled={sibuk}
+        data-slot={kecil ? "button" : undefined}
         className={cn(
-          "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring disabled:opacity-60",
-          varian === "utama"
-            ? "border-brand bg-brand text-brand-fg hover:bg-brand-hover"
-            : "border-brand/40 bg-surface text-brand hover:bg-brand-soft",
+          kecil ? KECIL[kecil] : "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring disabled:opacity-60",
+          !kecil &&
+            (varian === "utama"
+              ? "border-brand bg-brand text-brand-fg hover:bg-brand-hover"
+              : "border-brand/40 bg-surface text-brand hover:bg-brand-soft"),
           className,
         )}
       >
         {sibuk ? (
-          <Loader2 className="size-4 animate-spin" />
+          <Loader2 data-icon="inline-start" className={cn("animate-spin", !kecil && "size-4")} aria-hidden />
         ) : ikon === "isi" ? (
-          <FileSignature className="size-4" />
+          <FileSignature data-icon="inline-start" className={kecil ? undefined : "size-4"} aria-hidden />
         ) : (
-          <Plus className="size-4" />
+          <Plus data-icon="inline-start" className={kecil ? undefined : "size-4"} aria-hidden />
         )}
         {sibuk ? "Menyiapkan form…" : label}
-        {!sibuk && varian === "utama" && <ArrowRight className="size-4" />}
+        {untuk && <span className="sr-only"> {untuk}</span>}
+        {!sibuk && !kecil && varian === "utama" && <ArrowRight className="size-4" aria-hidden />}
       </button>
       {konfirmasi && (
         <DialogLanjutkanIgd

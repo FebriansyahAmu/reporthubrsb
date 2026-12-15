@@ -55,6 +55,11 @@ export const MODUL_KELOLA_FORM_RM = "form-rm.kelola";
  * `MODUL_AKSES_FORM_RM` — tidak membuka formulir atau isian apa pun.
  */
 export const MODUL_PERANGKAT_TTD = "form-rm.perangkat";
+/**
+ * Modul RBAC berkas penunjang (EKG, rontgen, lab, …) bagi pengguna per kategori.
+ * Pemegang `form-rm` sudah mencakupnya. Tidak membuka formulir apa pun.
+ */
+export const MODUL_BERKAS_FORM_RM = "form-rm.berkas";
 
 export const modulKategori = (k: KategoriForm): string => `${MODUL_FORM_RM}.${k}`;
 

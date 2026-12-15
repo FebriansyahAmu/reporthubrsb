@@ -6,7 +6,8 @@ import type { FormRmKelengkapan, StatusFormPasien } from "@/server/modules/form-
 
 type Formulir = FormRmKelengkapan["formulir"][number];
 
-const STATUS: Record<StatusFormPasien, { teks: string; segmen: string; varian: "success" | "warning" | "outline"; Ikon: typeof CircleCheck }> = {
+/** Rupa status form (ikon + teks + warna), dipakai daftar pasien dan halaman pasien. */
+export const STATUS: Record<StatusFormPasien, { teks: string; segmen: string; varian: "success" | "warning" | "outline"; Ikon: typeof CircleCheck }> = {
   FINAL: { teks: "final", segmen: "bg-success", varian: "success", Ikon: CircleCheck },
   DRAF: { teks: "draf", segmen: "bg-warning", varian: "warning", Ikon: PencilLine },
   KOSONG: { teks: "belum diisi", segmen: "bg-border-strong", varian: "outline", Ikon: CircleDashed },

@@ -60,6 +60,13 @@ describe("katalog modul RBAC", () => {
     expect(moduleKeyForApiPath("/api/form-rm/isian/abc")).toBe("form-rm");
   });
 
+  it("Berkas penunjang: modul sendiri, tidak membuka formulir", () => {
+    expect(moduleKeyForApiPath("/api/form-rm/berkas/abc")).toBe("form-rm.berkas");
+    expect(isValidModuleAction("form-rm.berkas", "create")).toBe(true);
+    expect(isValidModuleAction("form-rm.berkas", "update")).toBe(false);
+    expect(MODUL_AKSES_FORM_RM).not.toContain("form-rm.berkas");
+  });
+
   it("Perangkat TTD siaga: modul sendiri, bukan bagian akses formulir", () => {
     expect(moduleKeyForApiPath("/api/form-rm/perangkat")).toBe("form-rm.perangkat");
     expect(moduleKeyForApiPath("/api/form-rm/perangkat/abc/kode-pasang")).toBe("form-rm.perangkat");

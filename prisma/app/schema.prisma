@@ -333,6 +333,38 @@ model FormRmIsianLog {
   @@map("form_rm_isian_log")
 }
 
+/// Berkas penunjang episode (EKG, rontgen, lab, …) yang diunggah petugas. Isi di
+/// STORAGE_DIR, di sini hanya metadata. Dihapus = ditandai; `aktifKunci` = sha256
+/// selama aktif, null setelah dihapus. DDL manual: scripts/db/form-rm.sql.
+model FormRmLampiran {
+  id                 String    @id @db.VarChar(30)
+  nopen              String    @db.VarChar(20)
+  norm               String    @db.VarChar(20)
+  jenis              String    @db.VarChar(20)
+  tanggalPemeriksaan DateTime  @map("tanggal_pemeriksaan") @db.Date
+  keterangan         String    @default("") @db.VarChar(200)
+  namaBerkas         String    @map("nama_berkas") @db.VarChar(255)
+  mime               String    @db.VarChar(100)
+  ukuran             Int
+  halaman            Int       @default(1) @db.SmallInt
+  sha256             String    @db.Char(64)
+  aktifKunci         String?   @map("aktif_kunci") @db.Char(64)
+  lokasi             String    @db.VarChar(255)
+  lokasiMiniatur     String?   @map("lokasi_miniatur") @db.VarChar(255)
+  diunggahOlehId     String?   @map("diunggah_oleh_id") @db.VarChar(191)
+  diunggahOlehNama   String?   @map("diunggah_oleh_nama") @db.VarChar(191)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  dihapusAt          DateTime? @map("dihapus_at")
+  dihapusOlehId      String?   @map("dihapus_oleh_id") @db.VarChar(191)
+  dihapusOlehNama    String?   @map("dihapus_oleh_nama") @db.VarChar(191)
+  alasanHapus        String?   @map("alasan_hapus") @db.VarChar(500)
+
+  @@unique([nopen, aktifKunci], map: "uq_form_rm_lampiran_aktif")
+  @@index([nopen, dihapusAt], map: "idx_form_rm_lampiran_nopen")
+  @@index([norm], map: "idx_form_rm_lampiran_norm")
+  @@map("form_rm_lampiran")
+}
+
 /// Perangkat TTD siaga (tablet/HP RS) — docs/PRD_TTD_Perangkat_Siaga.md §7.5.
 /// Kredensial hanya sebagai sha256. Dicabut = aktif false + tokenHash null.
 /// `ruanganId` = master.ruangan.ID SIMGOS (referensi lunak). DDL: scripts/db/form-rm.sql.

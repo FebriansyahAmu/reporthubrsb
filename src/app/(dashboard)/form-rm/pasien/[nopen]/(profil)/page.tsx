@@ -1,24 +1,29 @@
 import { FileWarning } from "lucide-react";
 import { FadeIn } from "@/components/motion/Motion";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { formatDateTime } from "@/lib/format";
-import { FormulirPasien } from "@/features/form-rm/FormulirPasien";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/shadcn/empty";
+import { cn } from "@/lib/cn";
+import { tanggalHariIniWita } from "@/lib/format";
+import { PanelBerkas } from "@/features/form-rm/berkas/PanelBerkas";
 import { JejakFormRm } from "@/features/form-rm/JejakFormRm";
-import { KartuForm, KartuFormBerulang } from "@/features/form-rm/KartuFormPasien";
-import { PitaKelengkapan } from "@/features/form-rm/PitaKelengkapan";
 import { DAFTAR_KATEGORI, KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
-import { kelengkapanDari } from "@/features/form-rm/kelengkapan";
-import { cocokSasaran, LABEL_JENIS_KUNJUNGAN, sasaranKetat } from "@/features/form-rm/registry";
+import { kelengkapanDari, statusPasien } from "@/features/form-rm/kelengkapan";
+import { PanelRantai } from "@/features/form-rm/PanelRantai";
+import { formBerikutnya, statusBerulang } from "@/features/form-rm/profil";
+import { BarisForm, BarisFormBerulang } from "@/features/form-rm/profil-pasien/BarisForm";
+import { DaftarFormulir } from "@/features/form-rm/profil-pasien/DaftarFormulir";
+import { Sampul, type Berikutnya } from "@/features/form-rm/profil-pasien/Sampul";
+import { cocokSasaran, sasaranKetat } from "@/features/form-rm/registry";
+import { urlIsian } from "@/features/form-rm/url";
 import { requireAnyModule } from "@/server/rbac/guard";
+import { aktorBerkas } from "@/server/modules/form-rm/berkas.jaga";
+import { daftarBerkasPenunjang } from "@/server/modules/form-rm/berkas.service";
 import { formBoleh, hakFormRm } from "@/server/modules/form-rm/form-rm.akses";
 import { jenisDariLeg } from "@/server/modules/form-rm/form-rm.episode";
 import { legEpisode } from "@/server/modules/form-rm/form-rm.pasien";
 import { getFormRmHeader } from "@/server/modules/form-rm/form-rm.service";
-import { nopenSchema } from "@/server/modules/form-rm/isian.schema";
 import { isianBerulangPerNopen } from "@/server/modules/form-rm/isian.cari";
+import { nopenSchema } from "@/server/modules/form-rm/isian.schema";
 import { detailRantai, isianAktifPerEpisode, lanjutanAktif, ringkasEpisode } from "@/server/modules/form-rm/rantai.service";
-import { PanelRantai } from "@/features/form-rm/PanelRantai";
 
 export const metadata = { title: "Formulir Pasien · Form RM · AuditTrail RS BOLTIM" };
 export const dynamic = "force-dynamic";
@@ -26,10 +31,9 @@ export const dynamic = "force-dynamic";
 const INDUK = [{ label: "Per Pasien", href: "/form-rm/pasien" }];
 
 /**
- * Alur pasien lebih dulu (PRD §6.2): semua form yang boleh dilihat untuk satu
- * episode, dikelompokkan per kategori dengan filter layanan, beserta status dan tanda wajib. Kartu
- * berwarna menurut status (kuning = draf belum final, hijau = final); grid
- * mengikuti lebar konten (container query), bukan lebar layar.
+ * Alur pasien lebih dulu (PRD §6.2): identitas & kelengkapan form wajib, semua
+ * form yang boleh dilihat untuk satu episode per kategori, dan berkas penunjang
+ * (EKG, rontgen, …). Tata letak mengikuti lebar konten, bukan lebar layar.
  */
 export default async function ProfilPasienFormRm({ params }: { params: Promise<{ nopen: string }> }) {
   const user = await requireAnyModule(MODUL_AKSES_FORM_RM);
@@ -38,29 +42,38 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
 
   if (!header) {
     return (
-      <FadeIn className="space-y-6">
+      <FadeIn className="space-y-5">
         <JejakFormRm induk={INDUK} kini="Tidak ditemukan" />
-        <Card className="flex flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-warning-soft text-warning">
-            <FileWarning className="size-7" />
-          </div>
-          <h1 className="text-lg font-semibold text-fg">Pasien tidak ditemukan</h1>
-          <p className="mt-1 max-w-md text-sm text-fg-muted">
-            NOPEN <span className="font-mono">{nopen}</span> tidak ditemukan atau pendaftarannya tidak aktif.
-          </p>
-        </Card>
+        <Empty className="border border-border-strong py-16">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FileWarning aria-hidden />
+            </EmptyMedia>
+            <h1>
+              <EmptyTitle>Pasien tidak ditemukan</EmptyTitle>
+            </h1>
+            <EmptyDescription>NOPEN {nopen} tidak ditemukan atau pendaftarannya tidak aktif.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </FadeIn>
     );
   }
 
-  const hak = await hakFormRm(user);
+  const [hak, aktor] = await Promise.all([hakFormRm(user), aktorBerkas(user)]);
   const boleh = formBoleh(hak);
   // Form berlanjut IGD → RI (PRD Berlanjut §5.2): episode RI memakai isian episode IGD asalnya.
   const adaBerlanjut = boleh.some((d) => d.berlanjut);
   const [detail, lanjutan] = adaBerlanjut
     ? await Promise.all([detailRantai(nopen), lanjutanAktif(nopen).then((l) => ringkasEpisode(l.map((x) => x.nopen)))])
     : [null, []];
-  const [isian, berulang, legs] = await Promise.all([
+  // Berkas IGD asal & rawat inap lanjutannya ikut tampil: perawatan yang sama.
+  const r = detail?.ringkas;
+  const asal = r?.status === "tertaut" || r?.status === "otomatis" ? r.akar : null;
+  const episodeLain: Record<string, string> = {
+    ...(asal && { [asal]: "dari IGD" }),
+    ...Object.fromEntries(lanjutan.map((l) => [l.nopen, "dari rawat inap"])),
+  };
+  const [isian, berulang, legs, berkas] = await Promise.all([
     isianAktifPerEpisode(
       [nopen],
       boleh.map((d) => d.kode),
@@ -68,6 +81,7 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
     ).then((m) => m.get(nopen) ?? {}),
     isianBerulangPerNopen(nopen, boleh),
     legEpisode(nopen),
+    daftarBerkasPenunjang([nopen, ...Object.keys(episodeLain)], aktor),
   ]);
   const jenis = jenisDariLeg(legs);
   // Sasaran ketat (partograf, Bukti Pelayanan IGD / RI) hanya untuk episode yang cocok — kecuali sudah punya isian.
@@ -80,83 +94,77 @@ export default async function ProfilPasienFormRm({ params }: { params: Promise<{
     (g) => g.forms.length > 0,
   );
 
+  const bolehBuat = (d: (typeof forms)[number]) => hak.boleh(d.kategori, "create");
+
+  const dikerjakan = formBerikutnya(
+    forms.map((d) => {
+      const daftar = berulang[d.kode] ?? [];
+      const draf = d.berulang ? daftar.find((x) => x.status === "DRAF") : isian[d.kode];
+      return {
+        kode: d.kode,
+        status: d.berulang ? statusBerulang(daftar) : statusPasien(isian[d.kode]),
+        wajib: wajib.has(d.kode),
+        bolehBuat: bolehBuat(d),
+        idDraf: draf?.status === "DRAF" ? draf.id : undefined,
+      };
+    }),
+  );
+  const berikutnya: Berikutnya = dikerjakan && {
+    kode: dikerjakan.kode,
+    href: dikerjakan.idDraf && urlIsian("pasien", { kode: dikerjakan.kode, id: dikerjakan.idDraf, nopen }),
+  };
+
   return (
-    <FadeIn className="@container space-y-6">
+    <FadeIn className="@container space-y-5">
       <JejakFormRm induk={INDUK} kini={header.nama} />
-
-      {/* Sampul "map rekam medis": identitas episode + pita kelengkapan form wajib. */}
-      <Card className="p-5 sm:p-6">
-        <div className="flex flex-col gap-5 @4xl:flex-row @4xl:items-start @4xl:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              {[...jenis].sort((x, y) => x - y).map((j) => (
-                <Badge key={j} tone={j === 2 ? "warning" : j === 3 ? "brand" : "neutral"}>
-                  {LABEL_JENIS_KUNJUNGAN[j]}
-                </Badge>
-              ))}
-            </div>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-balance text-fg">{header.nama}</h1>
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm @xl:flex @xl:flex-wrap">
-              <DataPasien label="No. RM" nilai={header.norm} />
-              <DataPasien label="NOPEN" nilai={header.nopen} />
-              <DataPasien label="Pasien" nilai={header.umur ? `${header.jenisKelamin}, ${header.umur}` : header.jenisKelamin} />
-              <DataPasien label="Ruang" nilai={header.ruang} />
-              {/* header.masuk = jam dinding SIMGOS di field UTC → buang "Z" agar tak digeser zona waktu. */}
-              <DataPasien label="Masuk" nilai={formatDateTime(header.masuk.slice(0, 19))} />
-            </dl>
-          </div>
-          <PitaKelengkapan formulir={k.formulir.filter((f) => f.wajib)} />
-        </div>
-      </Card>
-
-      <PanelRantai detail={detail} lanjutan={lanjutan} kelola={hak.kelola} />
-      <FormulirPasien
-        kelompok={kategori.map(({ kat, forms: daftar }) => {
-          const KatIkon = KATEGORI_FORM[kat].ikon;
-          return {
-            kategori: kat,
-            label: KATEGORI_FORM[kat].label,
-            ikon: <KatIkon className="size-4 shrink-0 text-fg-subtle" aria-hidden />,
-            forms: daftar.map((def) => ({
-              kode: def.kode,
-              jenis: def.sasaran.jenis,
-              kartu: def.berulang ? (
-                <KartuFormBerulang
-                  key={def.kode}
-                  def={def}
-                  nopen={nopen}
-                  daftar={berulang[def.kode] ?? []}
-                  wajib={wajib.has(def.kode)}
-                  bolehBuat={hak.boleh(def.kategori, "create")}
-                />
-              ) : (
-                <KartuForm
-                  key={def.kode}
-                  def={def}
-                  nopen={nopen}
-                  isian={isian[def.kode]}
-                  wajib={wajib.has(def.kode)}
-                  bolehBuat={hak.boleh(def.kategori, "create")}
-                />
-              ),
-            })),
-          };
-        })}
+      <Sampul
+        header={header}
+        jenis={[...jenis].sort((x, y) => x - y)}
+        wajib={k.formulir.filter((f) => f.wajib)}
+        berikutnya={berikutnya}
+        jumlahBerkas={aktor.lihat ? berkas.length : null}
       />
+      <PanelRantai detail={detail} lanjutan={lanjutan} kelola={hak.kelola} />
 
-      <p className="text-xs text-fg-subtle">
-        Form diisi petugas dan disimpan ke AuditTrail RS BOLTIM (SIMRS tetap read-only). Isian final terkunci; koreksi hanya
-        oleh pengelola rekam medis. Form wajib ditentukan dari jenis kunjungan episode.
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-5", aktor.lihat && "@4xl:grid-cols-[minmax(0,1fr)_20rem] @7xl:grid-cols-[minmax(0,1fr)_24rem]")}>
+        <DaftarFormulir
+          kelompok={kategori.map(({ kat, forms: daftar }) => {
+            const KatIkon = KATEGORI_FORM[kat].ikon;
+            return {
+              kategori: kat,
+              label: KATEGORI_FORM[kat].label,
+              ikon: <KatIkon className="size-4 shrink-0 text-primary" aria-hidden />,
+              forms: daftar.map((def) => {
+                const bersama = { def, nopen, wajib: wajib.has(def.kode), bolehBuat: bolehBuat(def) };
+                return {
+                  kode: def.kode,
+                  jenis: def.sasaran.jenis,
+                  baris: def.berulang ? (
+                    <BarisFormBerulang {...bersama} daftar={berulang[def.kode] ?? []} />
+                  ) : (
+                    <BarisForm {...bersama} isian={isian[def.kode]} />
+                  ),
+                };
+              }),
+            };
+          })}
+        />
+        {aktor.lihat && (
+          <div className="min-w-0 @4xl:sticky @4xl:top-20">
+            <PanelBerkas
+              pasien={{ nopen, nama: header.nama, norm: header.norm }}
+              awal={berkas}
+              bolehUnggah={aktor.unggah}
+              hariIni={tanggalHariIniWita()}
+              episodeLain={episodeLain}
+            />
+          </div>
+        )}
+      </div>
+
+      <p className="max-w-prose text-xs text-muted-foreground">
+        Isian yang sudah final terkunci; koreksi hanya oleh pengelola rekam medis. Data SIMRS hanya dibaca, tidak diubah.
       </p>
     </FadeIn>
-  );
-}
-
-function DataPasien({ label, nilai }: { label: string; nilai: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-fg-subtle">{label}</dt>
-      <dd className="mt-0.5 font-medium tabular-nums wrap-break-word text-fg">{nilai || "-"}</dd>
-    </div>
   );
 }
