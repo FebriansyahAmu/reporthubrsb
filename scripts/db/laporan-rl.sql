@@ -50,3 +50,24 @@ CREATE TABLE IF NOT EXISTS rl35_ruangan_peta (
   created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pemetaan pemeriksaan laboratorium SIMGOS → baris RL 3.8 SIRS 6 "Laboratorium"
+-- (master.refrl.ID; 900 = baris 23 Otopsi Klinik yang tak ada di refrl).
+-- Pengganti master.rl38_tindakan_revisi di SIMGOS yang KOSONG dan hanya menerima
+-- satu baris RL per tindakan (docs/laporan-rl38.md). Kunci per PARAMETER hasil
+-- (master.parameter_tindakan_lab.ID) karena satu tindakan bisa berisi banyak
+-- pemeriksaan, mis. Darah Rutin; parameter_id 0 = tindakan tanpa parameter.
+-- rl_id NULL = sengaja tidak dilaporkan; tanpa baris = pemetaan bawaan dari nama.
+-- Perubahan tercatat di audit_log.
+CREATE TABLE IF NOT EXISTS rl38_tindakan_peta (
+  tindakan_id       SMALLINT     NOT NULL,
+  parameter_id      INT          NOT NULL DEFAULT 0,
+  rl_id             INT          NULL,
+  tindakan_nama     VARCHAR(191) NOT NULL,
+  parameter_nama    VARCHAR(191) NULL,
+  diubah_oleh_id    VARCHAR(191) NULL,
+  diubah_oleh_nama  VARCHAR(191) NULL,
+  created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (tindakan_id, parameter_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
