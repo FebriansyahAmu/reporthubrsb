@@ -136,6 +136,14 @@ export const LAPORAN_CATALOG: ReportGroup[] = [
         href: "/laporan/rl35",
       },
       {
+        title: "RL 3.8 — Laboratorium",
+        description:
+          "Rekap pemeriksaan laboratorium (SIRS 6) per bulan, triwulan, atau rentang tanggal: jumlah dan nilai rata-rata hasil menurut jenis pemeriksaan serta laki-laki/perempuan. Ekspor Excel/PDF.",
+        icon: FlaskConical,
+        status: "tersedia",
+        href: "/laporan/rl38",
+      },
+      {
         title: "RL 4.1 — Morbiditas Rawat Inap",
         description:
           "Data morbiditas & mortalitas pasien rawat inap per ICD-10 dengan 25 kelompok umur, jenis kelamin & kematian (format SIRS Kemenkes). Ekspor Excel.",
