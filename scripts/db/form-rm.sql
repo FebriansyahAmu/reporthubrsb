@@ -202,6 +202,7 @@ CREATE TABLE IF NOT EXISTS form_rm_lampiran (
   id                   VARCHAR(30)  NOT NULL PRIMARY KEY,
   nopen                VARCHAR(20)  NOT NULL,
   norm                 VARCHAR(20)  NOT NULL,                       -- snapshot SIMGOS
+  judul                VARCHAR(100) NOT NULL DEFAULT '',            -- kosong = diunggah sebelum ada judul
   jenis                VARCHAR(20)  NOT NULL,                       -- EKG / RONTGEN / LAB / ...
   tanggal_pemeriksaan  DATE         NOT NULL,
   keterangan           VARCHAR(200) NOT NULL DEFAULT '',

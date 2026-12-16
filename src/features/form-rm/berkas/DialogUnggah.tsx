@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, FileText, FileUp, ImageIcon, Loader2, Upload, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
@@ -10,11 +10,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { formatUkuran } from "@/lib/format";
-import { BATAS_BERKAS, DAFTAR_JENIS_BERKAS, JENIS_BERKAS, TERIMA_BERKAS } from "./berkas";
+import { BATAS_BERKAS, DAFTAR_JENIS_BERKAS, jenisDariJudul, JENIS_BERKAS, JUDUL_BERKAS, TERIMA_BERKAS } from "./berkas";
 import { PilihTanggal } from "./PilihTanggal";
 import type { BarisUnggah, Unggahan } from "./useUnggahan";
 
 const OPSI_JENIS = DAFTAR_JENIS_BERKAS.map((j) => ({ value: j, label: JENIS_BERKAS[j] }));
+/** Bukan judul: membuka kolom ketik. */
+const LAINNYA = "Lainnya";
+const OPSI_JUDUL = [...Object.keys(JUDUL_BERKAS), LAINNYA];
 
 /**
  * Pilih beberapa berkas, beri jenis & tanggal pemeriksaan tiap berkas, lalu unggah.
@@ -167,6 +170,13 @@ function Baris({
   const idDari = (kolom: string) => `${awalan}-${kolom}-${b.kunci}`;
   const galatDari = (kolom: keyof BarisUnggah["galat"]) => (b.galat[kolom] ? idDari(`galat-${kolom}`) : undefined);
   const masalah = b.ditolak ?? b.gagal;
+  const kolomJudul = useRef<HTMLInputElement>(null);
+  const pilihJudul = (pilihan: string) => {
+    const judulLain = pilihan === LAINNYA;
+    if (judulLain && b.judulLain) return;
+    const judul = judulLain ? "" : pilihan;
+    unggahan.ubah(b.kunci, { judul, judulLain, jenis: jenisDariJudul(b.judul, b.jenis, judul) });
+  };
   return (
     <li className={cn("rounded-lg border p-3", masalah && "border-destructive/40")}>
       <div className="flex items-center gap-3">
@@ -216,6 +226,60 @@ function Baris({
           <fieldset disabled={terkunci} className="mt-3 grid min-w-0 gap-x-3 gap-y-2.5 sm:grid-cols-2">
             <legend className="sr-only">Keterangan {b.nama}</legend>
             <div>
+              <label id={idDari("label-judul")} htmlFor={idDari("judul")} className="mb-1 block text-xs font-medium">
+                Judul dokumen
+              </label>
+              <Select
+                value={b.judulLain ? LAINNYA : b.judul || null}
+                onValueChange={(v) => v && pilihJudul(String(v))}
+                required
+              >
+                <SelectTrigger
+                  id={idDari("judul")}
+                  aria-labelledby={`${idDari("label-judul")} ${idDari("judul")}`}
+                  aria-invalid={b.galat.judul && !b.judulLain ? true : undefined}
+                  aria-describedby={b.judulLain ? undefined : galatDari("judul")}
+                  className="w-full pointer-coarse:data-[size=default]:h-10"
+                >
+                  <SelectValue placeholder="Pilih judul" />
+                </SelectTrigger>
+                <SelectContent
+                  alignItemWithTrigger={false}
+                  align="start"
+                  // "Lainnya" baru saja dipilih: langsung ke kolom ketiknya.
+                  finalFocus={() => (kolomJudul.current?.value === "" ? kolomJudul.current : true)}
+                >
+                  {OPSI_JUDUL.map((o) => (
+                    <SelectItem key={o} value={o} className="pointer-coarse:py-2">
+                      {o}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {b.judulLain && (
+                <>
+                  <label htmlFor={idDari("judul-lain")} className="mt-2 mb-1 block text-xs font-medium">
+                    Tulis judulnya
+                  </label>
+                  <Input
+                    ref={kolomJudul}
+                    id={idDari("judul-lain")}
+                    name={idDari("judul-lain")}
+                    value={b.judul}
+                    maxLength={BATAS_BERKAS.judul}
+                    autoComplete="off"
+                    placeholder="Misalnya: Surat kontrol"
+                    required
+                    aria-invalid={b.galat.judul ? true : undefined}
+                    aria-describedby={galatDari("judul")}
+                    onChange={(e) => unggahan.ubah(b.kunci, { judul: e.target.value })}
+                    className="pointer-coarse:h-10"
+                  />
+                </>
+              )}
+              <Galat id={idDari("galat-judul")} pesan={b.galat.judul} />
+            </div>
+            <div>
               <label id={idDari("label-jenis")} htmlFor={idDari("jenis")} className="mb-1 block text-xs font-medium">
                 Jenis berkas
               </label>
@@ -253,9 +317,9 @@ function Baris({
               />
               <Galat id={idDari("galat-tanggal")} pesan={b.galat.tanggal} />
             </div>
-            <div className="sm:col-span-2">
+            <div>
               <label htmlFor={idDari("keterangan")} className="mb-1 block text-xs font-medium">
-                Keterangan {b.jenis !== "LAIN" && <span className="font-normal text-muted-foreground">(tidak wajib)</span>}
+                Keterangan <span className="font-normal text-muted-foreground">(tidak wajib)</span>
               </label>
               <Input
                 id={idDari("keterangan")}
@@ -264,7 +328,6 @@ function Baris({
                 maxLength={BATAS_BERKAS.keterangan}
                 autoComplete="off"
                 placeholder="Misalnya: EKG saat nyeri dada"
-                required={b.jenis === "LAIN"}
                 aria-invalid={b.galat.keterangan ? true : undefined}
                 aria-describedby={galatDari("keterangan")}
                 onChange={(e) => unggahan.ubah(b.kunci, { keterangan: e.target.value })}

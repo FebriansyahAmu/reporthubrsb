@@ -1,6 +1,7 @@
 // ============================================================================
 // Migrasi FORM RM TERPADU (isian v2) → DB APLIKASI `reporthub` (RW). BUKAN SIMGOS.
-// Idempoten: hanya CREATE TABLE IF NOT EXISTS (tanpa DROP → AMAN diulang).
+// Idempoten: hanya CREATE TABLE IF NOT EXISTS + ADD COLUMN bila kolom belum ada
+// (tanpa DROP/MODIFY → AMAN diulang).
 // DDL dibaca dari scripts/db/form-rm.sql (SUMBER TUNGGAL, tak diduplikasi).
 // Portabel + env-first (process.env.DATABASE_URL_APP dulu, fallback file .env).
 // Jalankan:
@@ -28,6 +29,14 @@ const TABLES = [
   "form_rm_tautan_episode",
   "form_rm_isian_log",
   "form_rm_lampiran",
+];
+
+/**
+ * Kolom yang ditambahkan setelah tabelnya sempat dibuat versi sebelumnya. ADITIF
+ * saja; definisinya harus sama dengan DDL di form-rm.sql.
+ */
+const KOLOM_TAMBAHAN = [
+  { tabel: "form_rm_lampiran", kolom: "judul", ddl: "VARCHAR(100) NOT NULL DEFAULT '' AFTER norm" },
 ];
 
 // Env: utamakan process.env (env_file Docker), fallback baca .env dari root.
@@ -80,6 +89,20 @@ try {
     const name = stmt.match(/EXISTS\s+`?([a-z_]+)`?/i)[1];
     await conn.query(stmt);
     console.log(`  ✓ ${name}`);
+  }
+
+  console.log("\n— Kolom tambahan (aditif):");
+  for (const k of KOLOM_TAMBAHAN) {
+    const ada = await conn.query(
+      "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+      [database, k.tabel, k.kolom],
+    );
+    if (ada.length) {
+      console.log(`  = ${k.tabel}.${k.kolom} sudah ada`);
+      continue;
+    }
+    await conn.query(`ALTER TABLE \`${k.tabel}\` ADD COLUMN \`${k.kolom}\` ${k.ddl}`);
+    console.log(`  + ${k.tabel}.${k.kolom}`);
   }
 
   console.log("\n— Ringkasan baris:");

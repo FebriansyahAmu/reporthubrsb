@@ -7,7 +7,7 @@ import { Button } from "@/components/shadcn/button";
 import { Card } from "@/components/shadcn/card";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
-import { labelJenis, urlBerkas, urutkanBerkas, type BerkasPenunjang } from "./berkas";
+import { labelJenis, namaBerkas, urlBerkas, urutkanBerkas, type BerkasPenunjang } from "./berkas";
 import { DialogUnggah } from "./DialogUnggah";
 import { HapusBerkasDialog } from "./HapusBerkasDialog";
 import { PratinjauBerkas } from "./PratinjauBerkas";
@@ -123,7 +123,7 @@ export function PanelBerkas({
         ) : (
           <ul className="relative max-h-112 divide-y overflow-y-auto border-t" aria-label="Daftar berkas penunjang">
             {daftar.map((b) => {
-              const label = labelJenis(b.jenis);
+              const label = namaBerkas(b);
               const dari = asal(b);
               return (
                 <li key={b.id} className="flex items-center gap-1 pr-2 transition-colors hover:bg-muted/60">
@@ -154,6 +154,7 @@ export function PanelBerkas({
                       </span>
                       <span className="block truncate text-xs tabular-nums text-muted-foreground">
                         {formatDate(b.tanggal)}
+                        {b.judul && `, ${labelJenis(b.jenis)}`}
                         {!b.gambar && `, PDF ${b.halaman} halaman`}
                         {dari && `, ${dari}`}
                       </span>

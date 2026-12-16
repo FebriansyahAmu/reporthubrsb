@@ -14,6 +14,9 @@ export type BarisUnggah = {
   ditolak: string | null;
   /** Object URL miniatur. */
   pratinjau: string | null;
+  judul: string;
+  /** "Lainnya" dipilih: judul diketik sendiri. */
+  judulLain: boolean;
   jenis: string;
   tanggal: string;
   keterangan: string;
@@ -23,7 +26,7 @@ export type BarisUnggah = {
   gagal: string | null;
 };
 
-export type MetaBaris = Pick<BarisUnggah, "jenis" | "tanggal" | "keterangan">;
+export type MetaBaris = Pick<BarisUnggah, "judul" | "judulLain" | "jenis" | "tanggal" | "keterangan">;
 
 export type HasilKirim =
   /** Kolom pertama yang salah, untuk difokus. */
@@ -76,6 +79,8 @@ export function useUnggahan({
           siap: null,
           ditolak: null,
           pratinjau: null,
+          judul: "",
+          judulLain: false,
           jenis: "",
           tanggal: hariIni,
           keterangan: "",
@@ -104,9 +109,7 @@ export function useUnggahan({
       s.map((b) => {
         if (b.kunci !== kunci) return b;
         const galat = { ...b.galat };
-        for (const k of Object.keys(v) as (keyof MetaBaris)[]) delete galat[k];
-        // Wajib tidaknya keterangan ditentukan jenis.
-        if (v.jenis !== undefined) delete galat.keterangan;
+        for (const k of Object.keys(v)) delete galat[k as keyof GalatMeta];
         return { ...b, ...v, galat };
       }),
     );
@@ -125,8 +128,8 @@ export function useUnggahan({
     const diperiksa = baris.map((b) => ({ ...b, galat: b.ditolak ? {} : galatMeta(b, hariIni), gagal: null }));
     setBaris(diperiksa);
     for (const b of diperiksa) {
-      const k = (["jenis", "tanggal", "keterangan"] as const).find((x) => b.galat[x]);
-      if (k) return { kolom: `${k}-${b.kunci}` };
+      const k = (["judul", "jenis", "tanggal", "keterangan"] as const).find((x) => b.galat[x]);
+      if (k) return { kolom: `${k === "judul" && b.judulLain ? "judul-lain" : k}-${b.kunci}` };
     }
 
     const c = new AbortController();
@@ -137,6 +140,7 @@ export function useUnggahan({
       for (const b of diperiksa) {
         if (!b.siap) continue;
         const fd = new FormData();
+        fd.append("judul", b.judul);
         fd.append("jenis", b.jenis);
         fd.append("tanggal", b.tanggal);
         fd.append("keterangan", b.keterangan);
