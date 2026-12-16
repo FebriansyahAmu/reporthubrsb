@@ -5,7 +5,7 @@
  */
 import type { SatuanPeriode } from "@/server/modules/rl32/rl32.periode";
 import type { InstansiRl35 } from "@/server/modules/rl35/rl35.types";
-import type { ButirRl38, SaranRl38 } from "./rl38.constants";
+import type { ButirRl38, JenisRata, SaranRl38 } from "./rl38.constants";
 
 /**
  * terpetakan = ditetapkan petugas; bawaan = memakai saran dari nama (bisa juga
@@ -23,13 +23,19 @@ export type BarisTindakan = { tindakan: number; diLab: boolean; lk: boolean; n: 
 /** Satu nilai hasil unik (teks mentah) pada satu parameter & jenis kelamin. */
 export type BarisHasil = { parameter: number; lk: boolean; hasil: string; n: number };
 
+/**
+ * Hasil satu parameter pada satu pemeriksaan (Widal, HIV) + nilai rujukan yang tersimpan
+ * bersamanya. `id` hanya pengelompok, tak keluar dari server.
+ */
+export type BarisPerTes = { id: string; parameter: number; lk: boolean; hasil: string; rujukan: string };
+
 /** Satu baris pemetaan tersimpan (DB aplikasi). `rlId` null = tidak dilaporkan. */
 export type PetaTersimpan = { tindakanId: number; parameterId: number; rlId: number | null };
 
 export type NilaiRl38 = {
   lk: number;
   pr: number;
-  /** Rata-rata angka hasil (2 desimal); null = baris tanpa rata-rata atau belum ada angka. */
+  /** Rata-rata angka hasil (2 desimal); null = belum ada angka, atau baris bukan "tunggal". */
   rataLk: number | null;
   rataPr: number | null;
   /** Banyaknya angka hasil pembentuk rata-rata. */
@@ -37,10 +43,22 @@ export type NilaiRl38 = {
   nRataPr: number;
 };
 
+/** Rata-rata satu parameter pada baris yang memuat beberapa zat (mis. LYM di hitung jenis). */
+export type KomponenRl38 = { nama: string } & Pick<NilaiRl38, "rataLk" | "rataPr" | "nRataLk" | "nRataPr">;
+
+/** Jumlah per hasil kualitatif; `nama` parameter hanya bila barisnya memuat lebih dari satu. */
+export type JumlahHasil = { hasil: string; n: number };
+export type HasilTeksRl38 = { nama: string | null; lk: JumlahHasil[]; pr: JumlahHasil[] };
+
 export type BarisRl38 = ButirRl38 & {
   nilai: NilaiRl38;
-  /** Baris ini mengisi kolom rata-rata (satu zat, hasil angka). */
-  berRata: boolean;
+  jenisRata: JenisRata;
+  /** Hanya untuk `jenisRata` "komponen" yang sudah punya angka hasil. */
+  komponen: KomponenRl38[];
+  /** Hanya baris 1.6: satu rata-rata dari semua angka komponennya, dipakai bila pengguna memilih digabung. */
+  gabungan: Omit<KomponenRl38, "nama"> | null;
+  /** Untuk baris berhasil kualitatif (teks, titer, kesimpulan) yang sudah ada hasilnya. */
+  hasilTeks: HasilTeksRl38[];
   /** Tindakan SIMGOS penyumbang pada periode. */
   tindakan: string[];
 };
@@ -65,7 +83,11 @@ export type HasilPeriksa = {
   baris: string;
   parameter: string;
   hasil: string;
-  alasan: "kisaran" | "bukanAngka";
+  /**
+   * titer = pengenceran yang tidak lazim (mis. 1/360); kesimpulan = alat uji HIV
+   * tidak sepakat, atau positif tanpa alat uji pembanding (tanpa lokasi: rahasia).
+   */
+  alasan: "kisaran" | "titer" | "kesimpulan" | "bukanAngka";
   n: number;
   /** Contoh lokasi: nomor kunjungan lab + waktu tindakan. */
   lokasi: { kunjungan: string; waktu: string }[];

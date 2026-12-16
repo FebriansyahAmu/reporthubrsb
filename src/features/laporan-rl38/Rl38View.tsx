@@ -5,6 +5,7 @@ import { AlertCircle, AlertTriangle, ChevronRight, FileSpreadsheet, FileText, Lo
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Card } from "@/components/shadcn/card";
+import { Checkbox } from "@/components/shadcn/checkbox";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import { Switch } from "@/components/ui/Switch";
@@ -19,15 +20,16 @@ import { useAsyncData } from "@/lib/useAsyncData";
 import { BUTIR_RL38 } from "@/server/modules/rl38/rl38.constants";
 import type { HasilPeriksa, Rl38Result } from "@/server/modules/rl38/rl38.types";
 import { PemetaanRl38Drawer } from "./PemetaanRl38Drawer";
-import { TabelFormulir, TabelTindakan } from "./TabelRl38";
+import { TabelFormulir, TabelSirs, TabelTindakan } from "./TabelRl38";
 
-type Tampilan = "formulir" | "tindakan";
+type Tampilan = "formulir" | "sirs" | "tindakan";
 
 export function Rl38View({ bolehLihatPeta, bolehUbahPeta }: { bolehLihatPeta: boolean; bolehUbahPeta: boolean }) {
   const hariIni = useMemo(() => tanggalHariIniWita(), []);
   const [pilihan, setPilihan] = useState<PilihanPeriode>(() => pilihanAwal(hariIni));
   const [tampilan, setTampilan] = useState<Tampilan>("formulir");
   const [semuaBaris, setSemuaBaris] = useState(false);
+  const [gabung, setGabung] = useState(false);
   const [petaBuka, setPetaBuka] = useState(false);
   const [mengunduh, setMengunduh] = useState<"" | "xlsx" | "pdf">("");
   const [galatUnduh, setGalatUnduh] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export function Rl38View({ bolehLihatPeta, bolehUbahPeta }: { bolehLihatPeta: bo
     try {
       const p = new URLSearchParams({ from, to, format });
       if (format === "xlsx") p.set("baris", semuaBaris ? "semua" : "terisi");
+      if (gabung) p.set("hitungJenis", "gabung");
       await downloadFromEndpoint(`/api/laporan/rl38/export?${p}`, `RL-3.8.${format}`);
     } catch (e) {
       setGalatUnduh(e instanceof Error ? e.message : "Gagal mengunduh laporan.");
@@ -87,13 +90,18 @@ export function Rl38View({ bolehLihatPeta, bolehUbahPeta }: { bolehLihatPeta: bo
             onChange={setTampilan}
             items={[
               { value: "formulir", label: "Formulir RL 3.8" },
-              { value: "tindakan", label: "Per tindakan SIMGOS" },
+              { value: "sirs", label: "Input SIRS" },
+              { value: "tindakan", label: "Per tindakan" },
             ]}
           />
-          {/* Tampil di kedua tampilan karena juga menentukan isi Excel. */}
+          {/* Tampil di semua tampilan karena juga menentukan isi Excel. */}
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <Switch checked={semuaBaris} onChange={setSemuaBaris} />
             Sertakan baris 0 di formulir dan Excel
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground pointer-coarse:min-h-11">
+            <Checkbox checked={gabung} onCheckedChange={setGabung} />
+            Gabungkan Hitung Jenis Lekosit jadi satu angka
           </label>
           <p className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
             {result && !loading ? `${result.judulPeriode}, diperbarui pukul ${formatJam(result.updatedAt)}` : "Memuat…"}
@@ -149,10 +157,12 @@ export function Rl38View({ bolehLihatPeta, bolehUbahPeta }: { bolehLihatPeta: bo
           ) : (
             <TabelTindakan result={result} />
           )
-        ) : !adaTindakan && !semuaBaris ? (
+        ) : !adaTindakan && (!semuaBaris || tampilan === "sirs") ? (
           <Kosong />
+        ) : tampilan === "sirs" ? (
+          <TabelSirs result={result} gabung={gabung} />
         ) : (
-          <TabelFormulir result={result} semua={semuaBaris} />
+          <TabelFormulir result={result} semua={semuaBaris} gabung={gabung} />
         )}
       </Card>
 
@@ -161,7 +171,8 @@ export function Rl38View({ bolehLihatPeta, bolehUbahPeta }: { bolehLihatPeta: bo
       <p className="max-w-[80ch] text-xs leading-relaxed text-muted-foreground">
         Sumber: SIMGOS (hanya dibaca). Jumlah dihitung dari tindakan yang dikerjakan di ruang laboratorium; tindakan panel
         seperti Darah Rutin dihitung di setiap baris pemeriksaannya. Nilai rata-rata adalah jumlah angka hasil dibagi banyaknya
-        hasil (Juknis SIRS 6.3), dan dikosongkan bila hasilnya bukan angka atau barisnya memuat beberapa zat berbeda.
+        hasil (Juknis SIRS 6.3), dihitung per komponen bila satu baris memuat beberapa zat seperti Hitung Jenis Lekosit. Pemeriksaan yang hasilnya
+        bukan angka menampilkan banyaknya tiap hasil; Widal Positif bila ada titer di atas nilai rujukan lab (1/80), dan HIV menurut kesimpulan alat uji tiap pemeriksaan.
         {result?.periode.berjalan && " Periode ini belum berakhir, jadi angkanya masih bertambah."}
       </p>
 
@@ -210,6 +221,13 @@ function Ringkasan({ result }: { result: Rl38Result | null }) {
 
 const waktuId = (w: string) => `${w.slice(8, 10)}/${w.slice(5, 7)}/${w.slice(0, 4)} ${w.slice(11)}`;
 
+const LABEL_ALASAN: Record<HasilPeriksa["alasan"], string> = {
+  kisaran: "Di luar kisaran lazim",
+  titer: "Titer tidak lazim",
+  kesimpulan: "Perlu kesimpulan lab",
+  bukanAngka: "Bukan angka",
+};
+
 /** Angka yang tampak salah ketik atau tak terbaca — dibetulkan di SIMGOS, bukan di sini. */
 function PerluDiperiksa({ daftar }: { daftar: HasilPeriksa[] }) {
   const n = daftar.reduce((s, p) => s + p.n, 0);
@@ -223,8 +241,8 @@ function PerluDiperiksa({ daftar }: { daftar: HasilPeriksa[] }) {
         </summary>
         <div className="border-t px-4 pt-3">
           <p className="max-w-[80ch] text-xs text-muted-foreground">
-            Angka di luar kisaran lazim ikut menggeser rata-rata. Hasil yang bukan angka tidak masuk rata-rata. Betulkan di
-            SIMGOS bila memang salah ketik, lalu muat ulang laporan ini.
+            Angka di luar kisaran lazim ikut menggeser rata-rata, dan titer yang tidak lazim tetap dihitung apa adanya. Hasil
+            yang bukan angka tidak masuk rata-rata. Betulkan di SIMGOS bila memang salah ketik, lalu muat ulang laporan ini.
           </p>
         </div>
         <ul className="divide-y px-4 pb-1">
@@ -236,11 +254,12 @@ function PerluDiperiksa({ daftar }: { daftar: HasilPeriksa[] }) {
               </span>
               <span className="flex items-start gap-2">
                 <strong className="font-semibold tabular-nums">{p.hasil}</strong>
-                <Badge variant={p.alasan === "kisaran" ? "warning" : "secondary"}>
-                  {p.alasan === "kisaran" ? "Di luar kisaran lazim" : "Bukan angka"}
+                <Badge variant={p.alasan === "bukanAngka" ? "secondary" : "warning"}>
+                  {LABEL_ALASAN[p.alasan]}
                 </Badge>
               </span>
               <span className="text-xs text-muted-foreground tabular-nums sm:text-right">
+                {p.alasan === "kesimpulan" && `${formatNumber(p.n)} pemeriksaan. Nomor kunjungan tidak ditampilkan karena status HIV bersifat rahasia.`}
                 {p.lokasi.map((l) => (
                   <span key={`${l.kunjungan}-${l.waktu}`} className="block">
                     Kunjungan {l.kunjungan}, {waktuId(l.waktu)}

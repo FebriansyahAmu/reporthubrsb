@@ -1,7 +1,8 @@
 import "server-only";
 import { stampWita } from "@/server/lib/excel";
 import { GRUP_RL38 } from "./rl38.constants";
-import type { BarisRl38, Rl38Result, TindakanRl38 } from "./rl38.types";
+import { selRata } from "./rl38.hitung";
+import type { BarisRl38, JumlahHasil, Rl38Result, TindakanRl38 } from "./rl38.types";
 
 /** Model dokumen ekspor BERSAMA (Excel & PDF) — judul, meta, baris, nama berkas satu sumber. */
 
@@ -12,6 +13,24 @@ const angkaFmt = new Intl.NumberFormat("id-ID");
 export const angkaId = (n: number) => angkaFmt.format(n);
 const desimalFmt = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 export const desimalId = (n: number | null) => (n == null ? "-" : desimalFmt.format(n));
+
+/**
+ * Sel rata-rata sebagai teks. Excel memisah komponen dengan baris baru; PDF hanya
+ * membungkus di spasi, jadi di sana nama dan angkanya disambung "=" agar tak terpisah.
+ */
+export function teksRata(b: BarisRl38, sisi: "lk" | "pr", untuk: "excel" | "pdf", gabung: boolean): string {
+  const s = selRata(b, sisi, gabung);
+  if (s.jenis === "angka") return desimalId(s.n);
+  const pdf = untuk === "pdf";
+  if (s.jenis === "komponen") {
+    return s.isi.map((k) => `${k.nama}${pdf ? "=" : " "}${desimalId(k.n)}`).join(pdf ? "; " : "\n");
+  }
+  if (s.jenis === "hasil") {
+    const jumlah = (xs: JumlahHasil[]) => (pdf ? xs.map((x) => `${x.hasil}=${x.n}`).join("; ") : xs.map((x) => `${x.hasil}: ${x.n}`).join("\n"));
+    return s.isi.map((x) => (x.nama ? `${x.nama}${pdf ? ": " : "\n"}` : "") + jumlah(x.hasil)).join(pdf ? "; " : "\n");
+  }
+  return s.jenis === "keterangan" ? s.teks : "-";
+}
 
 export const subjudulRl38 = (r: Rl38Result) =>
   r.instansi ? `${r.instansi.nama} · Kode RS ${r.instansi.kodeRs} · ${r.instansi.kota}` : "RSUD Bolaang Mongondow Timur";
@@ -53,12 +72,16 @@ export const labelBarisTindakan = (t: TindakanRl38) =>
       ? "Belum dipetakan"
       : "Tidak dilaporkan (tidak ada barisnya di RL 3.8)";
 
-export function metaRl38(r: Rl38Result, opts: { oleh: string; waktu: Date; hanyaTerisi?: boolean }): string[] {
+export function metaRl38(r: Rl38Result, opts: { oleh: string; waktu: Date; gabung: boolean; hanyaTerisi?: boolean }): string[] {
   const meta = [
     `Periode: ${r.judulPeriode} (${tglId(r.periode.from)} s.d. ${tglId(r.periode.to)})` +
       (r.periode.berjalan ? " — periode belum berakhir: pemeriksaan dihitung s.d. hari ini." : ""),
     "Jumlah = tindakan laboratorium yang dikerjakan di ruang laboratorium; satu tindakan panel (mis. Darah Rutin) dihitung di setiap baris pemeriksaannya. " +
-      "Nilai rata-rata = jumlah angka hasil ÷ banyaknya hasil (Juknis SIRS 6.3), hanya untuk pemeriksaan satu zat yang hasilnya berupa angka.",
+      "Nilai rata-rata = jumlah angka hasil ÷ banyaknya hasil (Juknis SIRS 6.3).",
+    opts.gabung
+      ? "Hitung Jenis Lekosit (1.6) digabung jadi satu rata-rata dari LYM, MID, dan GRA; karena ketiganya berjumlah ±100%, angkanya selalu sekitar 33."
+      : "Baris yang memuat beberapa zat (mis. Hitung Jenis Lekosit) dirata-rata per komponen.",
+    "Pemeriksaan yang hasilnya bukan angka tidak punya rata-rata: kolomnya berisi banyaknya tiap hasil (Positif/Negatif); satu hasil per pemeriksaan. Widal Positif bila ada titer di atas nilai rujukan lab (1/80); HIV menurut alat ujinya.",
   ];
   const nol = opts.hanyaTerisi ? r.baris.filter((b) => !adaPemeriksaan(b)).length : 0;
   if (nol > 0) meta.push(`${angkaId(nol)} dari ${angkaId(r.baris.length)} baris formulir bernilai 0 dan tidak ditampilkan.`);

@@ -3,8 +3,8 @@ import { tanggalHariIniWita } from "@/lib/format";
 import { isSimgosConfigured } from "@/server/lib/env";
 import { judulPeriode, satuanPeriode } from "@/server/modules/rl32/rl32.periode";
 import { instansiRl35 } from "@/server/modules/rl35/rl35.kategori";
-import { queryCacahTindakan, queryHasilUnik, queryLokasiHasil, queryTindakanLab } from "./rl38.dal";
-import { parameterBerRata, susunRl38, susunUnit } from "./rl38.hitung";
+import { queryCacahTindakan, queryHasilPerTes, queryHasilUnik, queryLokasiHasil, queryTindakanLab } from "./rl38.dal";
+import { parameterHasil, susunRl38, susunUnit } from "./rl38.hitung";
 import { bacaPetaTersimpan } from "./rl38.pemetaan";
 import type { Rl38Query } from "./rl38.schema";
 import type { Rl38Result } from "./rl38.types";
@@ -27,7 +27,7 @@ export async function getRl38({ from, to }: Rl38Query): Promise<Rl38Result> {
     updatedAt: new Date().toISOString(),
   };
   if (!isSimgosConfigured()) {
-    return { ...base, instansi: null, ...susunRl38({ tindakan: [], peta: new Map(), cacah: [], hasil: [] }) };
+    return { ...base, instansi: null, ...susunRl38({ tindakan: [], peta: new Map(), cacah: [], hasil: [], perTes: [] }) };
   }
 
   const dari = `${from} 00:00:00`;
@@ -38,13 +38,20 @@ export async function getRl38({ from, to }: Rl38Query): Promise<Rl38Result> {
     bacaPetaTersimpan(),
     queryCacahTindakan(dari, sampai),
   ]);
-  const hasil = await queryHasilUnik(dari, sampai, parameterBerRata(susunUnit(tindakan, peta)));
-  const r = susunRl38({ tindakan, peta, cacah, hasil });
+  const unit = susunUnit(tindakan, peta);
+  const parameterPerTes = parameterHasil(unit, true);
+  const tindakanPerTes = [...new Set(unit.filter((u) => parameterPerTes.includes(u.parameterId)).map((u) => u.tindakan.id))];
+  const [hasil, perTes] = await Promise.all([
+    queryHasilUnik(dari, sampai, parameterHasil(unit, false)),
+    queryHasilPerTes(dari, sampai, tindakanPerTes, parameterPerTes),
+  ]);
+  const r = susunRl38({ tindakan, peta, cacah, hasil, perTes });
 
   const lokasi = await queryLokasiHasil(
     dari,
     sampai,
-    r.periksa.slice(0, MAKS_NILAI_PERIKSA).map((p) => ({ parameter: p.parameterId, hasil: p.hasil })),
+    // Kunjungan ber-HIV tidak pernah dicarikan lokasinya (kerahasiaan status pasien).
+    r.periksa.filter((p) => p.alasan !== "kesimpulan").slice(0, MAKS_NILAI_PERIKSA).map((p) => ({ parameter: p.parameterId, hasil: p.hasil })),
     MAKS_LOKASI,
   );
   const periksa = r.periksa.map((p) => ({
