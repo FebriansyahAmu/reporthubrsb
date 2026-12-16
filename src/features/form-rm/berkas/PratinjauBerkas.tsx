@@ -5,7 +5,7 @@ import { Button, buttonVariants } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { labelJenis, urlBerkas, type BerkasPenunjang } from "./berkas";
+import { namaBerkas, urlBerkas, type BerkasPenunjang } from "./berkas";
 
 const TAUTAN = cn(buttonVariants({ variant: "outline", size: "sm" }));
 
@@ -29,7 +29,7 @@ export function PratinjauBerkas({
   const b = daftar[i];
   if (!b) return null;
   const dari = asal(b);
-  const nama = `${labelJenis(b.jenis)} ${formatDate(b.tanggal)}`;
+  const nama = `${namaBerkas(b)} ${formatDate(b.tanggal)}`;
   return (
     <Dialog open onOpenChange={(o) => !o && onTutup()}>
       <DialogContent className="sm:max-w-4xl">

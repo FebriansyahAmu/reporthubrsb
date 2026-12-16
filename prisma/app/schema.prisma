@@ -340,6 +340,7 @@ model FormRmLampiran {
   id                 String    @id @db.VarChar(30)
   nopen              String    @db.VarChar(20)
   norm               String    @db.VarChar(20)
+  judul              String    @default("") @db.VarChar(100)
   jenis              String    @db.VarChar(20)
   tanggalPemeriksaan DateTime  @map("tanggal_pemeriksaan") @db.Date
   keterangan         String    @default("") @db.VarChar(200)

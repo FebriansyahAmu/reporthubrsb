@@ -1504,7 +1504,9 @@ Per Pasien adalah pintu utama: menu pertama, dan yang terbuka saat modul Form RM
 - **Formulir** berupa baris per kategori, bukan kartu besar. Kuning = draf, hijau = final, selalu disertai ikon dan teks.
 - **Berkas penunjang** di kolom kanan (wadah ≥ 56rem) atau di bawah formulir, dengan pintasan di sampul.
 
-Berkas penunjang = dokumen dari luar formulir: EKG, rontgen, USG, CT/MRI, lab, surat rujukan, dokumen lain (wajib berketerangan).
+Berkas penunjang = dokumen dari luar formulir: EKG, rontgen, USG, CT/MRI, lab, surat rujukan, dokumen lain.
+
+Setiap berkas wajib berjudul (16 Des 2026): **Lembar EKG**, **Hasil Lab di luar RS**, **Hasil Radiologi**, atau **Lainnya** yang diketik sendiri (≤ 100 karakter). Judul EKG dan lab langsung mengisi jenis berkasnya selama petugas belum memilih jenis lain. Berkas lama tanpa judul tampil dengan nama jenisnya.
 
 | Hal | Aturan |
 |---|---|
@@ -1519,7 +1521,7 @@ Berkas penunjang = dokumen dari luar formulir: EKG, rontgen, USG, CT/MRI, lab, s
 
 API: `POST /api/form-rm/pasien/[nopen]/berkas`, `GET /api/form-rm/berkas/[id]` (`?mode=miniatur|unduh`), `POST /api/form-rm/berkas/[id]/hapus`.
 
-**Rilis:** jalankan `docker compose run --rm migrate scripts/db/migrate-form-rm.mjs` sebelum aplikasi baru dinyalakan (menambah satu tabel). Cadangan folder `storage` kini juga memuat berkas pasien.
+**Rilis:** jalankan `docker compose run --rm migrate scripts/db/migrate-form-rm.mjs` sebelum aplikasi baru dinyalakan (menambah satu tabel dan kolom `form_rm_lampiran.judul`). Cadangan folder `storage` kini juga memuat berkas pasien.
 
 ## 17. Sumber
 

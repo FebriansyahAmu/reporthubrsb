@@ -19,7 +19,7 @@ const teks = (f: FormData, k: string) => {
 
 /**
  * POST multipart — unggah SATU berkas penunjang: `berkas`, `miniatur` (opsional),
- * `jenis`, `tanggal`, `keterangan`. Jenis file ditentukan dari isinya (PDF/JPG/PNG).
+ * `judul`, `jenis`, `tanggal`, `keterangan`. Jenis file ditentukan dari isinya (PDF/JPG/PNG).
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ nopen: string }> }) {
   try {
@@ -35,6 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nop
     const miniatur = form.get("miniatur");
     if (!(berkas instanceof File)) throw galat("Pilih berkas untuk diunggah");
     const meta = metaBerkasSchema(tanggalHariIniWita()).parse({
+      judul: teks(form, "judul"),
       jenis: teks(form, "jenis"),
       tanggal: teks(form, "tanggal"),
       keterangan: teks(form, "keterangan"),

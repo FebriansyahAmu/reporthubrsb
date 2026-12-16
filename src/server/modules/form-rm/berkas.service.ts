@@ -38,6 +38,7 @@ const bolehHapus = (b: Pick<FormRmLampiran, "diunggahOlehId">, aktor: AktorBerka
 const keDto = (b: FormRmLampiran, aktor: AktorBerkas): BerkasPenunjang => ({
   id: b.id,
   nopen: b.nopen,
+  judul: b.judul,
   jenis: b.jenis,
   tanggal: b.tanggalPemeriksaan.toISOString().slice(0, 10),
   keterangan: b.keterangan,
@@ -96,6 +97,7 @@ export async function unggahBerkasPenunjang(
         id,
         nopen,
         norm: pasien.norm,
+        judul: meta.judul,
         jenis: meta.jenis,
         tanggalPemeriksaan: hariDb(meta.tanggal),
         keterangan: meta.keterangan,

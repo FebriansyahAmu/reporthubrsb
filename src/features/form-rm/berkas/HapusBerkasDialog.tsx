@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { alasanCukup, KolomAlasan } from "@/features/form-rm/isian/KolomAlasan";
 import { apiPost, pesanGalat } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
-import { ALASAN_HAPUS_BERKAS, labelJenis, type BerkasPenunjang } from "./berkas";
+import { ALASAN_HAPUS_BERKAS, namaBerkas, type BerkasPenunjang } from "./berkas";
 
 /** Hapus berkas dari pasien. Server hanya menandainya; berkas & alasannya tetap tersimpan sebagai jejak. */
 export function HapusBerkasDialog({
@@ -24,7 +24,7 @@ export function HapusBerkasDialog({
   const [alasan, setAlasan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
-  const nama = `${labelJenis(berkas.jenis)} ${formatDate(berkas.tanggal)}`;
+  const nama = `${namaBerkas(berkas)} ${formatDate(berkas.tanggal)}`;
 
   async function hapus() {
     if (!alasanCukup(alasan) || sibuk) return;
