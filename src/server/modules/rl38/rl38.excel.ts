@@ -1,12 +1,13 @@
 import "server-only";
 import ExcelJS from "exceljs";
-import { barisFormulir, JUDUL_RL38, labelBarisTindakan, metaRl38, subjudulRl38 } from "./rl38.dokumen";
+import { barisFormulir, JUDUL_RL38, labelBarisTindakan, metaRl38, subjudulRl38, teksRata } from "./rl38.dokumen";
+import { barisSirs, selRata } from "./rl38.hitung";
 import type { Rl38Result } from "./rl38.types";
 
 /**
  * Workbook Excel RL 3.8 — sheet "RL 3.8" (urutan formulir juknis: bab, grup,
- * butir; kolom Jumlah L/P & Nilai Rata-Rata L/P) dan "Per Tindakan" (tindakan
- * SIMGOS → baris RL). Gaya visual sama dengan RL 3.2/3.5.
+ * butir; kolom Jumlah L/P & Nilai Rata-Rata L/P), "Input SIRS" (satu angka per
+ * kolom, seperti form SIRS 6), dan "Per Tindakan" (tindakan SIMGOS → baris RL). Gaya visual sama dengan RL 3.2/3.5.
  */
 
 const TEAL = "FF0F766E";
@@ -19,11 +20,12 @@ const SUBTLE = "FF64748B";
 const WARN = "FFB45309";
 const GRUP_BG = "FFE8EEF0";
 
-/** `hanyaTerisi`: baris formulir yang bernilai 0 tidak ikut ditulis. */
-export type Rl38ExcelMeta = { generatedAt: Date; by: string; hanyaTerisi: boolean };
+/** `hanyaTerisi`: baris formulir yang bernilai 0 tidak ikut ditulis. `gabung`: baris 1.6 satu angka. */
+export type Rl38ExcelMeta = { generatedAt: Date; by: string; hanyaTerisi: boolean; gabung: boolean };
 
 type Sel = string | number;
-type Kolom = { header: string; lebar: number; teks?: boolean; kiri?: boolean; grup?: string; desimal?: boolean };
+/** `polos`: tanpa pemisah ribuan, karena kolom angka SIRS membaca "1.470" sebagai 1,47. */
+type Kolom = { header: string; lebar: number; teks?: boolean; kiri?: boolean; grup?: string; desimal?: boolean; polos?: boolean };
 type Baris = { sel: Sel[]; gaya: "biasa" | "grup" | "bab" | "total" };
 
 const borderAll = (argb: string) => {
@@ -52,7 +54,7 @@ function tulisSheet(wb: ExcelJS.Workbook, r: Rl38Result, meta: Rl38ExcelMeta, op
   };
   barisTeks(JUDUL_RL38, { size: 13, bold: true, color: { argb: TEAL } }, 22);
   barisTeks(subjudulRl38(r), { size: 10, color: { argb: SUBTLE } });
-  for (const [i, line] of metaRl38(r, { oleh: meta.by, waktu: meta.generatedAt, hanyaTerisi: meta.hanyaTerisi }).entries()) {
+  for (const [i, line] of metaRl38(r, { oleh: meta.by, waktu: meta.generatedAt, hanyaTerisi: meta.hanyaTerisi, gabung: meta.gabung }).entries()) {
     const awas = line.startsWith("PERHATIAN");
     barisTeks(
       line,
@@ -100,16 +102,16 @@ function tulisSheet(wb: ExcelJS.Workbook, r: Rl38Result, meta: Rl38ExcelMeta, op
       const cell = er.getCell(i + 1);
       cell.value = v;
       if (k.teks) cell.numFmt = "@";
-      else if (typeof v === "number") cell.numFmt = k.desimal ? "#,##0.00" : "#,##0";
-      const redup = b.gaya === "biasa" && (v === 0 || v === "-");
+      else if (typeof v === "number") cell.numFmt = (k.polos ? "0" : "#,##0") + (k.desimal ? ".00" : "");
+      const redup = b.gaya === "biasa" && (v === 0 || v === "-" || (k.desimal && /^(bukan|belum) /.test(String(v))));
       cell.font = { name: "Calibri", size: 9, bold: b.gaya !== "biasa", color: { argb: redup ? SUBTLE : INK } };
-      cell.alignment = { vertical: "middle", wrapText: k.kiri, horizontal: k.kiri ? "left" : typeof v === "number" || v === "-" ? "right" : "center" };
+      cell.alignment = { vertical: "middle", wrapText: k.kiri || k.desimal, horizontal: k.kiri ? "left" : typeof v === "number" || v === "-" || k.desimal ? "right" : "center" };
       cell.border = borderAll(BORDER);
       if (kepala || b.gaya === "total") cell.fill = isi(GRUP_BG);
       else if (belang) cell.fill = isi(ZEBRA);
     });
     // Teks panjang dibungkus Excel hanya bila tinggi barisnya cukup.
-    const baris = Math.max(1, ...b.sel.map((v, i) => (opts.kolom[i].kiri ? Math.ceil(String(v).length / (opts.kolom[i].lebar * 1.1)) : 1)));
+    const baris = Math.max(1, ...b.sel.map((v, i) => (opts.kolom[i].kiri ? Math.ceil(String(v).length / (opts.kolom[i].lebar * 1.1)) : String(v).split("\n").length)));
     if (baris > 1) er.height = 12.5 * baris;
   });
 }
@@ -128,15 +130,34 @@ export async function buildRl38Excel(r: Rl38Result, meta: Rl38ExcelMeta): Promis
       { header: "Jenis Pemeriksaan", lebar: 52, kiri: true },
       { grup: "Jumlah Pemeriksaan", header: "Laki-laki", lebar: 11 },
       { grup: "Jumlah Pemeriksaan", header: "Perempuan", lebar: 11 },
-      { grup: "Nilai Rata-Rata Pemeriksaan", header: "Laki-laki", lebar: 11, desimal: true },
-      { grup: "Nilai Rata-Rata Pemeriksaan", header: "Perempuan", lebar: 11, desimal: true },
+      { grup: "Nilai Rata-Rata Pemeriksaan", header: "Laki-laki", lebar: 24, desimal: true },
+      { grup: "Nilai Rata-Rata Pemeriksaan", header: "Perempuan", lebar: 24, desimal: true },
     ],
     baris: barisFormulir(r, meta.hanyaTerisi).map((x): Baris => {
       if (x.jenis === "bab") return { sel: [x.label.slice(0, 1), x.label.slice(3).toUpperCase(), ...kosong], gaya: "bab" };
       if (x.jenis === "grup") return { sel: [x.kode, x.label, ...kosong], gaya: "grup" };
-      const n = x.b.nilai;
-      return { sel: [x.b.kode, x.b.nama, n.lk, n.pr, n.rataLk ?? "-", n.rataPr ?? "-"], gaya: "biasa" };
+      // Rata-rata tunggal tetap angka agar bisa diolah; sisanya teks.
+      const rata = (sisi: "lk" | "pr") => {
+        const s = selRata(x.b, sisi, meta.gabung);
+        return s.jenis === "angka" ? s.n : teksRata(x.b, sisi, "excel", meta.gabung);
+      };
+      return { sel: [x.b.kode, x.b.nama, x.b.nilai.lk, x.b.nilai.pr, rata("lk"), rata("pr")], gaya: "biasa" };
     }),
+  });
+
+  tulisSheet(wb, r, meta, {
+    nama: "Input SIRS",
+    beku: 2,
+    kolom: [
+      { header: "No", lebar: 7, teks: true },
+      { header: "Jenis Pemeriksaan", lebar: 46, kiri: true },
+      { grup: "Jumlah Pemeriksaan", header: "Laki-laki", lebar: 11, polos: true },
+      { grup: "Jumlah Pemeriksaan", header: "Perempuan", lebar: 11, polos: true },
+      { grup: "Rata-Rata Pemeriksaan", header: "Laki-laki", lebar: 11, desimal: true, polos: true },
+      { grup: "Rata-Rata Pemeriksaan", header: "Perempuan", lebar: 11, desimal: true, polos: true },
+      { header: "Catatan", lebar: 46, kiri: true },
+    ],
+    baris: barisSirs(r.baris, meta.gabung).map((b): Baris => ({ sel: [b.kode, b.nama, b.lk, b.pr, b.rataLk, b.rataPr, b.catatan ?? ""], gaya: "biasa" })),
   });
 
   tulisSheet(wb, r, meta, {

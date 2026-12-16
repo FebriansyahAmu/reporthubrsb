@@ -2,9 +2,19 @@
 
 Pusat Laporan › Rekam Medis › **RL 3.8 — Laboratorium** (`/laporan/rl38`). Dibuat 16 Des 2026.
 
-Laporan ini merekap jumlah pemeriksaan laboratorium dan nilai rata-rata hasilnya, dirinci laki-laki/perempuan, sesuai formulir SIRS 6 RL 3.8 (138 baris). Periode bisa per bulan, triwulan, atau rentang tanggal hingga 366 hari. Hasilnya bisa diekspor ke Excel (2 lembar) dan PDF.
+Laporan ini merekap jumlah pemeriksaan laboratorium dan nilai rata-rata hasilnya, dirinci laki-laki/perempuan, sesuai formulir SIRS 6 RL 3.8 (138 baris). Periode bisa per bulan, triwulan, atau rentang tanggal hingga 366 hari. Hasilnya bisa diekspor ke Excel (3 lembar) dan PDF.
 
 Excel bawaannya **tanpa baris bernilai 0** (jumlah barisnya dicatat di kepala lembar). Nyalakan "Sertakan baris 0 di formulir dan Excel" untuk formulir lengkap 138 baris. PDF selalu lengkap.
+
+## Input ke SIRS 6
+
+Form RL 3.8 di SIRS punya empat kolom angka per pemeriksaan (jumlah L/P, rata-rata L/P), bawaannya 0, dan baru bisa diisi setelah barisnya dicentang. Tampilan **Input SIRS** (dan lembar Excel bernama sama) menyajikan persis itu, hanya untuk baris yang ada pemeriksaannya:
+
+- Baris kualitatif (Widal, HIV, NS1, HBsAg, dll.): rata-rata **0**, karena hasilnya bukan angka.
+- Hitung Jenis Lekosit (1.6): rata-rata **GRA**, atau angka gabungan bila kotak gabung dicentang. Pilihan GRA perlu disetujui laboratorium.
+- Baris beberapa zat lain (bilirubin, elektrolit, dll.): tidak dipilihkan; 0 dengan catatan agar petugas memilih satu angka.
+- Ada pemeriksaan tetapi belum ada angka hasilnya: 0 dengan catatan untuk melengkapi SIMGOS dulu.
+- Angka ditulis tanpa pemisah ribuan, karena kolom angka browser membaca "1.470" sebagai 1,47.
 
 Izin: `laporan:view`. Panel pemetaan memakai `laporan.pemetaan-rl` (`view` untuk melihat, `update` untuk mengubah).
 
@@ -29,7 +39,11 @@ SIMGOS tidak diubah. Logikanya ada di `src/server/modules/rl38/*`.
 - Satu tindakan dihitung **sekali per baris RL**, walau beberapa parameternya menuju baris yang sama (mis. glukosa puasa dan 2 jam PP).
 - Tindakan yang belum ada hasilnya tetap dihitung di jumlah.
 - **Rata-rata** = jumlah angka hasil ÷ banyaknya angka hasil. Tanda `*` (di luar nilai rujukan) dibuang tanpa membuang nilainya; koma dibaca sebagai desimal; 0, kosong, dan "-" dianggap tidak diisi.
-- Rata-rata **dikosongkan** untuk baris kualitatif (Widal, HIV, dll.) dan baris yang mencampur beberapa zat (hitung jenis, bilirubin, elektrolit, dll.).
+- Baris yang memuat beberapa zat berangka (hitung jenis, bilirubin, elektrolit, dll.; `BARIS_KOMPONEN`) dirata-rata **per komponen**, mis. LYM, MID, GRA. Satu angka gabungan menyesatkan: ketiganya selalu berjumlah 100%, jadi rata-ratanya selalu ±33. Pengguna bisa mencentang "Gabungkan Hitung Jenis Lekosit jadi satu angka" (bawaan: tidak) bila SIRS hanya menerima satu angka; berlaku di layar, Excel, dan PDF, dan kepala berkasnya mencatat hal itu.
+- Baris kualitatif (HIV, NS1, HBsAg, dll.) tidak punya rata-rata, jadi kolomnya berisi **banyaknya tiap hasil** (Positif/Negatif). "Reaktif" = Positif, "Non reaktif" = Negatif, dan salah ketik seperti NEGFATIF ikut dikenali. Parameter yang memeriksa hal berbeda (IgG/IgM, falciparum/vivax) ditampilkan terpisah. Teks bebas hanya ditulis "Lainnya" karena bisa memuat keterangan pasien.
+- **Anti HIV** ditampilkan sebagai satu kesimpulan per pemeriksaan dari alat uji yang terisi (sampai 3 merek): semua Negatif = Negatif, semua Positif = Positif, berbeda = **"Tidak sepakat"**. Yang tidak sepakat, dan yang positif tetapi alat uji lainnya kosong, masuk "Hasil yang perlu diperiksa" **tanpa nomor kunjungan** karena status HIV rahasia.
+- **Widal** ditampilkan sebagai satu kesimpulan per pemeriksaan: Positif bila salah satu dari 8 antigennya bertiter **di atas nilai rujukan lab**, selain itu Negatif. Nilai rujukannya dibaca dari hasilnya sendiri (`hasil_lab.NILAI_NORMAL`, saat ini 1/80 di semua antigen). Titer yang tidak lazim (1/180, 1/360, 1/620) tetap dihitung dan masuk "Hasil yang perlu diperiksa".
+- "Belum ada angka"/"belum ada hasil" berarti hasilnya belum diisi dengan angka, dan "–" berarti tidak ada pemeriksaan untuk jenis kelamin itu.
 - Angka yang tampak salah ketik (mis. kreatinin 33) **tetap ikut rata-rata**, tetapi muncul di "Hasil yang perlu diperiksa" beserta nomor kunjungan dan waktunya. Kisarannya (`BARIS_RATA`) sengaja longgar dan bukan nilai rujukan klinis. Perbaikannya dilakukan di SIMGOS.
 - Jenis kelamin selain 1 (laki-laki) dihitung perempuan, sama dengan procedure.
 

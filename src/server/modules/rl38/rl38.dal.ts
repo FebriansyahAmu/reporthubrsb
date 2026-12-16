@@ -2,7 +2,7 @@ import "server-only";
 import { getSimgos } from "@/server/db/simgos.client";
 import { SIMGOS_DB } from "@/server/db/simgos-databases";
 import { JENIS_TINDAKAN_LAB, JK_LABORATORIUM } from "./rl38.constants";
-import type { BarisHasil, BarisTindakan, TindakanLab } from "./rl38.types";
+import type { BarisHasil, BarisTindakan, BarisPerTes, TindakanLab } from "./rl38.types";
 
 /** Pembacaan SIMGOS untuk RL 3.8 — HANYA SELECT. */
 
@@ -72,6 +72,35 @@ export async function queryHasilUnik(dari: string, sampai: string, parameter: re
   type Row = { parameter: Num; lk: Num; hasil: string | null; n: Num };
   const rows = await getSimgos().$queryRawUnsafe<Row[]>(sql, dari, sampai, ...parameter);
   return rows.map((b) => ({ parameter: num(b.parameter), lk: num(b.lk) === 1, hasil: b.hasil ?? "", n: num(b.n) }));
+}
+
+/**
+ * Hasil Widal & HIV per pemeriksaan, hanya ruang lab: Positif/Negatif
+ * disimpulkan per tindakan. Saringan `tindakan` memangkas join (±5× lebih cepat). Tanpa identitas pasien.
+ */
+export async function queryHasilPerTes(
+  dari: string,
+  sampai: string,
+  tindakan: readonly number[],
+  parameter: readonly number[],
+): Promise<BarisPerTes[]> {
+  if (parameter.length === 0) return [];
+  const sql = `
+    SELECT ${CAP} tm.ID AS id, h.PARAMETER_TINDAKAN AS parameter, p.JENIS_KELAMIN = 1 AS lk, TRIM(h.HASIL) AS hasil,
+           h.NILAI_NORMAL AS rujukan
+    ${TINDAKAN}
+    ${HASIL}
+    WHERE ${SYARAT} AND ${DI_LAB} AND tm.TINDAKAN IN (${tindakan.map(() => "?").join(", ")})
+      AND h.PARAMETER_TINDAKAN IN (${parameter.map(() => "?").join(", ")})`;
+  type Row = { id: Num | string; parameter: Num; lk: Num; hasil: string | null; rujukan: string | null };
+  const rows = await getSimgos().$queryRawUnsafe<Row[]>(sql, dari, sampai, ...tindakan, ...parameter);
+  return rows.map((b) => ({
+    id: String(b.id),
+    parameter: num(b.parameter),
+    lk: num(b.lk) === 1,
+    hasil: b.hasil ?? "",
+    rujukan: b.rujukan ?? "",
+  }));
 }
 
 export type LokasiHasil = { parameter: number; hasil: string; kunjungan: string; waktu: string };

@@ -260,9 +260,8 @@ export const BUTIR_BY_ID: ReadonlyMap<number, ButirRl38> = new Map(BUTIR_RL38.ma
 type Kisaran = readonly [number, number] | null;
 
 /**
- * Baris yang nilai rata-ratanya bermakna: satu zat, hasil berupa angka. Tidak
- * termasuk baris kualitatif (Widal, HIV, …) dan baris yang mencampur beberapa
- * zat (hitung jenis, bilirubin, CK, SI/TIBC, elektrolit, AGD, T3/T4, FT3/FT4).
+ * Baris dengan satu rata-rata: satu zat, hasil berupa angka. Baris beberapa zat
+ * ada di `BARIS_KOMPONEN`; sisanya kualitatif (Widal, HIV, …) → jumlah per hasil.
  *
  * `[bawah, atas]` = kisaran SANGAT longgar untuk menandai salah ketik (mis.
  * kreatinin 33), bukan nilai rujukan klinis. Nilai di luar kisaran TETAP ikut
@@ -308,10 +307,57 @@ export const BARIS_RATA: ReadonlyMap<number, Kisaran> = new Map<number, Kisaran>
   [64, null],
 ]);
 
-export const berRata = (rlId: number) => BARIS_RATA.has(rlId);
+/**
+ * Baris yang memuat beberapa zat berangka → rata-rata dihitung PER komponen
+ * (parameter hasil). Satu rata-rata gabungan menyesatkan: LYM + MID + GRA selalu
+ * 100%, jadi rata-ratanya selalu ±33 apa pun kondisi pasiennya.
+ */
+export const BARIS_KOMPONEN: ReadonlyMap<number, Kisaran> = new Map<number, Kisaran>([
+  [6, [0.1, 100]], // hitung jenis lekosit %
+  [13, null], // bilirubin total/direk/indirek
+  [32, null], // CK total, CK-MB
+  [33, null], // SI/TIBC
+  [34, null], // elektrolit
+  [35, null], // analisa gas darah
+  [50, null], // T3/T4
+  [51, null], // FT3/FT4
+]);
+
+/** Baris 1.6: satu-satunya yang boleh digabung jadi satu angka (pilihan pengguna), karena satuannya sama (%). */
+export const RL38_HITUNG_JENIS = 6;
+
+/** Widal: satu pemeriksaan = 8 antigen bertiter → Positif bila ada titer di atas nilai rujukannya. */
+export const BARIS_TITER: ReadonlySet<number> = new Set([36]);
+/** Dipakai hanya bila hasil tak menyimpan nilai rujukan; sama dengan rujukan Widal di master SIMGOS (1/80). */
+export const TITER_RUJUKAN_BAWAAN = 80;
+/** Anti HIV: satu pemeriksaan = sampai 3 alat uji berbeda merek → satu kesimpulan. */
+export const BARIS_KESIMPULAN: ReadonlySet<number> = new Set([47]);
+/** Alat uji pada satu pemeriksaan memberi hasil berbeda; kesimpulannya milik petugas lab. */
+export const TIDAK_SEPAKAT = "Tidak sepakat";
+/** Pengenceran yang lazim; selain ini (1/180, 1/360, 1/620) hampir pasti salah ketik. */
+const TITER_LAZIM: ReadonlySet<number> = new Set([20, 40, 80, 160, 320, 640, 1280]);
+
+/**
+ * tunggal = satu rata-rata; komponen = rata-rata per parameter; teks = jumlah per
+ * hasil (Positif/Negatif); titer = Positif/Negatif per
+ * pemeriksaan terhadap nilai rujukan lab; kesimpulan = per pemeriksaan dari alat ujinya.
+ */
+export type JenisRata = "tunggal" | "komponen" | "teks" | "titer" | "kesimpulan";
+export const jenisRata = (rlId: number): JenisRata =>
+  BARIS_RATA.has(rlId)
+    ? "tunggal"
+    : BARIS_KOMPONEN.has(rlId)
+      ? "komponen"
+      : BARIS_TITER.has(rlId)
+        ? "titer"
+        : BARIS_KESIMPULAN.has(rlId)
+          ? "kesimpulan"
+          : "teks";
+/** Baris yang hasilnya harus dibaca per pemeriksaan, bukan sekadar nilai uniknya. */
+export const perluPerTes = (rlId: number) => BARIS_TITER.has(rlId) || BARIS_KESIMPULAN.has(rlId);
 
 export const diLuarKisaran = (rlId: number, n: number): boolean => {
-  const k = BARIS_RATA.get(rlId);
+  const k = BARIS_RATA.get(rlId) ?? BARIS_KOMPONEN.get(rlId);
   return !!k && (n < k[0] || n > k[1]);
 };
 
@@ -327,6 +373,31 @@ export function bacaHasil(teks: string): number | "kosong" | "takTerbaca" {
   const n = Number(s.replace(",", "."));
   return n === 0 ? "kosong" : n;
 }
+
+/**
+ * Hasil kualitatif yang diseragamkan: "Positif" (termasuk reaktif), "Negatif"
+ * (termasuk non reaktif & salah ketik seperti NEGFATIF), titer "1/80", atau nilai
+ * pendek apa adanya ("+2", "0-1"). Teks bebas = "Lainnya" — bisa memuat
+ * keterangan pasien, jadi tak pernah diteruskan. null = tidak diisi.
+ */
+export function bacaHasilTeks(teks: string): string | null {
+  const s = teks.replace(/[*\s'"]/g, "").toUpperCase();
+  if (/^[-.]*$/.test(s)) return null;
+  if (/^(N.?G|NON)/.test(s)) return "Negatif";
+  if (/^(POS|REA)/.test(s)) return "Positif";
+  const titer = /^1[/:](\d{1,5})$/.exec(s);
+  if (titer) return `1/${titer[1]}`;
+  return /^[\d+\-/.,<>]{1,10}$/.test(s) ? s : "Lainnya";
+}
+
+/** Pengenceran dari hasil antigen Widal: 0 = negatif, 80 = "1/80", null = tak dikenal. */
+export function bacaTiter(teks: string): number | null {
+  const h = bacaHasilTeks(teks);
+  if (h === "Negatif") return 0;
+  return h?.startsWith("1/") ? Number(h.slice(2)) : null;
+}
+
+export const titerLazim = (t: number | null) => t === 0 || (t != null && TITER_LAZIM.has(t));
 
 export type SaranRl38 = number | "kecualikan" | null;
 type Aturan = readonly [RegExp, SaranRl38];

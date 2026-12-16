@@ -9,6 +9,8 @@ export type Rl38Query = z.infer<typeof rl38QuerySchema>;
 export const eksporRl38Schema = z.object({
   format: z.enum(["xlsx", "pdf"]).default("xlsx"),
   baris: z.enum(["terisi", "semua"]).default("terisi"),
+  /** Hitung Jenis Lekosit (1.6): rata-rata per komponen, atau digabung jadi satu angka. Excel & PDF. */
+  hitungJenis: z.enum(["komponen", "gabung"]).default("komponen"),
 });
 
 /**
