@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest";
+import { hitungStatus, mulaiPerpanjang, tambahHari } from "@/server/modules/komite-keperawatan/komkep.aturan";
+import type { BarisTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
+import { bulanPenuh, sisaWaktu } from "../tampilan";
+import {
+  cocokCari,
+  keQuery,
+  pintasanBerakhir,
+  SARING_BAWAAN,
+  saringTenaga,
+  susunOpsiUnit,
+  tahunBerakhir,
+  TANPA_UNIT,
+  tautanDaftar,
+  uraiSaring,
+  type SaringTenaga,
+} from "./saring";
+
+// Semua orang, NIP, dan nomor SIP di berkas ini karangan.
+const IGD = { id: "u1", nama: "IGD", kelompok: "IGD" };
+const RANAP = { id: "u2", nama: "Rawat Inap", kelompok: "Rawat Inap" };
+const ICU = { id: "u3", nama: "ICU", kelompok: "Rawat Inap" };
+const POLI = { id: "u4", nama: "Poli Contoh", kelompok: "Poliklinik" };
+const UNIT = [IGD, RANAP, ICU, POLI];
+const URUTAN_UNIT = new Map(UNIT.map((u, i) => [u.id, i]));
+
+const orang = (id: string, o: Partial<BarisTenaga> = {}): BarisTenaga => ({
+  id,
+  nama: `CONTOH ${id.toUpperCase()}, A.Md.Kep`,
+  nip: null,
+  jabatan: "Perawat Terampil",
+  profesi: "PERAWAT",
+  kepegawaian: "PNS",
+  statusKerja: "AKTIF",
+  unit: IGD,
+  rangkap: null,
+  status: "AKTIF",
+  sip: { nomor: `503/SIP-${id}/2025`, sampai: "2030-01-01" },
+  sisaHari: 1000,
+  tahap: null,
+  melayaniTanpaSip: false,
+  temuan: [],
+  ...o,
+});
+
+const A = orang("a", { nip: "199001012015012999" });
+const B = orang("b", { status: "SEGERA", sip: { nomor: "S-B", sampai: "2027-01-10" }, unit: RANAP, profesi: "BIDAN" });
+const C = orang("c", { status: "PENGURUSAN", sip: null, tahap: "SKP", melayaniTanpaSip: true, unit: RANAP, kepegawaian: "PPPK" });
+const D = orang("d", { status: "BELUM_ADA", sip: null, unit: null, temuan: ["UNIT", "STR"] });
+const E = orang("e", { rangkap: ICU, sip: { nomor: "S-E", sampai: "2027-03-01" } });
+const F = orang("f", { status: "TIDAK_BERTUGAS", sip: null, unit: null, statusKerja: "TUGAS_BELAJAR" });
+const SEMUA = [A, B, C, D, E, F];
+
+const saring = (s: Partial<SaringTenaga> = {}, cari = "") => saringTenaga(SEMUA, { ...SARING_BAWAAN, ...s }, cari, URUTAN_UNIT);
+const id = (s?: Partial<SaringTenaga>, cari?: string) => saring(s, cari).baris.map((b) => b.id).join("");
+
+describe("saringan daftar tenaga", () => {
+  it("tanpa saringan: semua, urut seperti yang diberikan", () => {
+    expect(id()).toBe("abcdef");
+    expect(saring().jumlah).toEqual({ SEMUA: 6, AKTIF: 2, SEGERA: 1, PENGURUSAN: 1, KEDALUWARSA: 0, BELUM_ADA: 1, TIDAK_BERTUGAS: 1 });
+  });
+
+  it("jumlah tiap status mengikuti saringan lain, tetapi tidak mengikuti status terpilih", () => {
+    const h = saring({ unit: "Rawat Inap", status: "SEGERA" });
+    expect(h.baris.map((b) => b.id)).toEqual(["b"]);
+    expect(h.jumlah).toMatchObject({ SEMUA: 3, AKTIF: 1, SEGERA: 1, PENGURUSAN: 1, BELUM_ADA: 0 });
+  });
+
+  it("unit: ID atau kelompok, termasuk yang merangkap; belum ditempatkan hanya yang bertugas", () => {
+    expect(id({ unit: "Rawat Inap" })).toBe("bce");
+    expect(saring({ unit: "Rawat Inap" }).merangkap).toBe(1);
+    expect(id({ unit: ICU.id })).toBe("e");
+    expect(id({ unit: "IGD" })).toBe("ae");
+    expect(saring({ unit: "IGD" }).merangkap).toBe(0);
+    expect(id({ unit: TANPA_UNIT })).toBe("d");
+  });
+
+  it("rentang berakhir inklusif; yang tanpa SIP tidak ikut", () => {
+    expect(id({ dari: "2027-01-10", sampai: "2027-03-01" })).toBe("be");
+    expect(id({ dari: "2027-01-11" })).toBe("ae");
+    expect(id({ sampai: "2027-02-28" })).toBe("b");
+  });
+
+  it("perlu perhatian", () => {
+    expect(id({ perhatian: "TANPA_SIP" })).toBe("c");
+    expect(id({ perhatian: "DIURUS" })).toBe("c");
+    expect(id({ perhatian: "BELUM_DIURUS" })).toBe("bd");
+    expect(id({ perhatian: "STR" })).toBe("d");
+  });
+
+  it("profesi & kepegawaian digabung dengan saringan lain", () => {
+    expect(id({ profesi: "BIDAN" })).toBe("b");
+    expect(id({ kepegawaian: "PPPK", unit: "Rawat Inap" })).toBe("c");
+    expect(id({ kepegawaian: "PPPK", profesi: "BIDAN" })).toBe("");
+  });
+
+  it("urutan: berakhir terdekat dulu dan yang tanpa SIP di belakang; unit mengikuti urutan unit", () => {
+    expect(id({ urut: "berakhir" })).toBe("beacdf");
+    expect(id({ urut: "unit" })).toBe("aebcdf");
+    expect(SEMUA.map((b) => b.id).join("")).toBe("abcdef");
+  });
+
+  it("cari: semua kata, huruf besar/kecil bebas, NIP berspasi, nomor SIP", () => {
+    expect(id({}, "  md.kep CONTOH b ")).toBe("b");
+    expect(id({}, "19900101 201501")).toBe("a");
+    expect(cocokCari(A, "1990 0101")).toBe(true);
+    expect(cocokCari(D, "1990 0101")).toBe(false);
+    expect(id({}, "sip-a")).toBe("a");
+    expect(id({}, "tidakada")).toBe("");
+  });
+});
+
+describe("saringan di alamat halaman", () => {
+  const sah = new Set(["Rawat Inap", ICU.id, TANPA_UNIT]);
+  const urai = (q: string) => uraiSaring(new URLSearchParams(q), sah);
+
+  it("bolak-balik tanpa kehilangan isi; nilai bawaan tidak ditulis", () => {
+    const s: SaringTenaga = {
+      status: "SEGERA",
+      profesi: "BIDAN",
+      unit: "Rawat Inap",
+      kepegawaian: "PPPK_PW",
+      dari: "2027-01-01",
+      sampai: "2027-12-31",
+      perhatian: "BELUM_DIURUS",
+      urut: "berakhir",
+      hal: 2,
+    };
+    expect(urai(keQuery(s))).toEqual(s);
+    expect(keQuery(SARING_BAWAAN)).toBe("");
+    expect(tautanDaftar({})).toBe("/komite-keperawatan/tenaga");
+    expect(tautanDaftar({ unit: "Rawat Inap" })).toBe("/komite-keperawatan/tenaga?unit=Rawat+Inap");
+  });
+
+  it("nilai rusak atau tidak dikenal jatuh ke bawaan", () => {
+    expect(urai("status=x&profesi=toString&unit=hapus&kepegawaian=&dari=2027-02-30&sampai=1&perhatian=__proto__&urut=z&hal=-1")).toEqual(SARING_BAWAAN);
+    expect(urai("hal=1.5").hal).toBe(1);
+  });
+});
+
+describe("pilihan saringan", () => {
+  it("unit: hanya yang ada orangnya, kelompok berisi beberapa unit mendapat pilihan Semua", () => {
+    expect(susunOpsiUnit(UNIT, SEMUA)).toEqual([
+      { kelompok: "IGD", opsi: [{ value: "IGD", label: "IGD" }] },
+      {
+        kelompok: "Rawat Inap",
+        opsi: [
+          { value: "Rawat Inap", label: "Semua Rawat Inap" },
+          { value: "u2", label: "Rawat Inap" },
+          { value: "u3", label: "ICU" },
+        ],
+      },
+    ]);
+  });
+
+  it("pintasan 6 bulan = syarat status Segera berakhir; tahun diambil dari data", () => {
+    const p = pintasanBerakhir("2026-12-17", tahunBerakhir(SEMUA));
+    expect(p.find((x) => x.label === "6 bulan ke depan")).toEqual({ label: "6 bulan ke depan", dari: "2026-12-17", sampai: "2027-06-17" });
+    expect(p[0]).toEqual({ label: "Sudah lewat", dari: "", sampai: "2026-12-16" });
+    expect(p.slice(4).map((x) => x.label)).toEqual(["2027", "2030"]);
+  });
+});
+
+describe("waktu yang dibaca pengguna", () => {
+  it.each([
+    ["2026-12-17", "Hari terakhir"],
+    ["2026-12-18", "1 hari lagi"],
+    ["2027-02-14", "59 hari lagi"],
+    ["2027-02-17", "2 bulan lagi"],
+    ["2027-06-16", "5 bulan lagi"],
+    ["2027-12-17", "1 tahun lagi"],
+    ["2030-02-20", "3 tahun 2 bulan lagi"],
+    ["2026-12-16", "Lewat 1 hari"],
+    ["2026-10-16", "Lewat 2 bulan"],
+    ["2025-10-16", "Lewat 1 tahun 2 bulan"],
+  ])("berakhir %s → %s", (sampai, teks) => expect(sisaWaktu("2026-12-17", sampai)).toBe(teks));
+
+  it("bulan penuh mengikuti akhir bulan yang dijepit", () => {
+    expect(bulanPenuh("2026-08-31", "2027-02-28")).toBe(6);
+    expect(bulanPenuh("2026-01-15", "2026-02-14")).toBe(0);
+  });
+
+  it("awal masa perpanjangan = hari pertama status Segera berakhir", () => {
+    const status = (sampai: string, hari: string) =>
+      hitungStatus(
+        {
+          nip: null,
+          profesi: "PERAWAT",
+          pendidikan: "D3",
+          gelarBelakang: "",
+          statusKerja: "AKTIF",
+          unit: null,
+          unitRangkap: null,
+          izin: [{ jenis: "SIP", nomor: "x", terbit: null, sampai }],
+          prosesBerjalan: false,
+        },
+        hari,
+        6,
+      ).status;
+    for (const sampai of ["2027-06-17", "2027-08-31", "2027-08-29", "2028-02-29", "2027-03-31"]) {
+      const mulai = mulaiPerpanjang(sampai, 6);
+      expect([sampai, status(sampai, mulai), status(sampai, tambahHari(mulai, -1))]).toEqual([sampai, "SEGERA", "AKTIF"]);
+    }
+  });
+});

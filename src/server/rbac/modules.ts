@@ -23,6 +23,7 @@ import {
   Fingerprint,
   FolderCheck,
   HandCoins,
+  HeartPulse,
   History,
   Landmark,
   LayoutDashboard,
@@ -49,6 +50,11 @@ import {
   MODUL_PERANGKAT_TTD,
   modulKategori,
 } from "@/features/form-rm/kategori";
+import {
+  MODUL_KOMKEP,
+  MODUL_KOMKEP_PENGATURAN,
+  MODUL_KOMKEP_TENAGA,
+} from "@/server/modules/komite-keperawatan/komkep.constants";
 
 export type ModuleAction = "view" | "create" | "update" | "delete" | "print";
 
@@ -442,6 +448,41 @@ export const MODULES: readonly AppModule[] = [
     apiPrefixes: ["/api/bckh/pengaturan"],
     actions: ["view", "update"],
     order: 89,
+  },
+  // Komite Keperawatan (docs/PRD_Modul_Komite_Keperawatan.md §5). Dashboard hanya
+  // angka; nama & NIP pegawai hanya lewat `.tenaga`.
+  {
+    key: MODUL_KOMKEP,
+    group: "Komite Keperawatan",
+    label: "Dashboard Kredensialing",
+    description: "Rekap status SIP perawat & bidan, kepatuhan per unit (angka saja, tanpa nama)",
+    icon: HeartPulse,
+    navHref: "/komite-keperawatan",
+    apiPrefixes: ["/api/komite-keperawatan"],
+    actions: ["view", "print"],
+    order: 89.2,
+  },
+  {
+    key: MODUL_KOMKEP_TENAGA,
+    group: "Komite Keperawatan",
+    label: "Data Tenaga & SIP",
+    description: "Nama, NIP, STR/SIP & pengurusannya; impor dan ekspor",
+    icon: Users,
+    navHref: "/komite-keperawatan/tenaga",
+    apiPrefixes: ["/api/komite-keperawatan/tenaga"],
+    actions: ["view", "create", "update", "delete", "print"],
+    order: 89.4,
+  },
+  {
+    key: MODUL_KOMKEP_PENGATURAN,
+    group: "Komite Keperawatan",
+    label: "Pengaturan Komite Keperawatan",
+    description: "Unit penempatan & ambang \"Segera berakhir\"",
+    icon: SlidersHorizontal,
+    navHref: "/komite-keperawatan/pengaturan",
+    apiPrefixes: ["/api/komite-keperawatan/pengaturan"],
+    actions: ["view", "update"],
+    order: 89.6,
   },
   {
     key: "master.pengguna",

@@ -47,23 +47,23 @@ export function ModuleSwitcher({ allowedModules }: { allowedModules: string[] })
   const ActiveIcon = active?.icon ?? LayoutGrid;
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative min-w-0" ref={ref}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
-          "flex items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface px-2.5 py-1.5 text-sm font-medium text-fg transition-colors hover:bg-surface-2",
+          "flex max-w-full items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface px-2.5 py-1.5 text-sm font-medium text-fg transition-colors hover:bg-surface-2",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring",
         )}
       >
-        <ActiveIcon className="size-4 text-brand" />
-        <span className="max-w-[8rem] truncate sm:max-w-[11rem]">
+        <ActiveIcon className="size-4 shrink-0 text-brand" />
+        <span className="min-w-0 max-w-[8rem] truncate sm:max-w-[11rem]">
           {active?.label ?? "Pilih Modul"}
         </span>
         <ChevronDown
-          className={cn("size-4 text-fg-subtle transition-transform", open && "rotate-180")}
+          className={cn("size-4 shrink-0 text-fg-subtle transition-transform", open && "rotate-180")}
         />
       </button>
 

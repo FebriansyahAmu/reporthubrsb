@@ -18,6 +18,9 @@ describe("halamanAwal (tujuan setelah masuk)", () => {
     expect(halamanAwal(izin("bckh"))).toBe("/bckh");
     expect(halamanAwal(izin("bckh.tim"))).toBe("/bckh/tim");
     expect(halamanAwal(izin("bckh.persetujuan"))).toBe("/bckh/persetujuan");
+    expect(halamanAwal(izin("komite-keperawatan"))).toBe("/komite-keperawatan");
+    expect(halamanAwal(izin("komite-keperawatan.tenaga"))).toBe("/komite-keperawatan/tenaga");
+    expect(halamanAwal(izin("komite-keperawatan.pengaturan"))).toBe("/komite-keperawatan/pengaturan");
   });
 
   it("setiap modul ber-navHref punya item menu (tak ada halaman yatim tanpa menu)", () => {
