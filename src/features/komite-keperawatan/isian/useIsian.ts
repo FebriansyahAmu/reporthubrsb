@@ -9,7 +9,9 @@ type Galat = Partial<Record<string, string>>;
 
 /** Tempat fokus di dalam satu kolom; pada pilihan radio, yang sedang terpilih. */
 export const fokuskan = (kolom: Element | null | undefined): HTMLElement | null =>
-  kolom?.querySelector<HTMLElement>(":checked") ?? kolom?.querySelector<HTMLElement>("input, textarea, button") ?? null;
+  kolom?.querySelector<HTMLElement>("[role=radio][aria-checked=true]") ??
+  kolom?.querySelector<HTMLElement>("[role=radio], [role=checkbox], input, textarea, button") ??
+  null;
 
 /** Bagian yang dibutuhkan komponen kolom (Kolom.tsx). */
 export type KontrolIsian<T extends Teks> = {
