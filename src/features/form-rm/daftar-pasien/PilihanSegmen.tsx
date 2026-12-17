@@ -15,12 +15,15 @@ export function PilihanSegmen<T extends string>({
   onChange,
   items,
   className,
+  itemClassName,
 }: {
   label: string;
   value: T;
   onChange: (v: T) => void;
   items: { value: T; label: string; ikon?: ReactNode; jumlah?: number; hanyaIkon?: boolean }[];
   className?: string;
+  /** Kelas tambahan tiap pilihan, mis. tinggi sentuh. */
+  itemClassName?: string;
 }) {
   return (
     <ToggleGroup
@@ -44,6 +47,7 @@ export function PilihanSegmen<T extends string>({
             "flex-auto gap-1.5 px-2 text-muted-foreground hover:bg-transparent sm:flex-none sm:px-2.5 pointer-coarse:h-9",
             "aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs",
             it.hanyaIkon && "flex-none px-1.5 sm:px-1.5",
+            itemClassName,
           )}
         >
           {it.ikon}

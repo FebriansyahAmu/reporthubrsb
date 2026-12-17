@@ -71,3 +71,23 @@ CREATE TABLE IF NOT EXISTS rl38_tindakan_peta (
   updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (tindakan_id, parameter_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pemetaan RL 3.11 SIRS 6 "Gigi dan Mulut": tindakan SIMGOS (sumber 'tindakan',
+-- kode = master.tindakan.ID) atau diagnosa ICD-10 kunjungan poliklinik gigi
+-- (sumber 'diagnosa', kode = mis. K04.7) → nomor baris RL 3.11 (master.refrl.ID
+-- JENISRL 100103 IDJENISRL 111 = 1..16). Pengganti master.rl311_tindakan_revisi
+-- di SIMGOS yang kolomnya TERBALIK (ID berisi baris RL, RL311 berisi tindakan)
+-- sehingga SP LaporanRL311Revisi selalu nol (docs/laporan-rl311.md).
+-- rl_id NULL = sengaja tidak dilaporkan; tanpa baris = pemetaan bawaan dari
+-- nama tindakan / awalan kode ICD (rl311.constants.ts). Perubahan tercatat di audit_log.
+CREATE TABLE IF NOT EXISTS rl311_peta (
+  sumber            VARCHAR(10)  NOT NULL,
+  kode              VARCHAR(10)  NOT NULL,
+  rl_id             INT          NULL,
+  nama              VARCHAR(191) NOT NULL,
+  diubah_oleh_id    VARCHAR(191) NULL,
+  diubah_oleh_nama  VARCHAR(191) NULL,
+  created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (sumber, kode)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
