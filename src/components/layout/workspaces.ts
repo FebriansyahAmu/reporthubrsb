@@ -10,6 +10,7 @@ import {
   FileSignature,
   Fingerprint,
   FolderCheck,
+  HeartPulse,
   History,
   Hourglass,
   Landmark,
@@ -29,6 +30,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MODUL_AKSES_FORM_RM, MODUL_FORM_RM, MODUL_PERANGKAT_TTD } from "@/features/form-rm/kategori";
+import { MODUL_KOMKEP, MODUL_KOMKEP_PENGATURAN, MODUL_KOMKEP_TENAGA } from "@/server/modules/komite-keperawatan/komkep.constants";
 
 /**
  * TAKSONOMI MODUL (workspace) — struktur navigasi "per modul".
@@ -345,6 +347,35 @@ export const WORKSPACES: Workspace[] = [
         icon: FileSignature,
         description: "Tanda tangani laporan bawahan, riwayat & pegawai saya",
         moduleKey: "bckh.persetujuan",
+      },
+    ],
+  },
+  {
+    key: "komite-keperawatan",
+    label: "Komite Keperawatan",
+    icon: HeartPulse,
+    description: "Kredensialing perawat & bidan: SIP, pengurusan & kepatuhan",
+    items: [
+      {
+        href: "/komite-keperawatan",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        description: "Status SIP, kepatuhan per unit & data yang perlu dilengkapi",
+        moduleKey: MODUL_KOMKEP,
+      },
+      {
+        href: "/komite-keperawatan/tenaga",
+        label: "Daftar Tenaga",
+        icon: UsersRound,
+        description: "Cari & saring perawat dan bidan menurut status kredensialing",
+        moduleKey: MODUL_KOMKEP_TENAGA,
+      },
+      {
+        href: "/komite-keperawatan/pengaturan",
+        label: "Pengaturan",
+        icon: SlidersHorizontal,
+        description: "Unit penempatan perawat dan bidan",
+        moduleKey: MODUL_KOMKEP_PENGATURAN,
       },
     ],
   },

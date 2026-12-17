@@ -1,0 +1,312 @@
+"use client";
+
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { CalendarDays, CircleAlert } from "lucide-react";
+import { id as localeId } from "react-day-picker/locale";
+import { Button } from "@/components/shadcn/button";
+import { Calendar } from "@/components/shadcn/calendar";
+import { Input } from "@/components/shadcn/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/shadcn/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
+import { Textarea } from "@/components/shadcn/textarea";
+import { cn } from "@/lib/cn";
+import { toLocalDateInput } from "@/lib/format";
+import { uraiTanggal } from "@/server/modules/komite-keperawatan/komkep.impor";
+import { keTeksTanggal, labelKolom, rapikanKetikanTanggal } from "@/server/modules/komite-keperawatan/komkep.isian";
+import { opsiDari, Pilih, type GrupOpsi } from "../Pilih";
+import { tanggalPanjang } from "../tampilan";
+import type { KontrolIsian } from "./useIsian";
+
+/** Kolom formulir: label di atas, petunjuk dan galat di bawah, semuanya terhubung ke isiannya. */
+
+type Teks = Record<string, string>;
+type Dasar<T extends Teks> = {
+  f: KontrolIsian<T>;
+  kolom: keyof T & string;
+  label?: string;
+  wajib?: boolean;
+  petunjuk?: ReactNode;
+  className?: string;
+};
+type Atribut = { id: string; "aria-describedby": string | undefined; "aria-invalid": true | undefined };
+
+function Kolom<T extends Teks>({
+  f,
+  kolom,
+  label = labelKolom(kolom),
+  wajib,
+  petunjuk,
+  className,
+  grup = false,
+  children,
+}: Dasar<T> & {
+  /** Berisi beberapa radio: labelnya menamai kelompok, bukan satu isian. */
+  grup?: boolean;
+  children: (a: Atribut, idLabel: string) => ReactNode;
+}) {
+  const id = useId();
+  const galat = f.galat[kolom];
+  const lain = f.berubah.find((b) => b.kolom === kolom);
+  const bentrok = lain?.bentrok && f.nilai[kolom] !== lain.kini;
+  const ada = { [`${id}-galat`]: galat, [`${id}-lain`]: lain, [`${id}-petunjuk`]: petunjuk };
+  const Label = grup ? "span" : "label";
+  return (
+    <div data-kolom={kolom} data-galat={galat ? "" : undefined} className={cn("flex min-w-0 flex-col gap-1", className)}>
+      <Label id={`${id}-label`} htmlFor={grup ? undefined : id} className="text-[13px] font-medium">
+        {label}
+        {wajib && <span className="font-normal text-muted-foreground"> (wajib)</span>}
+      </Label>
+      {children(
+        {
+          id,
+          "aria-describedby": Object.keys(ada).filter((k) => ada[k]).join(" ") || undefined,
+          "aria-invalid": galat ? true : undefined,
+        },
+        `${id}-label`,
+      )}
+      {galat && (
+        <p id={`${id}-galat`} className="flex gap-1.5 text-[13px] text-danger-ink">
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          {galat}
+        </p>
+      )}
+      {lain && (
+        <div id={`${id}-lain`} data-lain={bentrok ? "bentrok" : "ikut"} className="text-[13px] text-warning-ink">
+          {bentrok ? (
+            <>
+              Orang lain mengisi: <span className="font-medium wrap-anywhere">{f.teksNilai(kolom, lain.kini) || "dikosongkan"}</span>.{" "}
+              <Button variant="link" className="h-auto p-0 text-[13px] underline pointer-coarse:h-11" onClick={() => f.ubah(kolom, lain.kini)}>
+                Pakai yang itu
+              </Button>
+            </>
+          ) : (
+            "Baru diubah orang lain dan sudah disamakan."
+          )}
+        </div>
+      )}
+      {petunjuk && (
+        <div id={`${id}-petunjuk`} className="text-[13px] text-muted-foreground">
+          {petunjuk}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function KolomTeks<T extends Teks>({
+  saran,
+  onBlur,
+  inputMode,
+  ...kolom
+}: Dasar<T> & { saran?: readonly string[] } & Pick<ComponentProps<"input">, "inputMode" | "onBlur">) {
+  const { f, kolom: k, wajib } = kolom;
+  const idSaran = useId();
+  return (
+    <Kolom {...kolom}>
+      {(a) => (
+        <>
+          <Input
+            {...a}
+            name={k}
+            value={f.nilai[k]}
+            onChange={(e) => f.ubah(k, e.target.value)}
+            onBlur={onBlur}
+            required={wajib}
+            inputMode={inputMode}
+            list={saran && idSaran}
+            // Data orang lain: jangan ditawari isian milik pemakai komputer ini.
+            autoComplete="off"
+            spellCheck={false}
+            className="pointer-coarse:h-11"
+          />
+          {saran && (
+            <datalist id={idSaran}>
+              {saran.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          )}
+        </>
+      )}
+    </Kolom>
+  );
+}
+
+export function KolomParagraf<T extends Teks>(kolom: Dasar<T>) {
+  const { f, kolom: k, wajib } = kolom;
+  return (
+    <Kolom {...kolom}>
+      {(a) => (
+        <Textarea {...a} name={k} value={f.nilai[k]} onChange={(e) => f.ubah(k, e.target.value)} required={wajib} rows={2} className="max-h-60" />
+      )}
+    </Kolom>
+  );
+}
+
+/** Dua sampai lima pilihan: semuanya terlihat sekaligus. */
+export function KolomRadio<T extends Teks>({ opsi, tegak = false, ...kolom }: Dasar<T> & { opsi: Record<string, string>; tegak?: boolean }) {
+  const { f, kolom: k, wajib } = kolom;
+  return (
+    <Kolom {...kolom} grup>
+      {({ id, ...a }, idLabel) => (
+        <div
+          role="radiogroup"
+          aria-labelledby={idLabel}
+          aria-required={wajib}
+          {...a}
+          className={cn("flex gap-1.5", tegak ? "flex-col" : "flex-wrap")}
+        >
+          {opsiDari(opsi).map((o) => (
+            <label
+              key={o.value}
+              className={cn(
+                "flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border border-input px-2.5 py-1 transition-colors hover:bg-muted pointer-coarse:min-h-11",
+                "has-checked:border-primary/60 has-checked:bg-primary/5 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                a["aria-invalid"] && "border-destructive",
+              )}
+            >
+              <input
+                type="radio"
+                name={id}
+                value={o.value}
+                checked={f.nilai[k] === o.value}
+                onChange={() => f.ubah(k, o.value)}
+                className="size-3.5 shrink-0 accent-primary outline-none"
+              />
+              {o.label}
+            </label>
+          ))}
+        </div>
+      )}
+    </Kolom>
+  );
+}
+
+export function KolomPilih<T extends Teks>({ kosong, grup, ...kolom }: Dasar<T> & { kosong: string; grup: GrupOpsi[] }) {
+  const { f, kolom: k } = kolom;
+  return (
+    <Kolom {...kolom}>
+      {(a, idLabel) => (
+        <Pilih {...a} aria-labelledby={idLabel} kosong={kosong} value={f.nilai[k]} grup={grup} onChange={(v) => f.ubah(k, v)} />
+      )}
+    </Kolom>
+  );
+}
+
+const keTanggal = (iso: string) => new Date(`${iso}T00:00:00`);
+
+/** Tanggal diketik ("05012026" cukup) atau dipilih di kalender; yang terbaca ditulis lengkap di bawahnya. */
+export function KolomTanggal<T extends Teks>({ dari, sampai, petunjuk, ...kolom }: Dasar<T> & { /** Batas kalender, ISO. */ dari: string; sampai: string }) {
+  const { f, kolom: k, wajib } = kolom;
+  const [buka, setBuka] = useState(false);
+  const iso = uraiTanggal(f.nilai[k].trim());
+  const label = kolom.label ?? labelKolom(k);
+  return (
+    <Kolom
+      {...kolom}
+      petunjuk={
+        (iso || petunjuk) && (
+          <>
+            {iso && <span className="block text-foreground tabular-nums">{tanggalPanjang(iso)}</span>}
+            {petunjuk}
+          </>
+        )
+      }
+    >
+      {(a) => (
+        <InputGroup className="pointer-coarse:h-11">
+          <InputGroupInput
+            {...a}
+            name={k}
+            value={f.nilai[k]}
+            onChange={(e) => f.ubah(k, rapikanKetikanTanggal(e.target.value))}
+            onBlur={() => f.nilai[k].trim() && !iso && f.tandai(k, "Tanggal tidak ada atau tidak terbaca. Tulis seperti 05/01/2026.")}
+            required={wajib}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="hh/bb/tttt"
+            className="tabular-nums"
+          />
+          <InputGroupAddon align="inline-end">
+            <Popover open={buka} onOpenChange={setBuka}>
+              <PopoverTrigger
+                render={
+                  <InputGroupButton size="icon-xs" aria-label={`Pilih ${label.toLowerCase()} di kalender`} className="pointer-coarse:size-11">
+                    <CalendarDays aria-hidden />
+                  </InputGroupButton>
+                }
+              />
+              <PopoverContent align="end" className="w-auto max-w-[calc(100vw-1rem)] p-3">
+                <Calendar
+                  mode="single"
+                  locale={localeId}
+                  captionLayout="dropdown"
+                  className="p-0 [--cell-size:--spacing(9)]"
+                  startMonth={keTanggal(dari)}
+                  endMonth={keTanggal(sampai)}
+                  defaultMonth={keTanggal(iso ?? (sampai < toLocalDateInput(new Date()) ? sampai : toLocalDateInput(new Date())))}
+                  selected={iso ? keTanggal(iso) : undefined}
+                  onSelect={(_, hari) => {
+                    f.ubah(k, keTeksTanggal(toLocalDateInput(hari)));
+                    setBuka(false);
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          </InputGroupAddon>
+        </InputGroup>
+      )}
+    </Kolom>
+  );
+}
+
+/** Satu pilihan ya/tidak dengan penjelasan. */
+export function KotakCentang({
+  label,
+  keterangan,
+  checked,
+  onChange,
+  className,
+  ...uji
+}: {
+  label: string;
+  keterangan?: ReactNode;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  className?: string;
+  "data-uji"?: string;
+}) {
+  const id = useId();
+  return (
+    <div className={cn("flex items-start gap-2", className)} {...uji}>
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={keterangan ? `${id}-ket` : undefined}
+        className="mt-0.5 size-4 shrink-0 rounded-sm accent-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:mt-3"
+      />
+      <div className="min-w-0">
+        <label htmlFor={id} className="cursor-pointer font-medium pointer-coarse:block pointer-coarse:py-2.5">
+          {label}
+        </label>
+        {keterangan && (
+          <p id={`${id}-ket`} className="text-[13px] text-muted-foreground">
+            {keterangan}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Kelompok kolom berjudul. */
+export function Kelompok({ judul, children }: { judul: string; children: ReactNode }) {
+  return (
+    <fieldset className="min-w-0 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
+      <legend className="float-left w-full pb-2 font-semibold">{judul}</legend>
+      <div className="clear-both grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-3 @lg:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}

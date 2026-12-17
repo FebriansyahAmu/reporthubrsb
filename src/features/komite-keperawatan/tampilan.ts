@@ -1,0 +1,68 @@
+import { CalendarClock, CircleCheck, CircleSlash, CircleX, FileQuestion, Hourglass, type LucideIcon } from "lucide-react";
+import { selisihHari, tambahBulan } from "@/server/modules/komite-keperawatan/komkep.aturan";
+import type { StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
+
+/** Ikon & warna tiap status kredensialing. Warna selalu ditemani ikon dan teks. */
+export const TAMPILAN_STATUS: Record<
+  StatusKredensial,
+  { ikon: LucideIcon; teks: string; isi: string; lencana: "success" | "warning" | "secondary" | "danger" | "outline" }
+> = {
+  AKTIF: { ikon: CircleCheck, teks: "text-success", isi: "bg-success", lencana: "success" },
+  SEGERA: { ikon: CalendarClock, teks: "text-warning", isi: "bg-warning", lencana: "warning" },
+  PENGURUSAN: { ikon: Hourglass, teks: "text-primary", isi: "bg-primary", lencana: "secondary" },
+  KEDALUWARSA: { ikon: CircleX, teks: "text-danger", isi: "bg-danger", lencana: "danger" },
+  BELUM_ADA: { ikon: FileQuestion, teks: "text-foreground", isi: "bg-foreground", lencana: "danger" },
+  TIDAK_BERTUGAS: { ikon: CircleSlash, teks: "text-muted-foreground", isi: "bg-border-strong", lencana: "outline" },
+};
+
+const persenFmt = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
+
+/** 108 dari 121 → "89,3%"; tanpa pembagi → "–". */
+export const persen = (bagian: number, seluruh: number): string => (seluruh > 0 ? persenFmt.format(bagian / seluruh) : "–");
+
+const tanggalFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "2026-12-17" → "17 Desember 2026" (tanggal kalender, tidak bergeser zona waktu). */
+export const tanggalPanjang = (iso: string): string => tanggalFmt.format(new Date(`${iso}T00:00:00Z`));
+
+const tanggalPendekFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "2026-12-17" → "17 Des 2026". */
+export const tanggalPendek = (iso: string): string => tanggalPendekFmt.format(new Date(`${iso}T00:00:00Z`));
+
+const waktuFmt = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Makassar",
+});
+
+/** Instan ISO → "17 Desember 2026 pukul 11.46" menurut WITA. */
+export const waktuWita = (iso: string): string => waktuFmt.format(new Date(iso));
+
+/** Jumlah bulan kalender penuh dari `a` ke `b` (a ≤ b). */
+export function bulanPenuh(a: string, b: string): number {
+  const [t1, b1] = a.split("-").map(Number);
+  const [t2, b2] = b.split("-").map(Number);
+  const n = (t2 - t1) * 12 + b2 - b1;
+  return tambahBulan(a, n) > b ? n - 1 : n;
+}
+
+/** Lama dalam satuan yang enak dibaca: "16 hari", "5 bulan", "3 tahun 2 bulan". */
+export function lama(a: string, b: string): string {
+  const hari = selisihHari(a, b);
+  // Di bawah dua bulan, jumlah hari lebih berguna daripada "1 bulan".
+  if (hari < 60) return `${hari} hari`;
+  const n = bulanPenuh(a, b);
+  const tahun = Math.floor(n / 12);
+  const bulan = n % 12;
+  return [tahun && `${tahun} tahun`, bulan && `${bulan} bulan`].filter(Boolean).join(" ");
+}
+
+/** Jarak hari ini ke tanggal berakhir: "16 hari lagi", "Hari terakhir", "Lewat 62 hari". */
+export function sisaWaktu(hariIni: string, sampai: string): string {
+  if (sampai === hariIni) return "Hari terakhir";
+  return sampai > hariIni ? `${lama(hariIni, sampai)} lagi` : `Lewat ${lama(sampai, hariIni)}`;
+}

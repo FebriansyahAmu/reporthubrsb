@@ -58,6 +58,16 @@ describe("katalog modul RBAC", () => {
     expect(isValidModuleAction("bckh.pengaturan", "update")).toBe(true);
   });
 
+  it("Komite Keperawatan: dashboard (angka) terpisah dari data tenaga & pengaturan", () => {
+    expect(moduleKeyForApiPath("/api/komite-keperawatan")).toBe("komite-keperawatan");
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/tenaga/impor")).toBe("komite-keperawatan.tenaga");
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/tenaga/impor/template")).toBe("komite-keperawatan.tenaga");
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/pengaturan")).toBe("komite-keperawatan.pengaturan");
+    expect(isValidModuleAction("komite-keperawatan", "create")).toBe(false);
+    expect(isValidModuleAction("komite-keperawatan.tenaga", "create")).toBe(true);
+    expect(isValidModuleAction("komite-keperawatan.pengaturan", "delete")).toBe(false);
+  });
+
   it("API Form RM tetap dipetakan ke modul form-rm (kontrak)", () => {
     expect(moduleKeyForApiPath("/api/form-rm/f/RM.04/pasien")).toBe("form-rm");
     expect(moduleKeyForApiPath("/api/form-rm/isian/abc")).toBe("form-rm");

@@ -24,7 +24,7 @@ export function Topbar({
     <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-surface/80 px-4 backdrop-blur-md sm:gap-3 sm:px-6">
       <button
         onClick={onMenu}
-        className="text-fg-muted hover:text-fg lg:hidden"
+        className="shrink-0 text-fg-muted hover:text-fg lg:hidden"
         aria-label="Buka menu"
       >
         <Menu className="size-5" />
@@ -32,7 +32,7 @@ export function Topbar({
 
       <ModuleSwitcher allowedModules={allowedModules} />
 
-      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         {user && <NotificationBell />}
         <AdminMenu allowedModules={allowedModules} />
         <div className="hidden h-6 w-px bg-border sm:block" />

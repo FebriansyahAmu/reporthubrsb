@@ -654,6 +654,140 @@ model BckhTtd {
 }
 
 // ============================================================================
+// MODUL KOMITE KEPERAWATAN — tenaga perawat & bidan, STR/SIP, pengurusan SIP
+// (READ-WRITE). Tabel `komkep_*`. Status kredensialing TIDAK disimpan, dihitung
+// di komkep.aturan.ts. DDL manual: scripts/db/komite-keperawatan.sql +
+// migrate-komite-keperawatan.mjs — model di sini HARUS sinkron. Dua kolom turunan
+// (izin.nomor_aktif, proses.tenaga_berjalan) hanya dipakai indeks unik di DB.
+// Lihat docs/PRD_Modul_Komite_Keperawatan.md.
+// ============================================================================
+
+/// Unit penempatan. `pelayanan` = melayani pasien (dasar "melayani tanpa SIP berlaku").
+model KomkepUnit {
+  id        String   @id @db.VarChar(30)
+  nama      String   @unique(map: "uq_komkep_unit_nama") @db.VarChar(80)
+  /// Pengelompokan rekap, mis. "Poliklinik", "Rawat Inap".
+  kelompok  String   @db.VarChar(40)
+  pelayanan Boolean  @default(true)
+  urutan    Int      @default(0) @db.SmallInt
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenaga        KomkepTenaga[] @relation("KomkepUnitUtama")
+  tenagaRangkap KomkepTenaga[] @relation("KomkepUnitRangkap")
+
+  @@map("komkep_unit")
+}
+
+/// Satu baris per orang. Kode enum: komkep.constants.ts.
+model KomkepTenaga {
+  id              String    @id @db.VarChar(30)
+  gelarDepan      String    @default("") @map("gelar_depan") @db.VarChar(40)
+  nama            String    @db.VarChar(150)
+  gelarBelakang   String    @default("") @map("gelar_belakang") @db.VarChar(60)
+  /// Boleh kosong / janggal (ditandai di layar), tidak boleh kembar.
+  nip             String?   @unique(map: "uq_komkep_tenaga_nip") @db.VarChar(30)
+  /// PNS | PPPK | PPPK_PW | LAINNYA
+  kepegawaian     String    @db.VarChar(12)
+  golongan        String    @default("") @db.VarChar(60)
+  /// PERAWAT | BIDAN
+  profesi         String    @db.VarChar(12)
+  /// D3 | D4 | S1 | PROFESI
+  pendidikan      String    @db.VarChar(12)
+  jabatan         String    @default("") @db.VarChar(120)
+  /// L | P
+  jenisKelamin    String?   @map("jenis_kelamin") @db.Char(1)
+  tanggalLahir    DateTime? @map("tanggal_lahir") @db.Date
+  unitId          String?   @map("unit_id") @db.VarChar(30)
+  unitRangkapId   String?   @map("unit_rangkap_id") @db.VarChar(30)
+  /// AKTIF | TUGAS_BELAJAR | CUTI_PANJANG | PINDAH | PENSIUN
+  statusKerja     String    @default("AKTIF") @map("status_kerja") @db.VarChar(16)
+  /// `master.pegawai.ID` SIMGOS — rujukan baca saja.
+  simgosPegawaiId Int?      @map("simgos_pegawai_id")
+  catatan         String    @default("") @db.VarChar(500)
+  /// Penguncian optimistis.
+  versi           Int       @default(1)
+  dihapusAt       DateTime? @map("dihapus_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  unit        KomkepUnit?    @relation("KomkepUnitUtama", fields: [unitId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_tenaga_unit")
+  unitRangkap KomkepUnit?    @relation("KomkepUnitRangkap", fields: [unitRangkapId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_tenaga_rangkap")
+  izin        KomkepIzin[]
+  proses      KomkepProses[]
+
+  @@index([nama], map: "idx_komkep_tenaga_nama")
+  @@index([unitId], map: "idx_komkep_tenaga_unit")
+  @@index([unitRangkapId], map: "idx_komkep_tenaga_rangkap")
+  @@map("komkep_tenaga")
+}
+
+/// STR & SIP termasuk yang lama (perpanjangan = baris baru).
+model KomkepIzin {
+  id            String    @id @db.VarChar(30)
+  tenagaId      String    @map("tenaga_id") @db.VarChar(30)
+  /// STR | SIP
+  jenis         String    @db.VarChar(4)
+  nomor         String    @db.VarChar(100)
+  penerbit      String    @default("") @db.VarChar(100)
+  tanggalTerbit DateTime? @map("tanggal_terbit") @db.Date
+  /// null = seumur hidup (STR).
+  berlakuSampai DateTime? @map("berlaku_sampai") @db.Date
+  versi         Int       @default(1)
+  dihapusAt     DateTime? @map("dihapus_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  tenaga KomkepTenaga   @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_izin_tenaga")
+  proses KomkepProses[]
+
+  @@index([tenagaId, jenis, berlakuSampai], map: "idx_komkep_izin_tenaga")
+  @@map("komkep_izin")
+}
+
+/// Pengurusan SIP. `selesaiAt` null = berjalan (paling banyak satu per orang).
+model KomkepProses {
+  id        String    @id @db.VarChar(30)
+  tenagaId  String    @map("tenaga_id") @db.VarChar(30)
+  /// BARU | PERPANJANGAN
+  jenis     String    @db.VarChar(12)
+  /// BELUM_DIRINCI | IJAZAH | SKP | AKUN | DIAJUKAN | TERBIT | BATAL
+  tahap     String    @db.VarChar(16)
+  kendala   String    @default("") @db.VarChar(500)
+  mulai     DateTime? @db.Date
+  target    DateTime? @db.Date
+  selesaiAt DateTime? @map("selesai_at")
+  /// SIP yang terbit dari proses ini.
+  izinId    String?   @map("izin_id") @db.VarChar(30)
+  versi     Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  tenaga KomkepTenaga @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_proses_tenaga")
+  izin   KomkepIzin?  @relation(fields: [izinId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_proses_izin")
+
+  @@index([tenagaId], map: "idx_komkep_proses_tenaga")
+  @@index([izinId], map: "idx_komkep_proses_izin")
+  @@map("komkep_proses")
+}
+
+/// Riwayat perubahan (hanya bertambah), sengaja tanpa relasi.
+model KomkepLog {
+  id        Int      @id @default(autoincrement())
+  /// null = perubahan pengaturan / unit.
+  tenagaId  String?  @map("tenaga_id") @db.VarChar(30)
+  aksi      String   @db.VarChar(24)
+  rincian   Json?
+  aktorId   String   @map("aktor_id") @db.VarChar(191)
+  aktorNama String   @map("aktor_nama") @db.VarChar(191)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([tenagaId, id], map: "idx_komkep_log_tenaga")
+  @@map("komkep_log")
+}
+
+// ============================================================================
 // MODUL INVENTARISASI BARANG — data aset RSUD (READ-WRITE). Tabel `inv_*`.
 // DDL manual: scripts/db/inventaris.sql + migrate-inventaris.mjs. Model di sini
 // HARUS sinkron dengan DDL tersebut. Lihat docs/inventarisasi-barang/BLUEPRINT.md.
