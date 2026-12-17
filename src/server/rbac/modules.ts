@@ -271,9 +271,9 @@ export const MODULES: readonly AppModule[] = [
     group: "Laporan",
     label: "Pemetaan Laporan RL",
     description:
-      "Lihat & ubah pemetaan ruang rawat inap → jenis pelayanan RL 3.2 dan poliklinik/IGD → jenis kegiatan RL 3.5, pemeriksaan lab → baris RL 3.8 (memengaruhi angka laporan resmi)",
+      "Lihat & ubah pemetaan ruang rawat inap → jenis pelayanan RL 3.2 dan poliklinik/IGD → jenis kegiatan RL 3.5, pemeriksaan lab → baris RL 3.8, tindakan & diagnosa poliklinik gigi → baris RL 3.11 (memengaruhi angka laporan resmi)",
     icon: SlidersHorizontal,
-    apiPrefixes: ["/api/laporan/rl32/pemetaan", "/api/laporan/rl35/pemetaan", "/api/laporan/rl38/pemetaan"],
+    apiPrefixes: ["/api/laporan/rl32/pemetaan", "/api/laporan/rl35/pemetaan", "/api/laporan/rl38/pemetaan", "/api/laporan/rl311/pemetaan"],
     actions: ["view", "update"],
     order: 62,
   },

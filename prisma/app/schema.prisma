@@ -482,6 +482,27 @@ model Rl38TindakanPeta {
   @@map("rl38_tindakan_peta")
 }
 
+/// Pemetaan RL 3.11 (SIRS 6) Gigi dan Mulut: tindakan SIMGOS (`sumber` "tindakan",
+/// `kode` = master.tindakan.ID) atau diagnosa ICD-10 kunjungan poliklinik gigi
+/// (`sumber` "diagnosa", `kode` mis. "K04.7") → baris RL 3.11 (`master.refrl.ID` 1..16).
+/// Pengganti `master.rl311_tindakan_revisi` SIMGOS yang kolomnya terbalik; SIMGOS tetap
+/// READ-ONLY. `rlId` null = tidak dilaporkan; tanpa baris = pemetaan bawaan.
+/// DDL: scripts/db/laporan-rl.sql.
+model Rl311Peta {
+  sumber         String   @db.VarChar(10)
+  kode           String   @db.VarChar(10)
+  rlId           Int?     @map("rl_id")
+  /// Snapshot nama tindakan/diagnosa saat dipetakan (jejak tetap terbaca).
+  nama           String   @db.VarChar(191)
+  diubahOlehId   String?  @map("diubah_oleh_id") @db.VarChar(191)
+  diubahOlehNama String?  @map("diubah_oleh_nama") @db.VarChar(191)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@id([sumber, kode])
+  @@map("rl311_peta")
+}
+
 // ============================================================================
 // MODUL BCKH (Buku Catatan Kegiatan Harian) — catatan kinerja harian pegawai
 // (READ-WRITE). Tabel `bckh_*`, tanpa FK ke `users` (catatan tetap ada walau

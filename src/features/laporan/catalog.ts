@@ -15,6 +15,7 @@ import {
   NotebookText,
   Pill,
   ShieldCheck,
+  Smile,
   Stethoscope,
   TrendingUp,
   Trophy,
@@ -142,6 +143,14 @@ export const LAPORAN_CATALOG: ReportGroup[] = [
         icon: FlaskConical,
         status: "tersedia",
         href: "/laporan/rl38",
+      },
+      {
+        title: "RL 3.11 — Gigi dan Mulut",
+        description:
+          "Rekap kegiatan pelayanan Poliklinik Gigi dan Mulut (SIRS 6, tahunan): tumpatan, pencabutan, pengobatan pulpa, karang gigi, bedah mulut, dan lainnya — dari tindakan serta diagnosa kunjungan, dengan rincian per bulan. Ekspor Excel/PDF.",
+        icon: Smile,
+        status: "tersedia",
+        href: "/laporan/rl311",
       },
       {
         title: "RL 4.1 — Morbiditas Rawat Inap",
