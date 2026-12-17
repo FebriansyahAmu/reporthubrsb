@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { UserPlus } from "lucide-react";
+import { UserPen, UserPlus } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import { useToast } from "@/components/ui/Toast";
 import { apiPatch, apiPost } from "@/lib/api-client";
@@ -24,8 +24,9 @@ import type { DetailTenaga, PilihanUnit } from "@/server/modules/komite-keperawa
 import { PATH_TENAGA } from "./daftar/saring";
 import { DialogIsian } from "./isian/DialogIsian";
 import { Kelompok, KolomParagraf, KolomPilih, KolomRadio, KolomTanggal, KolomTeks, KotakCentang } from "./isian/Kolom";
-import { useIsian } from "./isian/useIsian";
+import { fokuskan, useIsian } from "./isian/useIsian";
 import type { GrupOpsi } from "./Pilih";
+import { SisaWajib, TenagaSamping } from "./TenagaSamping";
 import { tanggalPanjang } from "./tampilan";
 
 const API = "/api/komite-keperawatan/tenaga";
@@ -64,11 +65,13 @@ export function TenagaDialog({
   const router = useRouter();
   const [senama, setSenama] = useState<Senama | null>(null);
   const [orangBerbeda, setOrangBerbeda] = useState(false);
+  const [di, setDi] = useState("");
+  const namaUnit = (id: string) => unit.find((u) => u.id === id)?.nama ?? "";
 
   const f = useIsian<IsianTenaga>({
     awal: lama?.isian ?? ISIAN_TENAGA_KOSONG,
     versi: lama?.versi,
-    teksNilai: (kolom, v) => (kolom.startsWith("unit") ? (unit.find((u) => u.id === v)?.nama ?? "") : labelNilai(kolom, v)),
+    teksNilai: (kolom, v) => (kolom.startsWith("unit") ? namaUnit(v) : labelNilai(kolom, v)),
     kirim: async (nilai, versi) => {
       if (lama) {
         const { berubah } = await apiPatch<{ berubah: boolean }>(`${API}/${lama.id}`, { ...nilai, versi });
@@ -78,6 +81,8 @@ export function TenagaDialog({
       } else {
         const { id } = await apiPost<{ id: string }>(API, { ...nilai, orangBerbeda });
         toast.success("Data ditambahkan", "Lanjutkan dengan mencatat STR dan SIP-nya.");
+        // Sudah tersimpan: dialog tidak menunggu halaman berikutnya selesai dimuat.
+        onTutup();
         router.push(`${PATH_TENAGA}/${id}`);
       }
     },
@@ -90,18 +95,24 @@ export function TenagaDialog({
   const { nilai } = f;
 
   const ubahNama: typeof f.ubah = (kolom, v) => {
-    if (kolom === "nama") {
-      setSenama(null);
-      setOrangBerbeda(false);
-    }
+    setSenama(null);
+    setOrangBerbeda(false);
     f.ubah(kolom, v);
   };
 
-  function isiDariNip() {
-    const isi = uraiNip(normalNip(nilai.nip));
+  /** Begitu 18 angkanya lengkap, tanggal lahir dan jenis kelamin yang masih kosong ikut terisi. */
+  const ubahNip: typeof f.ubah = (kolom, v) => {
+    f.ubah(kolom, v);
+    const isi = uraiNip(normalNip(v));
     if (!isi) return;
     if (!nilai.tanggalLahir) f.ubah("tanggalLahir", keTeksTanggal(isi.tanggalLahir));
     if (!nilai.jenisKelamin) f.ubah("jenisKelamin", isi.jenisKelamin);
+  };
+
+  function keBagian(judul: string, kolom: string) {
+    const bagian = f.form.current?.querySelector(`[data-bagian="${judul}"]`);
+    bagian?.scrollIntoView({ block: "start" });
+    fokuskan(bagian?.querySelector(`[data-kolom="${kolom}"]`))?.focus({ preventScroll: true });
   }
 
   const grupUnit = susunUnit(unit, [lama?.isian.unitId, lama?.isian.unitRangkapId, nilai.unitId, nilai.unitRangkapId]);
@@ -110,67 +121,83 @@ export function TenagaDialog({
     <DialogIsian
       f={f}
       judul={lama ? "Ubah data tenaga" : "Tambah tenaga"}
+      ikon={lama ? UserPen : UserPlus}
       keterangan={lama ? undefined : "STR dan SIP dicatat setelah orangnya tersimpan."}
       labelSimpan={lama ? "Simpan" : "Tambah"}
       fokus={fokus ?? (lama ? undefined : "nama")}
+      kunci
+      samping={<TenagaSamping f={f} unit={namaUnit(nilai.unitId)} di={di} onBagian={keBagian} />}
+      info={<SisaWajib nilai={nilai} />}
       onTutup={onTutup}
-      className="sm:max-w-2xl"
+      className="sm:max-w-[min(64rem,calc(100%-2rem))]"
     >
-      <Kelompok judul="Identitas">
-        <div className="grid gap-3 @lg:col-span-2 @lg:grid-cols-[6.5rem_minmax(0,1fr)_9.5rem] @lg:gap-x-4">
-          <KolomTeks f={f} kolom="gelarDepan" />
-          <div className="flex min-w-0 flex-col gap-2">
-            <KolomTeks f={{ ...f, ubah: ubahNama }} kolom="nama" wajib petunjuk="Tanpa gelar." />
-            {senama && (
-              <div data-uji="senama" data-galat className="rounded-lg bg-warning-soft px-3 py-2 text-warning-ink">
-                <p className="mb-2">
-                  Sudah ada <span className="font-semibold">{senama.nama}</span>
-                  {senama.nip ? `, NIP ${senama.nip}` : ", tanpa NIP"}
-                  {senama.unit && `, di ${senama.unit}`}.
-                  {senama.dihapus && " Datanya sudah dihapus; bila orang yang sama, pulihkan dari Data terhapus."}
-                </p>
-                <KotakCentang label="Ini orang yang berbeda" checked={orangBerbeda} onChange={setOrangBerbeda} className="text-foreground" />
-              </div>
-            )}
+      <div className="contents" onFocus={(e) => setDi((lalu) => e.target.closest<HTMLElement>("[data-bagian]")?.dataset.bagian ?? lalu)}>
+        <Kelompok judul="Identitas">
+          <div className="grid gap-3 @lg:col-span-2 @lg:grid-cols-[6.5rem_minmax(0,1fr)_9.5rem] @lg:gap-x-4">
+            <KolomTeks f={f} kolom="gelarDepan" />
+            <div className="flex min-w-0 flex-col gap-2">
+              <KolomTeks f={{ ...f, ubah: ubahNama }} kolom="nama" wajib petunjuk="Tanpa gelar." />
+              {senama && (
+                <div data-uji="senama" data-galat className="rounded-lg bg-warning-soft px-3 py-2 text-warning-ink">
+                  <p className="mb-2">
+                    Sudah ada <span className="font-semibold">{senama.nama}</span>
+                    {senama.nip ? `, NIP ${senama.nip}` : ", tanpa NIP"}
+                    {senama.unit && `, di ${senama.unit}`}.
+                    {senama.dihapus && " Datanya sudah dihapus; bila orang yang sama, pulihkan dari Data terhapus."}
+                  </p>
+                  <KotakCentang label="Ini orang yang berbeda" checked={orangBerbeda} onChange={setOrangBerbeda} className="text-foreground" />
+                </div>
+              )}
+            </div>
+            <KolomTeks f={f} kolom="gelarBelakang" />
           </div>
-          <KolomTeks f={f} kolom="gelarBelakang" />
-        </div>
-        <KolomTeks f={f} kolom="nip" inputMode="numeric" onBlur={isiDariNip} petunjuk={petunjukNip(nilai)} className="@lg:col-span-2" />
-        <KolomTanggal f={f} kolom="tanggalLahir" dari="1950-01-01" sampai={hariIni} />
-        <KolomRadio f={f} kolom="jenisKelamin" opsi={JENIS_KELAMIN} />
-      </Kelompok>
+          <div className="grid gap-x-4 gap-y-3.5 @lg:col-span-2 @lg:grid-cols-2 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <KolomTeks
+              f={{ ...f, ubah: ubahNip }}
+              kolom="nip"
+              inputMode="numeric"
+              petunjuk={petunjukNip(nilai)}
+              className="@lg:col-span-2 @2xl:col-span-1"
+            />
+            <KolomTanggal f={f} kolom="tanggalLahir" dari="1950-01-01" sampai={hariIni} />
+            <KolomRadio f={f} kolom="jenisKelamin" opsi={JENIS_KELAMIN} />
+          </div>
+        </Kelompok>
 
-      <Kelompok judul="Pekerjaan">
-        <KolomRadio f={f} kolom="profesi" wajib opsi={PROFESI} />
-        <KolomRadio f={f} kolom="pendidikan" wajib opsi={PENDIDIKAN} />
-        <KolomRadio f={f} kolom="kepegawaian" wajib opsi={KEPEGAWAIAN} className="@lg:col-span-2" />
-        <KolomTeks f={f} kolom="jabatan" />
-        <KolomTeks f={f} kolom="golongan" />
-        <KolomRadio
-          f={f}
-          kolom="statusKerja"
-          wajib
-          opsi={STATUS_KERJA}
-          className="@lg:col-span-2"
-          petunjuk={nilai.statusKerja !== "AKTIF" && "Selama tidak bertugas, orang ini tidak dihitung dalam kepatuhan SIP."}
-        />
-      </Kelompok>
+        <Kelompok judul="Pekerjaan">
+          <div className="grid gap-x-4 gap-y-3.5 @lg:col-span-2 @2xl:grid-cols-[2fr_3fr]">
+            <KolomRadio f={f} kolom="profesi" wajib opsi={PROFESI} />
+            <KolomRadio f={f} kolom="pendidikan" wajib opsi={PENDIDIKAN} />
+          </div>
+          <KolomRadio f={f} kolom="kepegawaian" wajib opsi={KEPEGAWAIAN} className="@lg:col-span-2" />
+          <KolomTeks f={f} kolom="jabatan" />
+          <KolomTeks f={f} kolom="golongan" />
+          <KolomRadio
+            f={f}
+            kolom="statusKerja"
+            wajib
+            opsi={STATUS_KERJA}
+            className="@lg:col-span-2"
+            petunjuk={nilai.statusKerja !== "AKTIF" && "Selama tidak bertugas, orang ini tidak dihitung dalam kepatuhan SIP."}
+          />
+        </Kelompok>
 
-      <Kelompok judul="Penempatan">
-        <KolomPilih
-          f={f}
-          kolom="unitId"
-          kosong="Belum ditempatkan"
-          grup={grupUnit}
-          petunjuk={
-            lama?.isian.unitId &&
-            nilai.unitId !== lama.isian.unitId &&
-            "SIP terikat pada tempat praktik. Pindah unit di rumah sakit ini tidak mengubah status SIP-nya."
-          }
-        />
-        <KolomPilih f={f} kolom="unitRangkapId" kosong="Tidak merangkap" grup={grupUnit} />
-        <KolomParagraf f={f} kolom="catatan" className="@lg:col-span-2" />
-      </Kelompok>
+        <Kelompok judul="Penempatan" keterangan="Boleh menyusul">
+          <KolomPilih
+            f={f}
+            kolom="unitId"
+            kosong="Belum ditempatkan"
+            grup={grupUnit}
+            petunjuk={
+              lama?.isian.unitId &&
+              nilai.unitId !== lama.isian.unitId &&
+              "SIP terikat pada tempat praktik. Pindah unit di rumah sakit ini tidak mengubah status SIP-nya."
+            }
+          />
+          <KolomPilih f={f} kolom="unitRangkapId" kosong="Tidak merangkap" grup={grupUnit} />
+          <KolomParagraf f={f} kolom="catatan" className="@lg:col-span-2" />
+        </Kelompok>
+      </div>
     </DialogIsian>
   );
 }
@@ -190,7 +217,7 @@ function susunUnit(unit: PilihanUnit[], ditempati: (string | undefined)[]): Grup
 /** Apa yang terbaca dari NIP. NIP yang janggal tetap boleh disimpan. */
 function petunjukNip({ nip, tanggalLahir, jenisKelamin }: IsianTenaga): string {
   const angka = normalNip(nip);
-  if (!angka) return "18 angka. Kosongkan bila belum punya.";
+  if (!angka) return "18 angka. Tanggal lahir dan jenis kelamin ikut terisi.";
   const isi = uraiNip(angka);
   if (!isi) {
     const sebab = angka.length === 18 ? "Tanggal atau kode di dalam NIP ini tidak mungkin" : `Baru ${angka.length} dari 18 angka`;

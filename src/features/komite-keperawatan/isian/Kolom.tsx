@@ -5,9 +5,11 @@ import { CalendarDays, CircleAlert } from "lucide-react";
 import { id as localeId } from "react-day-picker/locale";
 import { Button } from "@/components/shadcn/button";
 import { Calendar } from "@/components/shadcn/calendar";
+import { Checkbox } from "@/components/shadcn/checkbox";
 import { Input } from "@/components/shadcn/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/shadcn/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/shadcn/radio-group";
 import { Textarea } from "@/components/shadcn/textarea";
 import { cn } from "@/lib/cn";
 import { toLocalDateInput } from "@/lib/format";
@@ -95,10 +97,9 @@ function Kolom<T extends Teks>({
 
 export function KolomTeks<T extends Teks>({
   saran,
-  onBlur,
   inputMode,
   ...kolom
-}: Dasar<T> & { saran?: readonly string[] } & Pick<ComponentProps<"input">, "inputMode" | "onBlur">) {
+}: Dasar<T> & { saran?: readonly string[] } & Pick<ComponentProps<"input">, "inputMode">) {
   const { f, kolom: k, wajib } = kolom;
   const idSaran = useId();
   return (
@@ -110,7 +111,6 @@ export function KolomTeks<T extends Teks>({
             name={k}
             value={f.nilai[k]}
             onChange={(e) => f.ubah(k, e.target.value)}
-            onBlur={onBlur}
             required={wajib}
             inputMode={inputMode}
             list={saran && idSaran}
@@ -149,34 +149,29 @@ export function KolomRadio<T extends Teks>({ opsi, tegak = false, ...kolom }: Da
   return (
     <Kolom {...kolom} grup>
       {({ id, ...a }, idLabel) => (
-        <div
-          role="radiogroup"
+        <RadioGroup
+          {...a}
           aria-labelledby={idLabel}
           aria-required={wajib}
-          {...a}
+          name={id}
+          value={f.nilai[k]}
+          onValueChange={(v) => f.ubah(k, String(v))}
           className={cn("flex gap-1.5", tegak ? "flex-col" : "flex-wrap")}
         >
           {opsiDari(opsi).map((o) => (
             <label
               key={o.value}
               className={cn(
-                "flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border border-input px-2.5 py-1 transition-colors hover:bg-muted pointer-coarse:min-h-11",
-                "has-checked:border-primary/60 has-checked:bg-primary/5 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                "group/field-label relative flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-2.5 py-1 transition-colors hover:bg-muted pointer-coarse:min-h-11",
+                "has-data-checked:border-primary/60 has-data-checked:bg-primary/5 has-data-checked:text-brand-soft-fg has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
                 a["aria-invalid"] && "border-destructive",
               )}
             >
-              <input
-                type="radio"
-                name={id}
-                value={o.value}
-                checked={f.nilai[k] === o.value}
-                onChange={() => f.ubah(k, o.value)}
-                className="size-3.5 shrink-0 accent-primary outline-none"
-              />
+              <RadioGroupItem value={o.value} />
               {o.label}
             </label>
           ))}
-        </div>
+        </RadioGroup>
       )}
     </Kolom>
   );
@@ -279,13 +274,12 @@ export function KotakCentang({
   const id = useId();
   return (
     <div className={cn("flex items-start gap-2", className)} {...uji}>
-      <input
+      <Checkbox
         id={id}
-        type="checkbox"
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onCheckedChange={onChange}
         aria-describedby={keterangan ? `${id}-ket` : undefined}
-        className="mt-0.5 size-4 shrink-0 rounded-sm accent-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:mt-3"
+        className="mt-0.5 bg-background pointer-coarse:mt-3"
       />
       <div className="min-w-0">
         <label htmlFor={id} className="cursor-pointer font-medium pointer-coarse:block pointer-coarse:py-2.5">
@@ -302,11 +296,14 @@ export function KotakCentang({
 }
 
 /** Kelompok kolom berjudul. */
-export function Kelompok({ judul, children }: { judul: string; children: ReactNode }) {
+export function Kelompok({ judul, keterangan, children }: { judul: string; keterangan?: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
-      <legend className="float-left w-full pb-2 font-semibold">{judul}</legend>
-      <div className="clear-both grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-3 @lg:grid-cols-2">{children}</div>
+    <fieldset data-bagian={judul} className="min-w-0 border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0 @2xl:pt-5">
+      <legend className="float-left flex w-full flex-wrap items-baseline gap-x-2 pb-2.5 font-semibold">
+        {judul}
+        {keterangan && <span className="text-[13px] font-normal text-muted-foreground">{keterangan}</span>}
+      </legend>
+      <div className="clear-both grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-3.5 @lg:grid-cols-2">{children}</div>
     </fieldset>
   );
 }
