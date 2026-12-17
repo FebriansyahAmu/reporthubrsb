@@ -2,12 +2,12 @@
 
 | | |
 | --- | --- |
-| Versi | 0.4 — 17 Desember 2026 |
+| Versi | 0.5 — 17 Desember 2026 |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Branch | `feat/komite-keperawatan` |
 | Halaman | `/komite-keperawatan` |
 | Data | DB aplikasi `reporthub` (5 tabel `komkep_*`). SIMGOS **hanya dibaca**, dan hanya untuk membantu mengisi data pegawai. |
-| Status | **T0–T3 selesai**: tabel, hak akses, aturan status, impor Excel, 122 data awal, daftar dan detail tenaga, serta pengelolaan data (tambah, ubah, hapus, pulihkan, STR/SIP, pengurusan, unit). Berikutnya T4. |
+| Status | **T0–T4 selesai**: tabel, hak akses, aturan status, impor Excel, 122 data awal, daftar dan detail tenaga, pengelolaan data (tambah, ubah, hapus, pulihkan, STR/SIP, pengurusan, unit), serta dashboard analitik dan mode presentasi. Berikutnya T5. |
 
 Dokumen ini masuk git, jadi **tidak memuat nama, NIP, atau nomor SIP**. Temuan data dirujuk dengan nomor urut pada "Daftar SIP Komite Keperawatan dan Kebidanan".
 
@@ -243,9 +243,13 @@ Tabel baru di `reporthub`, dibuat dengan `CREATE TABLE IF NOT EXISTS` (`scripts/
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-- Setiap angka bisa diklik menuju daftar tenaga yang sudah tersaring (T2). Tautannya hanya tampil bagi pemegang `komite-keperawatan.tenaga`.
-- **Mode presentasi**: layar penuh, satu pokok per layar, huruf besar, pindah dengan panah atau geser, tanpa NIP dan tanpa nama.
-- Grafik memakai kit yang sudah ada (`src/components/charts`). Warna status selalu ditemani ikon dan teks.
+- Setiap angka bisa diklik menuju daftar tenaga yang sudah tersaring (T2), dengan saringan profesi dan unit dashboard ikut terbawa. Tautannya hanya tampil bagi pemegang `komite-keperawatan.tenaga`.
+- Saringan profesi dan kelompok unit tersimpan di alamat (`?profesi=&unit=`), jadi tampilan rapat bisa dibagikan.
+- **SIP berakhir per bulan**: 24 bulan mulai bulan ini, batang bertumpuk: bagian yang jatuh dalam ambang "Segera berakhir" dan sesudahnya. Bulan yang berisi menaut ke daftar dengan rentang tanggal bulan itu; keterangan di atas grafik mengikuti sorotan/fokus, dan angkanya ada di "Lihat sebagai tabel". Di bawahnya beban perpanjangan per tahun. Grafik dan per tahun menghitung semua SIP terakhir yang masih berlaku (termasuk yang sedang tidak bertugas), sama dengan saringan "SIP berakhir" di daftar.
+- **Paling dekat berakhir**: 8 orang bertugas dengan SIP berlaku paling dekat berakhir, beserta sedang/belum diurus. Hanya untuk pemegang `komite-keperawatan.tenaga`; selain itu kartunya berisi jumlah yang berakhir dalam 1, 3, 6, dan 12 bulan tanpa nama. Server tidak mengirim nama sama sekali kepada yang tidak berhak.
+- **Komposisi**: profesi, pendidikan, kepegawaian, dan jenjang jabatan (Terampil, Mahir, Penyelia, Ahli Pertama/Muda/Madya/Utama; dibaca dari kolom jabatan, "Bidan Madya" dihitung Ahli Madya).
+- **Mode presentasi** (`/komite-keperawatan/presentasi`, izin `komite-keperawatan`): halaman tanpa kerangka dashboard, tombol "Layar penuh", 9 slide (sampul, melayani tanpa SIP, kepatuhan per unit, status, SIP berakhir per bulan, beban per tahun, komposisi, data yang perlu dilengkapi, yang perlu ditindaklanjuti). Pindah dengan tombol, penanda slide, geser jari, panah, atau PageUp/PageDown (remote presentasi), Home/End. Tidak pernah memuat nama atau NIP, apa pun izin pembacanya. Saringan dashboard ikut terbawa.
+- Warna status selalu ditemani ikon dan teks. Grafik dibuat di fitur ini (`dasbor/GrafikBerakhir.tsx`) karena kit `src/components/charts` belum mendukung batang yang bisa diklik dan difokus keyboard.
 
 ### 8.2 Daftar tenaga (`/komite-keperawatan/tenaga`)
 
@@ -299,6 +303,9 @@ src/app/api/komite-keperawatan/…              route handler
 src/features/komite-keperawatan/              komponen layar
   daftar/saring.ts      alamat ↔ saringan, mencari, mengurutkan — fungsi murni, diuji unit
   daftar/…, detail/…, pengaturan/…  layar tiap halaman
+  dasbor/…              dashboard: saringan, grafik SIP berakhir, kartu angka
+  presentasi/…          mode presentasi (carousel scroll-snap) dan isi slidenya
+src/app/(layar)/komite-keperawatan/presentasi  halaman tanpa kerangka dashboard
   isian/…               keadaan formulir, dialog, dan kolom isian bersama
 src/server/modules/komite-keperawatan/
   komkep.constants.ts   kode, label, batas panjang kolom, ambang
@@ -307,7 +314,8 @@ src/server/modules/komite-keperawatan/
   komkep.impor.ts       periksa baris impor — fungsi murni
   komkep.excel.ts       baca berkas & buat template
   komkep.dal.ts         query Prisma
-  komkep.service.ts     ringkasan (angka saja)
+  komkep.dasbor.ts      angka dashboard & presentasi (saringan, per bulan/tahun, komposisi) — fungsi murni, diuji unit
+  komkep.service.ts     dashboard (nama hanya bila diizinkan)
   komkep.tenaga.service.ts  daftar & detail (nama, NIP)
   komkep.impor.service.ts  pratinjau & simpan impor (satu transaksi)
   komkep.jaga.ts        penjaga permintaan (izin, asal, laju, ukuran), pelaku perubahan
@@ -333,7 +341,7 @@ Tiap tahap selesai = `tsc`, ESLint, dan unit test hijau, uji API dan layar lolos
 | **T1** (selesai) | Tabel, izin, menu, aturan status, impor data awal | 122 orang masuk; angka = §2 |
 | **T2** (selesai) | Daftar tenaga, saringan status, halaman detail | Bisa mencari dan menyaring |
 | **T3** (selesai) | Tambah, ubah, hapus, pulihkan; SIP baru; pengurusan; riwayat | Data dikelola di aplikasi |
-| **T4** | Dashboard analitik dan mode presentasi | Siap untuk rapat |
+| **T4** (selesai) | Dashboard analitik dan mode presentasi | Siap untuk rapat |
 | **T5** | Ekspor Excel/PDF, pengingat di lonceng notifikasi, unggah scan SIP | Laporan dan pengingat |
 | **T6** | Kredensial klinis (kewenangan klinis, surat penugasan) | Menunggu formulir resmi |
 

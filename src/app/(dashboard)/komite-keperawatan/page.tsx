@@ -4,33 +4,37 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { FadeIn } from "@/components/motion/Motion";
 import { buttonVariants } from "@/components/shadcn/button";
 import { BelumAdaData } from "@/features/komite-keperawatan/BelumAdaData";
+import { DasborView } from "@/features/komite-keperawatan/dasbor/DasborView";
+import { SaringDasbor } from "@/features/komite-keperawatan/dasbor/SaringDasbor";
 import { PATH_TENAGA } from "@/features/komite-keperawatan/daftar/saring";
-import { RingkasanView } from "@/features/komite-keperawatan/RingkasanView";
 import { tanggalPanjang } from "@/features/komite-keperawatan/tampilan";
 import { cn } from "@/lib/cn";
 import { MODUL_KOMKEP, MODUL_KOMKEP_TENAGA } from "@/server/modules/komite-keperawatan/komkep.constants";
-import { ringkasanKomkep } from "@/server/modules/komite-keperawatan/komkep.service";
+import { dasborKomkep } from "@/server/modules/komite-keperawatan/komkep.service";
 import { hasModule, requireModule } from "@/server/rbac/guard";
 
 export const metadata = { title: "Komite Keperawatan · AuditTrail RS BOLTIM" };
 export const dynamic = "force-dynamic";
 
-/** Rekap kredensialing perawat & bidan. Hanya angka: nama & NIP butuh `komite-keperawatan.tenaga`. */
-export default async function KomiteKeperawatanPage() {
+type Cari = Promise<Record<string, string | string[] | undefined>>;
+
+/**
+ * Dashboard kredensialing (PRD §8.1). Angka saja; nama di "Paling dekat berakhir"
+ * hanya untuk pemegang `komite-keperawatan.tenaga`. Saringan profesi & unit di alamat.
+ */
+export default async function KomiteKeperawatanPage({ searchParams }: { searchParams: Cari }) {
   const user = await requireModule(MODUL_KOMKEP);
-  const [r, bolehDaftar, bolehImpor] = await Promise.all([
-    ringkasanKomkep(),
-    hasModule(user, MODUL_KOMKEP_TENAGA),
-    hasModule(user, MODUL_KOMKEP_TENAGA, "create"),
-  ]);
+  const sp = await searchParams;
+  const [bolehDaftar, bolehImpor] = await Promise.all([hasModule(user, MODUL_KOMKEP_TENAGA), hasModule(user, MODUL_KOMKEP_TENAGA, "create")]);
+  const d = await dasborKomkep({ get: (k) => (typeof sp[k] === "string" ? sp[k] : null) }, { sertakanNama: bolehDaftar });
 
   return (
     <FadeIn className="space-y-5">
       <PageHeader
         title="Komite Keperawatan"
-        description={`Kredensialing perawat dan bidan per ${tanggalPanjang(r.hariIni)}.`}
+        description={`Kredensialing perawat dan bidan per ${tanggalPanjang(d.hariIni)}.`}
         action={
-          bolehDaftar && r.total > 0 ? (
+          bolehDaftar && d.totalSemua > 0 ? (
             <Link
               href={PATH_TENAGA}
               data-slot="button"
@@ -42,7 +46,14 @@ export default async function KomiteKeperawatanPage() {
           ) : undefined
         }
       />
-      {r.total > 0 ? <RingkasanView r={r} tautan={bolehDaftar} /> : <BelumAdaData bolehImpor={bolehImpor} />}
+      {d.totalSemua > 0 ? (
+        <>
+          <SaringDasbor saring={d.saring} opsiUnit={d.opsiUnit} />
+          <DasborView d={d} tautan={bolehDaftar} />
+        </>
+      ) : (
+        <BelumAdaData bolehImpor={bolehImpor} />
+      )}
     </FadeIn>
   );
 }

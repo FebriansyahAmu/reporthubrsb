@@ -2,7 +2,8 @@ import "server-only";
 import type { Prisma } from "@/generated/app/client";
 import { getAppDb } from "@/server/db/app.client";
 import type { DataKredensial, IzinRingkas } from "./komkep.aturan";
-import type { KonteksImpor } from "./komkep.impor";
+import type { DataDasbor } from "./komkep.dasbor";
+import { namaLengkap, type KonteksImpor } from "./komkep.impor";
 
 /** Kolom DATE ↔ "YYYY-MM-DD" (Prisma memakai tengah malam UTC). */
 export const keDate = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
@@ -40,13 +41,28 @@ const keKredensial = (b: BarisKredensial): DataKredensial => ({
   prosesBerjalan: b.proses.length > 0,
 });
 
-/** Semua tenaga yang tidak dihapus, hanya kolom yang dibutuhkan perhitungan status. */
-export async function bacaKredensial(): Promise<DataKredensial[]> {
-  const baris = await getAppDb().komkepTenaga.findMany({ where: { dihapusAt: null }, select: PILIH_KREDENSIAL });
-  return baris.map(keKredensial);
-}
-
 const PILIH_UNIT = { select: { id: true, nama: true, kelompok: true, pelayanan: true } } as const;
+
+const PILIH_DASBOR = {
+  ...PILIH_KREDENSIAL,
+  id: true,
+  gelarDepan: true,
+  nama: true,
+  kepegawaian: true,
+  jabatan: true,
+  unit: PILIH_UNIT,
+} satisfies Prisma.KomkepTenagaSelect;
+
+/** Masukan dashboard: kredensial + kepegawaian & jabatan; nama hanya dipakai bila pembaca boleh. */
+export async function bacaDasbor(): Promise<DataDasbor[]> {
+  const baris = await getAppDb().komkepTenaga.findMany({ where: { dihapusAt: null }, select: PILIH_DASBOR });
+  return baris.map((b) => ({
+    ...keKredensial(b),
+    kepegawaian: b.kepegawaian as DataDasbor["kepegawaian"],
+    jabatan: b.jabatan,
+    orang: { id: b.id, nama: namaLengkap(b), unit: b.unit?.nama ?? null },
+  }));
+}
 
 const PILIH_DAFTAR = {
   ...PILIH_KREDENSIAL,

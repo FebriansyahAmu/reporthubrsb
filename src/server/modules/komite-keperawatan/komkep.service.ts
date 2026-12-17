@@ -1,13 +1,18 @@
 import "server-only";
 import { tanggalHariIniWita } from "@/lib/format";
-import { ringkas, type RingkasanKredensial } from "./komkep.aturan";
 import { AMBANG_BULAN } from "./komkep.constants";
-import { bacaKredensial } from "./komkep.dal";
+import { opsiUnitDasbor, susunDasbor, uraiSaringDasbor, type Dasbor } from "./komkep.dasbor";
+import { bacaDasbor } from "./komkep.dal";
 
-export type RingkasanKomkep = RingkasanKredensial & { hariIni: string; ambangBulan: number };
+export type DasborKomkep = Dasbor & { hariIni: string; ambangBulan: number };
 
-/** Angka rekap modul — tanpa nama atau NIP, aman untuk pemegang `komite-keperawatan` saja. */
-export async function ringkasanKomkep(): Promise<RingkasanKomkep> {
+/**
+ * Dashboard & presentasi (PRD §8.1). `cari` = parameter alamat (profesi, unit).
+ * Nama orang hanya disertakan untuk pemegang `komite-keperawatan.tenaga`.
+ */
+export async function dasborKomkep(cari: { get(k: string): string | null }, opsi: { sertakanNama: boolean }): Promise<DasborKomkep> {
   const hariIni = tanggalHariIniWita();
-  return { ...ringkas(await bacaKredensial(), hariIni, AMBANG_BULAN), hariIni, ambangBulan: AMBANG_BULAN };
+  const semua = await bacaDasbor();
+  const saring = uraiSaringDasbor(cari, opsiUnitDasbor(semua));
+  return { ...susunDasbor(semua, saring, hariIni, AMBANG_BULAN, opsi), hariIni, ambangBulan: AMBANG_BULAN };
 }
