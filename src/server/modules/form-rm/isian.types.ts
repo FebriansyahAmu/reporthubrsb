@@ -37,6 +37,22 @@ export type IsianForm = {
   difinalkanAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Hasil tulis-balik ke SIMRS pada simpan ini (RM.04 Triase); tak ada = tak berlaku. */
+  sinkronSimrs?: SinkronSimrs | null;
+};
+
+/**
+ * Hasil tulis-balik isian ke SIMRS (RM.04 → `medicalrecord.triage`).
+ * terkirim = kunci yang berbeda diperbarui · sama = SIMRS sudah setara ·
+ * tidak-ada = pendaftaran belum punya triase di SIMRS (tak dibuat baru) ·
+ * gagal = dicoba lagi pada simpan berikutnya · nonaktif = dimatikan IT.
+ */
+export type SinkronSimrs = {
+  status: "terkirim" | "sama" | "tidak-ada" | "gagal" | "nonaktif";
+  /** Jumlah kunci SIMRS yang diperbarui pada simpan ini. */
+  jumlah: number;
+  /** ISO waktu server. */
+  waktu: string;
 };
 
 /**

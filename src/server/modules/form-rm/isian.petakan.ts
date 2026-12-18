@@ -642,8 +642,10 @@ function angkaRapi(s: string | null): string {
   return n > 0 ? String(n) : "";
 }
 
-/** Cara datang SIMGOS (jenis + alat transportasi + pengantar) → pilihan formulir. */
-function petaCaraDatang(r: TriaseSimgosRow): Pick<TriaseForm, "caraDatang" | "caraDatangLain"> {
+/** Cara datang SIMGOS (jenis + alat transportasi + pengantar) → pilihan formulir. Dipakai juga tulis-balik (pembanding). */
+export function petaCaraDatang(
+  r: Pick<TriaseSimgosRow, "DATANG_ALAT" | "DATANG_PENGANTAR" | "DATANG_JENIS">,
+): Pick<TriaseForm, "caraDatang" | "caraDatangLain"> {
   const alat = bersih(r.DATANG_ALAT).toLowerCase();
   const pengantar = bersih(r.DATANG_PENGANTAR).toLowerCase();
   const jenis = Number(bersih(r.DATANG_JENIS));
@@ -673,6 +675,8 @@ export function petaTriase(r: TriaseSimgosRow): Record<string, unknown> {
   return {
     kedatanganWaktu: datang,
     ...petaCaraDatang(r),
+    keluhanUtama: bersih(r.KELUHAN),
+    anamneseTerpimpin: bersih(r.TERPIMPIN),
     kasus,
     kecelakaan: kasus === "Trauma" ? kecelakaan : [],
     doa,

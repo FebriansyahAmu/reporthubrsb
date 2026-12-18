@@ -366,6 +366,31 @@ model FormRmLampiran {
   @@map("form_rm_lampiran")
 }
 
+/// Arsip tulis-balik RM.04 Triase → SIMGOS `medicalrecord.triage` (izin user 18 Des 2026).
+/// Nilai lama & baru per kunci JSON ("KOLOM.$.PATH" → nilai) — dasar telusur & pemulihan.
+/// Simpan beruntun petugas yang sama digabung (jumlahKirim). DDL: scripts/db/form-rm.sql.
+model FormRmTriaseSimrs {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  isianId     String   @map("isian_id") @db.VarChar(30)
+  nopen       String   @db.VarChar(20)
+  triageId    Int      @map("triage_id")
+  /// TERKIRIM | GAGAL | DIPULIHKAN
+  status      String   @db.VarChar(12)
+  nilaiLama   Json     @map("nilai_lama")
+  nilaiBaru   Json     @map("nilai_baru")
+  jumlahKirim Int      @default(1) @map("jumlah_kirim")
+  pesan       String?  @db.VarChar(300)
+  aktorId     String?  @map("aktor_id") @db.VarChar(191)
+  aktorNama   String?  @map("aktor_nama") @db.VarChar(191)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([isianId, updatedAt], map: "idx_form_rm_triase_simrs_isian")
+  @@index([nopen], map: "idx_form_rm_triase_simrs_nopen")
+  @@index([triageId], map: "idx_form_rm_triase_simrs_triage")
+  @@map("form_rm_triase_simrs")
+}
+
 /// Perangkat TTD siaga (tablet/HP RS) — docs/PRD_TTD_Perangkat_Siaga.md §7.5.
 /// Kredensial hanya sebagai sha256. Dicabut = aktif false + tokenHash null.
 /// `ruanganId` = master.ruangan.ID SIMGOS (referensi lunak). DDL: scripts/db/form-rm.sql.

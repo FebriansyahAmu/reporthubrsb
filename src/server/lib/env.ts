@@ -15,7 +15,15 @@ export const env = {
   /** Base URL webservice report SIMGOS (JasperReports). Opsional — default
    *  mengikuti host DATABASE_URL_SIMGOS di path `/webservice`. */
   SIMGOS_REPORT_URL: process.env.SIMGOS_REPORT_URL,
+  /** Tulis-balik RM.04 Triase → SIMGOS `medicalrecord.triage`. Bawaan AKTIF; "0"/"false"/"off" = matikan. */
+  FORM_RM_TRIASE_TULIS_SIMRS: process.env.FORM_RM_TRIASE_TULIS_SIMRS,
 } as const;
+
+/** Sakelar pemati tulis-balik triase ke SIMGOS (tanpa ubah kode / rilis ulang). */
+export function tulisTriaseSimrsAktif(): boolean {
+  const v = env.FORM_RM_TRIASE_TULIS_SIMRS?.trim().toLowerCase();
+  return !(v === "0" || v === "false" || v === "off");
+}
 
 /** True bila koneksi SIMGOS read-only tersedia. */
 export function isSimgosConfigured(): boolean {

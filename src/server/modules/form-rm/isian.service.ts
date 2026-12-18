@@ -37,6 +37,7 @@ import type { KonfirmasiRantai } from "./rantai.inti";
 import { kanonik, periksaRantai, segel, type IsiSegel } from "./isian.segel";
 import type { AksiIsianInput, BuatIsianInput, SimpanUtuhInput, TerapkanSimrsInput } from "./isian.schema";
 import { pisahkanTtd, rujukanTtd, sidikTtd, sisipkanTtd } from "./isian.ttd";
+import { tulisTriaseSimrs } from "./triase.simrs.service";
 import type { AktorForm, BandingSimrs, IsianForm, LogIsian, RevisiIsian, RiwayatIsian } from "./isian.types";
 
 /**
@@ -407,7 +408,10 @@ export async function simpanIsian(id: string, input: SimpanUtuhInput, aktor: Akt
 
   await auditIsian(aktor, "simpan", hasil.baris);
   if (log) siarkanBerubah(hasil.baris, aktor, log.konteks, hasil.perubahan);
-  return keDto(hasil.baris);
+  const dto = keDto(hasil.baris);
+  // RM.04 tertaut: triase SIMRS ikut diperbarui (gagal tak menggagalkan simpan).
+  const sinkron = await tulisTriaseSimrs(dto, aktor);
+  return sinkron ? { ...dto, sinkronSimrs: sinkron } : dto;
 }
 
 /* ----------------------------------------------------- muat ulang SIMRS */

@@ -26,6 +26,25 @@ function fmtLahir(iso: string | null): string {
   return `${p(d.getUTCDate())}-${p(d.getUTCMonth() + 1)}-${d.getUTCFullYear()}`;
 }
 
+/**
+ * Ukuran huruf teks anamnese menurut panjangnya — kolom sempit (keluhan) lebih
+ * cepat mengecil. Teks tak pernah dipotong; pita tumbuh bila masih tak muat.
+ */
+function ukuranAnamnese(teks: string, lebar: "sempit" | "lebar"): string {
+  const n = teks.trim().length;
+  const [s, xs] = lebar === "sempit" ? [ANAM_S.sempit, ANAM_XS.sempit] : [ANAM_S.lebar, ANAM_XS.lebar];
+  return n > xs ? "tr-anam tr-anam-xs" : n > s ? "tr-anam tr-anam-s" : "tr-anam";
+}
+/** Ambang karakter → huruf kecil (s) / terkecil (xs), per lebar kolom. */
+const ANAM_S = { sempit: 110, lebar: 180 };
+const ANAM_XS = { sempit: 220, lebar: 340 };
+/**
+ * Teks anamnese yang melebihi ±2 baris → tata letak "padat": ruang kosong di
+ * matriks & penutup dipangkas agar formulir tetap SATU halaman F4.
+ */
+const anamnesePanjang = (d: Pick<TriaseForm, "keluhanUtama" | "anamneseTerpimpin">) =>
+  d.keluhanUtama.trim().length > ANAM_S.sempit || d.anamneseTerpimpin.trim().length > ANAM_S.lebar;
+
 /** Kotak centang formulir (sudut membulat) + tanda ✓ bila dipilih. */
 function Box({ on }: { on: boolean }) {
   return (
@@ -91,7 +110,7 @@ export function TriaseDocument({ header, data }: { header: FormRmHeader; data: T
   };
 
   return (
-    <article className="tr">
+    <article className={anamnesePanjang(d) ? "tr tr-padat" : "tr"}>
       <style>{CSS}</style>
       <section className="tr-page">
         <div className="tr-frame">
@@ -159,6 +178,22 @@ export function TriaseDocument({ header, data }: { header: FormRmHeader; data: T
                       </Cb>
                     ))}
                   </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {/* ============ ANAMNESE (format SIMRS: keluhan utama + terpimpin) ============ */}
+          <table className="tr-band tr-band-anamnese">
+            <tbody>
+              <tr>
+                <td className="tr-mono" style={{ width: "40%" }}>
+                  <div>Keluhan Utama :</div>
+                  <div className={ukuranAnamnese(d.keluhanUtama, "sempit")}>{d.keluhanUtama.trim()}</div>
+                </td>
+                <td className="tr-mono">
+                  <div>Anamnese Terpimpin :</div>
+                  <div className={ukuranAnamnese(d.anamneseTerpimpin, "lebar")}>{d.anamneseTerpimpin.trim()}</div>
                 </td>
               </tr>
             </tbody>
@@ -330,12 +365,17 @@ const CSS = `
 .tr-cara { display: flex; flex-wrap: wrap; align-items: center; gap: 1mm 3.5mm; font-size: 10pt; }
 .tr-fill { display: inline-block; border-bottom: .7pt solid #000; padding: 0 .8mm; margin: 0 .6mm;
   text-align: center; line-height: 1.25; font-family: Arial, sans-serif; font-size: 8.5pt; vertical-align: baseline; }
-.tr-band-kasus td { height: 36mm; }
+.tr-band-kasus td { height: 30mm; }
 .tr-kasus-h { padding-left: 2mm; }
 .tr-kasus-cols { display: flex; margin-top: 1.4mm; }
 .tr-kasus-col { display: flex; flex-direction: column; gap: 1.6mm; }
 .tr-kasus-col:first-child { width: 46%; }
 .tr-band-datang td { height: 17mm; }
+.tr-band-anamnese td { height: 13mm; }
+.tr-anam { margin-top: 1mm; font-family: Arial, sans-serif; font-size: 8pt; line-height: 1.28;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-anam-s { font-size: 7pt; }
+.tr-anam-xs { font-size: 6.2pt; }
 .tr-band-datang .tr-sp { margin-top: 4.5mm; }
 .tr-datang { font-size: 7.8pt; white-space: nowrap; }
 .tr-datang .tr-fill { font-size: 7.8pt; }
@@ -368,8 +408,8 @@ const CSS = `
 .tr-g-cell { vertical-align: top; padding: .9mm 1mm 1mm; font-size: 7.3pt; line-height: 1.55; }
 .tr-cb-g { display: flex; margin-bottom: .45mm; }
 .tr-h-a { height: 13mm; }
-.tr-h-b { height: 28mm; }
-.tr-h-c { height: 46mm; }
+.tr-h-b { height: 26mm; }
+.tr-h-c { height: 41mm; }
 .tr-h-gcs { height: 6mm; }
 .tr-h-d { height: 64mm; }
 .tr-h-cat { height: 9mm; }
@@ -393,6 +433,14 @@ const CSS = `
 .tr-sign-img img { max-height: 13mm; max-width: 100%; object-fit: contain; }
 .tr-sign-nama { font-family: Arial, sans-serif; font-size: 8.5pt; min-height: 4mm; border-bottom: .7pt solid #000; }
 .tr-sign-cap { font-size: 7pt; color: #9aa3ad; margin-top: .6mm; }
+
+/* Padat: anamnese panjang → pangkas ruang kosong (tinggi baris tabel = minimum, isi tak terpotong). */
+.tr-padat .tr-h-b { height: 23mm; }
+.tr-padat .tr-h-c { height: 37mm; }
+.tr-padat .tr-h-cat { height: 5.5mm; }
+.tr-padat .tr-h-obs { height: 7.2mm; }
+.tr-padat .tr-foot-tgl { margin-top: 3.5mm; }
+.tr-padat .tr-foot-dp { margin-top: 3.5mm; }
 
 @media print {
   .tr-page { margin: 0; box-shadow: none; padding: 0; min-height: auto; }

@@ -222,6 +222,14 @@ const SIMRS_TRIASE: readonly BagianSimrs[] = [
     ],
   },
   {
+    id: "anamnese",
+    judul: "Anamnese",
+    kolom: [
+      { path: "keluhanUtama", label: "Keluhan utama", sumber: "triase" },
+      { path: "anamneseTerpimpin", label: "Anamnese terpimpin", sumber: "triase" },
+    ],
+  },
+  {
     id: "kasus",
     judul: "Jenis kasus",
     kolom: [

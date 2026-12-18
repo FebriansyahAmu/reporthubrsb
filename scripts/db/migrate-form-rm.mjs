@@ -29,6 +29,7 @@ const TABLES = [
   "form_rm_tautan_episode",
   "form_rm_isian_log",
   "form_rm_lampiran",
+  "form_rm_triase_simrs",
 ];
 
 /**

@@ -225,3 +225,30 @@ CREATE TABLE IF NOT EXISTS form_rm_lampiran (
   KEY idx_form_rm_lampiran_nopen (nopen, dihapus_at),
   KEY idx_form_rm_lampiran_norm (norm)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Arsip tulis-balik RM.04 Triase → SIMGOS medicalrecord.triage (izin user
+-- 18 Des 2026). Setiap UPDATE ke SIMGOS DIARSIPKAN DULU di sini: nilai lama &
+-- baru per kunci JSON yang berubah ("KOLOM.$.PATH" → nilai). Simpan beruntun
+-- petugas yang sama dalam jendela singkat digabung ke satu baris (nilai lama =
+-- nilai paling awal) → bisa ditelusuri & dipulihkan persis. STRUKTUR SIMGOS
+-- TIDAK diubah; yang ditulis hanya isi baris triage yang tertaut.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS form_rm_triase_simrs (
+  id                   VARCHAR(30)  NOT NULL PRIMARY KEY,
+  isian_id             VARCHAR(30)  NOT NULL,
+  nopen                VARCHAR(20)  NOT NULL,
+  triage_id            INT          NOT NULL,                       -- medicalrecord.triage.ID
+  status               VARCHAR(12)  NOT NULL,                       -- TERKIRIM / GAGAL / DIPULIHKAN
+  nilai_lama           JSON         NOT NULL,
+  nilai_baru           JSON         NOT NULL,
+  jumlah_kirim         INT          NOT NULL DEFAULT 1,
+  pesan                VARCHAR(300) NULL,
+  aktor_id             VARCHAR(191) NULL,
+  aktor_nama           VARCHAR(191) NULL,
+  created_at           DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at           DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY idx_form_rm_triase_simrs_isian (isian_id, updated_at),
+  KEY idx_form_rm_triase_simrs_nopen (nopen),
+  KEY idx_form_rm_triase_simrs_triage (triage_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

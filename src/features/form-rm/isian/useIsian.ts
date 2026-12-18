@@ -226,7 +226,9 @@ export function useIsian<T extends object>(
   const terima = (baru: IsianForm) => {
     rev.current = baru.rev;
     statusKini.current = baru.status;
-    setIsian(baru);
+    // Hasil tulis-balik SIMRS hanya ada di respons simpan: pertahankan yang terakhir
+    // saat isian diganti respons lain (aliran, transisi status).
+    setIsian((lama) => (baru.sinkronSimrs === undefined && lama.sinkronSimrs ? { ...baru, sinkronSimrs: lama.sinkronSimrs } : baru));
   };
   /** Kolom tertaut SIMRS (hanya baca; layar memakai nilai SIMRS terkini) tidak diganti nilai tersimpan server. */
   const tahanTertaut = (h: HasilRebase<T>, cur: { data: T; dasar: T }) => {
