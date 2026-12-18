@@ -1,5 +1,6 @@
 import "server-only";
 import QRCode from "qrcode";
+import { OPSI_QR } from "@/lib/qr-opsi";
 
 /**
  * QR code sebagai **SVG data-URI** (vektor, mandiri — tanpa panggilan eksternal),
@@ -10,13 +11,13 @@ import QRCode from "qrcode";
  * `margin` = quiet-zone dalam modul (default 2 sudah cukup karena sel latar putih);
  * error-correction "M" toleran terhadap noda cetak tanpa terlalu memadatkan modul.
  */
-export async function qrSvgDataUri(text: string, margin = 2): Promise<string> {
+export async function qrSvgDataUri(text: string, margin: number = OPSI_QR.margin): Promise<string> {
   const t = text.trim();
   if (!t) return "";
   const svg = await QRCode.toString(t, {
     type: "svg",
     margin,
-    errorCorrectionLevel: "M",
+    errorCorrectionLevel: OPSI_QR.errorCorrectionLevel,
   });
   return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
 }
