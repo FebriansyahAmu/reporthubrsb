@@ -1,4 +1,4 @@
-import { emptyTriaseForm, hitungKategori, type TriaseKat } from "@/features/form-rm/triase.constants";
+import { emptyTriaseForm, hitungKategori, TRIASE_KATEGORI, type TriaseKat } from "@/features/form-rm/triase.constants";
 import type { TriaseForm } from "./form-rm.types";
 import { petaCaraDatang } from "./isian.petakan";
 
@@ -17,7 +17,11 @@ import { petaCaraDatang } from "./isian.petakan";
  *    "08:04:21" = "08:04") → isi otomatis dari SIMRS tak memicu tulis.
  *  • Tipe nilai lama dipertahankan (string tetap string, angka tetap angka).
  *  • Pemeriksaan: hanya kriteria yang MAKNANYA SAMA (PETA_KRITERIA); kategori
- *    hasil → `CHECKED` kolom kategori. Waktu triase & zona (PLAN) TIDAK ditulis.
+ *    hasil → `CHECKED` kolom kategori. Waktu triase & zona (PLAN) TIDAK ditulis
+ *    pada pembaruan.
+ *  • Episode tanpa baris triase: baris BARU dibuat hanya saat isian FINAL
+ *    (`isiTriaseBaru` — kerangka SIMGOS diisi dengan rencana yang sama, plus
+ *    waktu triase & zona dari kategori).
  */
 
 /** Kolom JSON `medicalrecord.triage` yang boleh disentuh (daftar putih). */
@@ -296,4 +300,151 @@ export function rencanaPulihkan(simgos: JsonTriase, arsip: { lama: ArsipNilai; b
     ubah.push({ kolom: p.kolom, path: p.path, lama: nilai, baru: kembali });
   }
   return { ubah, dilewati };
+}
+
+/* ------------------------------------------------- baris baru (saat FINAL) */
+
+/**
+ * Kolom JSON yang diisi saat baris triase DIBUAT dari isian FINAL (izin user
+ * 18 Des 2026: "saat final akan create triage" bila SIMRS belum punya). Dua
+ * kolom terakhir tak pernah diperbarui sesudahnya (tak ada padanan di RM.04).
+ */
+export const KOLOM_TRIASE_BARU = [...KOLOM_TRIASE, "OBGYN", "KEBUTUHAN_KHUSUS"] as const;
+export type KolomTriaseBaru = (typeof KOLOM_TRIASE_BARU)[number];
+export type JsonTriaseBaru = Record<KolomTriaseBaru, Record<string, unknown>>;
+
+const nol = (...kunci: string[]) => Object.fromEntries(kunci.map((k) => [k, 0]));
+const kosong = (...kunci: string[]) => Object.fromEntries(kunci.map((k) => [k, ""]));
+
+/**
+ * Kerangka JSON baris triase PERSIS seperti yang dibuat aplikasi SIMGOS
+ * (kunci nyata dari data, bukan dari COMMENT kolom): bendera 0, teks "",
+ * KESADARAN = label tetap per kategori. Diisi lewat `rencanaTulisTriase`
+ * sehingga pemetaan baris baru = pemetaan pembaruan (satu sumber).
+ */
+export function kerangkaTriase(): JsonTriaseBaru {
+  return {
+    KEDATANGAN: { JENIS: 1, TANGGAL: "", PENGANTAR: "", KEPOLISIAN: "", ASAL_RUJUKAN: 0, ALAT_TRANSPORTASI: "" },
+    ANAMNESE: kosong("KELUHAN_UTAMA", "TERPIMPIN"),
+    TANDA_VITAL: kosong("SISTOLE", "DIASTOLE", "FREK_NADI", "FREK_NAFAS", "SUHU", "SKALA_NYERI", "METODE_UKUR"),
+    KASUS: { JENIS: 0, DIMANA: "" },
+    RESUSITASI: {
+      CHECKED: 0,
+      KESADARAN: "Tidak Sadar",
+      JALAN_NAPAS: nol("SUMBATAN_JALAN_NAPAS_TOTAL"),
+      PERNAPASAN: nol("HENTI_NAFAS", "GASPING_DIBAWAH_12_X_PER_MENIT", "NAPAS_TIDAK_ADEKUAT_DIATAS_40_X_PER_MENIT"),
+      SIRKULASI: nol("NADI_TIDAK_TERABA"),
+    },
+    EMERGENCY: {
+      CHECKED: 0,
+      KESADARAN: "Tidak Sadar",
+      JALAN_NAPAS: nol("SUMBATAN_JALAN_NAPAS_PARSIAL"),
+      PERNAPASAN: nol("RONCHI", "GURGLING", "WHEEZING", "DISTRESS_PERNAPASAN", "FREKUENSI_PERNAPASAN_24_SAMPAI_31_X_PER_MENIT"),
+      SIRKULASI: nol(
+        "PUCAT",
+        "SIANOTIK",
+        "NYERI_BERAT",
+        "AKRAL_DINGIN",
+        "KERINGAT_DINGIN",
+        "NADI_SANGAT_LEMAH",
+        "SPO2_DIBAWAH_90_PERSEN",
+        "IRAMA_NADI_TIDAK_TERATUR",
+        "TDS_DIBAWAH_80_ATAU_DIATAS_180_MMHG",
+        "NADI_DIBAWAH_50_ATAU_DIATAS_150_X_PER_MENIT",
+      ),
+    },
+    URGENT: {
+      CHECKED: 0,
+      KESADARAN: "Sadar",
+      JALAN_NAPAS: nol("JALAN_NAPAS_BEBAS", "CORPUS_ALLIENUM_TANDA2_GANGUAN_NAPAS"),
+      PERNAPASAN: nol("RONCHI", "WHEEZING", "RETRAKSI_ATAU_NAPAS_CUPING_HIDUNG", "FREKUENSI_PERNAPASAN_24_SAMPAI_31_X_PER_MENIT"),
+      SIRKULASI: nol(
+        "NYERI_SEDANG",
+        "NADI_TERABA_LEMAH",
+        "WARNA_KULIT_NORMAL",
+        "SPO2_DIATAS_95_PERSEN",
+        "IRAMA_NADI_TIDAK_TERATUR",
+        "TDS_80_SAMPAI_100_ATAU_150_SAMPAI_180_MMHG",
+        "NADI_50_SAMPAI_59_ATAU_101_SAMPAI_150_X_PER_MENIT",
+      ),
+    },
+    LESS_URGENT: {
+      CHECKED: 0,
+      KESADARAN: "Sadar",
+      JALAN_NAPAS: nol("JALAN_NAPAS_BEBAS"),
+      PERNAPASAN: nol("RETRAKSI_ATAU_NAPAS_CUPING_HIDUNG", "FREKUENSI_PERNAPASAN_21_SAMPAI_23_X_PER_MENIT"),
+      SIRKULASI: nol(
+        "AKRAL_HANGAT",
+        "NYERI_RINGAN",
+        "NADI_TERABA_KUAT",
+        "IRAMA_NADI_TERATUR",
+        "SPO2_DIATAS_95_PERSEN",
+        "NADI_60_SAMPAI_100_X_PER_MENIT",
+        "TDS_DIATAS_100_ATAU_DIBAWAH_150_MMHG",
+      ),
+    },
+    NON_URGENT: {
+      CHECKED: 0,
+      KESADARAN: "Sadar",
+      JALAN_NAPAS: nol("JALAN_NAPAS_BEBAS"),
+      PERNAPASAN: nol("TIDAK_ADA_RETRAKSI", "FREKUENSI_PERNAPASAN_12_SAMPAI_20_X_PER_MENIT"),
+      SIRKULASI: nol(
+        "AKRAL_HANGAT",
+        "TIDAK_ADA_NYERI",
+        "NADI_TERABA_KUAT",
+        "IRAMA_NADI_TERATUR",
+        "SPO2_DIATAS_95_PERSEN",
+        "TDS_100_KOMA_150_MMHG",
+        "NADI_60_SAMPAI_100_X_PER_MENIT",
+      ),
+    },
+    DOA: { CHECKED: 0, KESADARAN: "Pupil Midriasis Total Kaku Mayat" },
+    OBGYN: kosong("USIA_GESTASI", "DETAK_JANTUNG", "DILATASI_SERVIKS", "KONTRAKSI_UTERUS"),
+    KEBUTUHAN_KHUSUS: kosong("AIRBONE", "DEKONTAMINAN"),
+  };
+}
+
+/** Zona `PLAN` (master.referensi JENIS 223). */
+export const ZONA_PLAN = { merah: 1, kuning: 2, hijau: 3, hitam: 4 } as const;
+
+/**
+ * Zona rencana dari isian: DOA → Hitam; selain itu warna kolom kategori di
+ * formulir resmi RM.04 (I–II merah, III–IV kuning, V hijau). Null = belum
+ * ada kategori (isian FINAL selalu punya — syarat finalisasi).
+ */
+export function zonaTriase(form: Pick<TriaseForm, "doa" | "kriteria" | "kesadaran">): number | null {
+  if (form.doa) return ZONA_PLAN.hitam;
+  const kat = hitungKategori(form);
+  const warna = TRIASE_KATEGORI.find((k) => k.no === kat)?.warna;
+  return warna ? ZONA_PLAN[warna] : null;
+}
+
+/** "YYYY-MM-DDTHH:mm" (lokal WITA) → DATETIME SQL "YYYY-MM-DD HH:mm:00"; null bila tak sah. */
+export function waktuSql(iso: string): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(iso.trim());
+  return m ? `${m[1]} ${m[2]}:00` : null;
+}
+
+function pasang(obj: Record<string, unknown>, path: readonly string[], nilai: unknown) {
+  let cur = obj;
+  for (const s of path.slice(0, -1)) cur = cur[s] as Record<string, unknown>;
+  cur[path[path.length - 1]] = nilai;
+}
+
+export type TriaseBaru = {
+  json: JsonTriaseBaru;
+  /** Zona REF#223 (null bila tak ada kategori). */
+  plan: number | null;
+  /** Waktu triase (DATETIME SQL lokal); null → waktu server SIMGOS. */
+  tanggal: string | null;
+  /** Banyaknya kunci yang terisi dari isian. */
+  jumlah: number;
+};
+
+/** Isi baris triase BARU dari isian RM.04 (kerangka SIMGOS + pemetaan pembaruan). */
+export function isiTriaseBaru(form: TriaseForm): TriaseBaru {
+  const json = kerangkaTriase();
+  const ubah = rencanaTulisTriase(form, json);
+  for (const u of ubah) pasang(json[u.kolom], u.path, u.baru);
+  return { json, plan: zonaTriase(form), tanggal: waktuSql(form.waktuTriase), jumlah: ubah.length };
 }

@@ -1,17 +1,27 @@
 import "server-only";
 import { getAppDb } from "@/server/db/app.client";
 import { writeAudit } from "@/server/lib/audit";
-import { isSimgosConfigured, tulisTriaseSimrsAktif } from "@/server/lib/env";
+import { isSimgosConfigured, penggunaTriaseBawaan, tulisTriaseSimrsAktif } from "@/server/lib/env";
 import type { Aktor, IsianForm, SinkronSimrs } from "./isian.types";
 import {
   formTriaseLengkap,
   gabungArsip,
+  isiTriaseBaru,
   rencanaPulihkan,
   rencanaTulisTriase,
   type ArsipNilai,
   type UbahTriase,
 } from "./triase.simrs";
-import { kunciTriaseEpisode, kunciTriaseId, transaksiTriase, tulisTriase } from "./triase.simrs.dal";
+import {
+  batalkanTriaseBuatan,
+  buatTriase,
+  cariPenggunaSimgos,
+  kunciTriaseEpisode,
+  kunciTriaseId,
+  transaksiTriase,
+  tulisTriase,
+  type PenggunaSimgos,
+} from "./triase.simrs.dal";
 
 /**
  * Tulis-balik RM.04 Triase → SIMGOS `medicalrecord.triage` (izin user 18 Des 2026).
@@ -24,12 +34,17 @@ import { kunciTriaseEpisode, kunciTriaseId, transaksiTriase, tulisTriase } from 
  * Urutan aman: kunci baris (FOR UPDATE) → hitung rencana → UPDATE → ARSIP di
  * reporthub → commit SIMGOS. Arsip gagal = transaksi SIMGOS dibatalkan, jadi
  * tak pernah ada perubahan SIMGOS tanpa jejak nilai lamanya.
+ *
+ * Saat isian DIFINALKAN (`finalTriaseSimrs`): episode yang belum punya triase
+ * DIBUATKAN barisnya (izin user 18 Des 2026), selain itu diperbarui seperti
+ * simpan biasa. Baris buatan tercatat di arsip (DIBUAT) sehingga bisa
+ * dibatalkan (STATUS 0) bila tautan dilepas atau isian dibatalkan.
  */
 
 /** Simpan beruntun petugas yang sama dalam jendela ini digabung ke satu baris arsip. */
 const JENDELA_GABUNG_MS = 10 * 60_000;
 
-const STATUS = { TERKIRIM: "TERKIRIM", DIPULIHKAN: "DIPULIHKAN" } as const;
+const STATUS = { TERKIRIM: "TERKIRIM", DIPULIHKAN: "DIPULIHKAN", DIBUAT: "DIBUAT", DIBATALKAN: "DIBATALKAN" } as const;
 
 /** Kode galat ringkas untuk log/audit — tanpa isi klinis / identitas pasien. */
 function kodeGalat(e: unknown): string {
@@ -80,18 +95,64 @@ export const ikutTulisTriase = (isian: Pick<IsianForm, "kode" | "tertaut" | "sta
   isian.kode === "RM.04" && isian.tertaut && isian.status === "DRAF";
 
 /**
- * Samakan triase SIMRS episode tertaut dengan isian RM.04. Null bila isian
- * tak berlaku (bukan RM.04 / belum tertaut / bukan DRAF).
+ * Pengguna SIMGOS untuk kolom `OLEH` baris buatan: akun Form RM sumber SIMGOS
+ * (LOGIN) → cadangan env. Null = tak terpetakan (baris tak dibuat).
  */
-export async function tulisTriaseSimrs(isian: IsianForm, aktor: Aktor): Promise<SinkronSimrs | null> {
-  if (!ikutTulisTriase(isian)) return null;
+async function penggunaPembuat(aktor: Aktor): Promise<PenggunaSimgos | null> {
+  const user = await getAppDb().user.findUnique({ where: { id: aktor.id }, select: { simgosLogin: true } });
+  const login = user?.simgosLogin?.trim();
+  const dariLogin = login ? await cariPenggunaSimgos({ login }) : null;
+  if (dariLogin) return dariLogin;
+  const cadangan = penggunaTriaseBawaan();
+  return cadangan ? cariPenggunaSimgos({ id: cadangan }) : null;
+}
+
+async function catatGagal(isian: Pick<IsianForm, "id" | "nopen">, aktor: Aktor, e: unknown) {
+  const galat = kodeGalat(e);
+  console.error(`[form-rm] tulis triase SIMRS gagal (isian ${isian.id}): ${galat}`);
+  await writeAudit({
+    actorId: aktor.id,
+    actorName: aktor.nama,
+    action: "form-rm.triase-simrs.gagal",
+    targetId: isian.id,
+    metadata: { nopen: isian.nopen, galat },
+    ip: aktor.ip,
+  });
+}
+
+/**
+ * Samakan triase SIMRS episode dengan isian. `buat` = boleh membuat baris
+ * bila episode belum punya (hanya saat FINAL). Tak pernah melempar.
+ */
+async function sinkronkan(isian: IsianForm, aktor: Aktor, buat: boolean): Promise<SinkronSimrs> {
   const waktu = new Date().toISOString();
   if (!tulisTriaseSimrsAktif() || !isSimgosConfigured()) return { status: "nonaktif", jumlah: 0, waktu };
   const form = formTriaseLengkap(isian.data);
   try {
-    return await transaksiTriase(async (tx): Promise<SinkronSimrs> => {
+    // Pengguna dicari di luar transaksi (kunci baris SIMGOS sesingkat mungkin).
+    const pengguna = buat ? await penggunaPembuat(aktor) : null;
+    const hasil = await transaksiTriase(async (tx): Promise<SinkronSimrs & { triageId?: number }> => {
       const baris = await kunciTriaseEpisode(tx, isian.nopen);
-      if (!baris) return { status: "tidak-ada", jumlah: 0, waktu };
+      if (!baris) {
+        if (!buat) return { status: "tidak-ada", jumlah: 0, waktu };
+        if (!pengguna) return { status: "tanpa-pengguna", jumlah: 0, waktu };
+        const baru = isiTriaseBaru(form);
+        const id = await buatTriase(tx, { nopen: isian.nopen, norm: isian.norm, baru, pengguna });
+        if (!id) return { status: "tanpa-kunjungan", jumlah: 0, waktu };
+        await getAppDb().formRmTriaseSimrs.create({
+          data: {
+            isianId: isian.id,
+            nopen: isian.nopen,
+            triageId: id,
+            status: STATUS.DIBUAT,
+            nilaiLama: {},
+            nilaiBaru: { ...baru.json, PLAN: baru.plan, TANGGAL: baru.tanggal, OLEH: pengguna.id } as object,
+            aktorId: aktor.id,
+            aktorNama: aktor.nama,
+          },
+        });
+        return { status: "dibuat", jumlah: baru.jumlah, waktu, triageId: id };
+      }
       const ubah = rencanaTulisTriase(form, baris.json);
       if (ubah.length === 0) return { status: "sama", jumlah: 0, waktu };
       const n = await tulisTriase(tx, baris.id, isian.nopen, ubah);
@@ -99,41 +160,79 @@ export async function tulisTriaseSimrs(isian: IsianForm, aktor: Aktor): Promise<
       await arsipkan(isian, baris.id, ubah, aktor);
       return { status: "terkirim", jumlah: ubah.length, waktu };
     });
+    const { triageId, ...sinkron } = hasil;
+    if (triageId) {
+      await writeAudit({
+        actorId: aktor.id,
+        actorName: aktor.nama,
+        action: "form-rm.triase-simrs.dibuat",
+        targetId: isian.id,
+        metadata: { nopen: isian.nopen, triageId },
+        ip: aktor.ip,
+      });
+    }
+    return sinkron;
   } catch (e) {
-    const galat = kodeGalat(e);
-    console.error(`[form-rm] tulis triase SIMRS gagal (isian ${isian.id}): ${galat}`);
-    await writeAudit({
-      actorId: aktor.id,
-      actorName: aktor.nama,
-      action: "form-rm.triase-simrs.gagal",
-      targetId: isian.id,
-      metadata: { nopen: isian.nopen, galat },
-      ip: aktor.ip,
-    });
+    await catatGagal(isian, aktor, e);
     return { status: "gagal", jumlah: 0, waktu };
   }
 }
 
 /**
+ * Simpan / tautkan: samakan triase SIMRS episode tertaut dengan isian RM.04
+ * (hanya memperbarui baris yang ada). Null bila isian tak berlaku (bukan
+ * RM.04 / belum tertaut / bukan DRAF).
+ */
+export async function tulisTriaseSimrs(isian: IsianForm, aktor: Aktor): Promise<SinkronSimrs | null> {
+  if (!ikutTulisTriase(isian)) return null;
+  return sinkronkan(isian, aktor, false);
+}
+
+/**
+ * FINALKAN: perbarui triase SIMRS episode, atau BUAT barisnya bila belum ada
+ * (isian final selalu tertaut: NOPEN + NORM terverifikasi). Null bila isian
+ * bukan RM.04 final yang tertaut.
+ */
+export async function finalTriaseSimrs(isian: IsianForm, aktor: Aktor): Promise<SinkronSimrs | null> {
+  if (!(isian.kode === "RM.04" && isian.tertaut && isian.status === "FINAL" && isian.nopen && isian.norm)) return null;
+  return sinkronkan(isian, aktor, true);
+}
+
+/**
  * Pulihkan triase SIMRS yang pernah ditulis dari isian ini (dipakai saat
- * tautan dilepas: isian ternyata milik pasien lain). Arsip terbaru dulu, per
- * kunci hanya bila nilai SIMRS masih = nilai yang kita tulis. Tak melempar:
- * hasil dicatat di arsip (DIPULIHKAN + pesan) dan audit.
+ * tautan dilepas: isian ternyata milik pasien lain). Arsip terbaru dulu:
+ * pembaruan (TERKIRIM) dikembalikan per kunci hanya bila nilai SIMRS masih =
+ * nilai yang kita tulis; baris yang DIBUAT Form RM dibatalkan (STATUS 0).
+ * `hanyaBuatan` (isian dibatalkan) = hanya membatalkan baris buatan. Tak
+ * melempar: hasil dicatat di arsip (DIPULIHKAN / DIBATALKAN + pesan) dan audit.
  */
 export async function pulihkanTriaseSimrs(
   isianId: string,
   nopen: string,
   aktor: Aktor,
-): Promise<{ dipulihkan: number; dilewati: number; gagal: number }> {
-  const hasil = { dipulihkan: 0, dilewati: 0, gagal: 0 };
+  opsi: { hanyaBuatan?: boolean } = {},
+): Promise<{ dipulihkan: number; dilewati: number; dibatalkan: number; gagal: number }> {
+  const hasil = { dipulihkan: 0, dilewati: 0, dibatalkan: 0, gagal: 0 };
   if (!nopen || !isSimgosConfigured()) return hasil;
   const db = getAppDb();
   const arsip = await db.formRmTriaseSimrs.findMany({
-    where: { isianId, nopen, status: STATUS.TERKIRIM },
+    where: { isianId, nopen, status: { in: opsi.hanyaBuatan ? [STATUS.DIBUAT] : [STATUS.TERKIRIM, STATUS.DIBUAT] } },
     orderBy: { createdAt: "desc" },
   });
   for (const a of arsip) {
     try {
+      if (a.status === STATUS.DIBUAT) {
+        const n = await transaksiTriase((tx) => batalkanTriaseBuatan(tx, a.triageId, nopen));
+        await db.formRmTriaseSimrs.update({
+          where: { id: a.id },
+          data: {
+            status: STATUS.DIBATALKAN,
+            pesan: (n ? `Baris triase buatan dibatalkan (STATUS 0) oleh ${aktor.nama}` : "Baris triase buatan sudah tidak aktif").slice(0, 300),
+          },
+        });
+        hasil.dibatalkan += n;
+        continue;
+      }
       const r = await transaksiTriase(async (tx) => {
         const baris = await kunciTriaseId(tx, a.triageId, nopen);
         if (!baris) return { ubah: 0, dilewati: Object.keys(a.nilaiBaru as object).length };

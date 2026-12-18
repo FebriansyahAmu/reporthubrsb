@@ -37,7 +37,7 @@ import type { KonfirmasiRantai } from "./rantai.inti";
 import { kanonik, periksaRantai, segel, type IsiSegel } from "./isian.segel";
 import type { AksiIsianInput, BuatIsianInput, SimpanUtuhInput, TerapkanSimrsInput } from "./isian.schema";
 import { pisahkanTtd, rujukanTtd, sidikTtd, sisipkanTtd } from "./isian.ttd";
-import { tulisTriaseSimrs } from "./triase.simrs.service";
+import { finalTriaseSimrs, pulihkanTriaseSimrs, tulisTriaseSimrs } from "./triase.simrs.service";
 import type { AktorForm, BandingSimrs, IsianForm, LogIsian, RevisiIsian, RiwayatIsian } from "./isian.types";
 
 /**
@@ -678,7 +678,17 @@ export async function aksiIsian(id: string, input: AksiIsianInput, aktor: AktorF
 
   await auditIsian(aktor, LABEL_AUDIT[input.aksi], hasil);
   if (konteks) siarkanStatus(hasil, aktor);
-  return keDto(hasil);
+  const dto = keDto(hasil);
+  // RM.04: saat final triase SIMRS diperbarui, atau DIBUAT bila pendaftaran belum punya.
+  if (input.aksi === "FINALKAN") {
+    const sinkron = await finalTriaseSimrs(dto, aktor);
+    if (sinkron) return { ...dto, sinkronSimrs: sinkron };
+  }
+  // Isian dibatalkan: baris triase yang dulu dibuat dari isian ini ikut dibatalkan (STATUS 0).
+  if (input.aksi === "BATALKAN" && row.formKode === "RM.04" && row.nopen) {
+    await pulihkanTriaseSimrs(id, row.nopen, aktor, { hanyaBuatan: true });
+  }
+  return dto;
 }
 
 /* ------------------------------------------------------------- log kolom */

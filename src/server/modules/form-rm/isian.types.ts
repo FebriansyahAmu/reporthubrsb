@@ -48,8 +48,13 @@ export type IsianForm = {
  * gagal = dicoba lagi pada simpan berikutnya · nonaktif = dimatikan IT.
  */
 export type SinkronSimrs = {
-  status: "terkirim" | "sama" | "tidak-ada" | "gagal" | "nonaktif";
-  /** Jumlah kunci SIMRS yang diperbarui pada simpan ini. */
+  /**
+   * terkirim/sama/tidak-ada/gagal/nonaktif = simpan biasa; saat FINALKAN juga
+   * dibuat (baris triase baru), tanpa-pengguna (akun tak terhubung ke pengguna
+   * SIMGOS), tanpa-kunjungan (pendaftaran tanpa kunjungan IGD aktif).
+   */
+  status: "terkirim" | "sama" | "tidak-ada" | "gagal" | "nonaktif" | "dibuat" | "tanpa-pengguna" | "tanpa-kunjungan";
+  /** Jumlah kunci SIMRS yang diperbarui / diisi pada simpan ini. */
   jumlah: number;
   /** ISO waktu server. */
   waktu: string;

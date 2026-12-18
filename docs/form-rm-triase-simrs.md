@@ -5,7 +5,8 @@ baris `medicalrecord.triage` SIMGOS milik pendaftaran yang tertaut, sehingga tan
 anamnese, dan kategori di SIMRS tetap konsisten dengan formulir.
 
 > **Struktur SIMGOS tidak diubah.** Tidak ada tabel, kolom, atau trigger baru di SIMGOS.
-> Yang berubah hanya **isi** kunci JSON pada baris triase yang sudah ada.
+> Yang berubah hanya **isi** baris triase: kunci JSON baris yang sudah ada diperbarui, dan
+> saat isian **difinalkan** baris baru dibuat bila pendaftaran belum punya triase.
 
 ## Kapan dikirim
 
@@ -13,10 +14,12 @@ anamnese, dan kategori di SIMRS tetap konsisten dengan formulir.
 |---|---|
 | Isian RM.04 **tertaut** (punya NOPEN) dan berstatus DRAF disimpan (termasuk simpan otomatis) | Triase SIMRS disamakan. Hanya kunci yang nilainya **berbeda** yang ditulis. |
 | Isian sementara ditautkan ke pendaftaran | Langsung disamakan. |
-| Tautan isian sementara **dilepas** (salah pasien) | Nilai SIMRS yang pernah ditulis dari isian itu **dipulihkan** dari arsip, per kunci, hanya bila nilainya masih sama dengan yang dulu ditulis. |
-| Pendaftaran belum punya baris triase di SIMRS | Dilewati. **Tidak dibuat baris baru.** Layar menampilkan keterangannya. |
+| Tautan isian sementara **dilepas** (salah pasien) | Nilai SIMRS yang pernah ditulis dari isian itu **dipulihkan** dari arsip, per kunci, hanya bila nilainya masih sama dengan yang dulu ditulis. Baris yang dulu **dibuat** dari isian itu dibatalkan (`STATUS 0`). |
+| Simpan DRAF, pendaftaran belum punya baris triase di SIMRS | Dilewati. Layar: "triase SIMRS dibuat otomatis saat isian difinalkan". |
+| Isian **difinalkan** | Triase SIMRS disamakan sekali lagi. Bila pendaftaran **belum punya** triase, **baris baru dibuat** (lihat "Baris baru saat final"). Hasilnya tampil di pemberitahuan finalisasi dan di bawah identitas pasien. |
 | Baris triase SIMRS sudah FINAL (STATUS 2) | Tetap diperbarui. STATUS tidak diubah. |
-| Isian FINAL / BATAL, atau belum tertaut | Tidak dikirim. |
+| Isian **dibatalkan** | Baris triase yang dulu **dibuat** dari isian ini dibatalkan (`STATUS 0`). Baris milik SIMRS yang hanya diperbarui dibiarkan. |
+| Isian FINAL (tanpa aksi) / BATAL, atau belum tertaut | Tidak dikirim. |
 | SIMGOS gagal atau tak terjangkau | Simpan isian **tetap berhasil**. Layar: "belum diperbarui, dicoba lagi pada simpan berikutnya". Tercatat di audit `form-rm.triase-simrs.gagal`. |
 
 Baris yang ditulis = triase aktif terakhir pendaftaran itu (`STATUS <> 0`, urut `TANGGAL`, `ID`
@@ -36,8 +39,9 @@ terbaru). Ini sama dengan sumber isi otomatis RM.04.
 | Kategori hasil (I–V) | `CHECKED` di `RESUSITASI` / `EMERGENCY` / `URGENT` / `LESS_URGENT` / `NON_URGENT` | Hanya bila pemeriksaan RM.04 sudah menghasilkan kategori. Kolom kategori lain = 0. |
 | Kriteria yang **maknanya sama** | Sub-kriteria kategori yang sama (lihat di bawah) | Kriteria lain di SIMRS dibiarkan apa adanya. |
 
-**Tidak pernah ditulis:** `TANGGAL` (waktu triase), `PLAN` (zona), `STATUS`, `OLEH`, `DOKTER_ID`,
-`PERAWAT_ID`, identitas, `KESADARAN` (label tetap), `OBGYN`, `KEBUTUHAN_KHUSUS`.
+**Tidak pernah ditulis saat pembaruan:** `TANGGAL` (waktu triase), `PLAN` (zona), `STATUS`, `OLEH`,
+`DOKTER_ID`, `PERAWAT_ID`, identitas, `KESADARAN` (label tetap), `OBGYN`, `KEBUTUHAN_KHUSUS`.
+Kolom-kolom itu hanya diisi saat **baris baru dibuat** (di bawah).
 
 Kolom RM.04 yang **kosong** = "tak berpendapat". Nilai SIMRS tidak pernah dikosongkan karenanya.
 
@@ -63,6 +67,27 @@ Sengaja **tidak** dipetakan karena ambang atau isinya berbeda: napas < 10 (SIMRS
 (SIMRS "sedang"), TD/SpO2 per rentang SIMRS, dan lain-lain. Menambah padanan cukup
 dengan menambah baris di `PETA_KRITERIA`, setelah disetujui klinis.
 
+## Baris baru saat final
+
+Hanya saat isian RM.04 **difinalkan** dan pendaftaran itu belum punya triase aktif. Isian final
+selalu tertaut (NOPEN + NORM terverifikasi). Satu `INSERT … SELECT` di `triase.simrs.dal.ts`:
+
+| Kolom | Isi |
+|---|---|
+| `NORM`, `NOPEN` | Dari pendaftaran, dijaga **NOPEN dan NORM isian harus cocok** (`pendaftaran.pendaftaran`, tidak batal). |
+| `KUNJUNGAN` | Kunjungan **IGD** pertama pendaftaran itu (ruangan `JENIS_KUNJUNGAN = 2`, tidak batal). Tidak ada → baris tidak dibuat. |
+| `NIK`, `NAMA`, `TANGGAL_LAHIR`, `JENIS_KELAMIN` | Disalin langsung di SQL dari `master.pasien` / `master.kartu_identitas_pasien` (tidak lewat aplikasi). |
+| `TANGGAL` | Tanggal & pukul triase RM.04. |
+| 12 kolom JSON | Kerangka persis buatan aplikasi SIMGOS (bendera 0, teks kosong, label `KESADARAN` tetap), diisi dengan pemetaan yang **sama** dengan pembaruan (tabel di atas). |
+| `PLAN` (zona) | Warna kolom kategori di formulir resmi: I–II → Zona Merah, III–IV → Zona Kuning, V → Zona Hijau; DOA → Zona Hitam. |
+| `OLEH` | Pengguna SIMGOS dari akun yang memfinalkan (akun Form RM sumber SIMGOS, by LOGIN). Bila tak terhubung: ID cadangan `FORM_RM_TRIASE_OLEH_BAWAAN`. Tanpa keduanya → **baris tidak dibuat**, layar memberi tahu. |
+| `PERAWAT_ID` / `DOKTER_ID` | Bila NIP pengguna itu terdaftar sebagai perawat / dokter aktif. Selain itu kosong. |
+| `STATUS`, `TANGGAL_FINAL` | `2` (Sudah Final) dan waktu server SIMGOS. |
+| `KATEGORI_PEMERIKSAAN`, `KRITERIA`, `HANDOVER` | Bawaan tabel (1) dan kosong. |
+
+Baris buatan tercatat di arsip dengan status `DIBUAT` (seluruh isi yang ditulis), dan di audit
+`form-rm.triase-simrs.dibuat`. Bila arsip gagal, INSERT ikut dibatalkan.
+
 ## Arsip & pemulihan
 
 Setiap UPDATE ke SIMGOS diarsipkan di reporthub, tabel `form_rm_triase_simrs`:
@@ -70,21 +95,24 @@ Setiap UPDATE ke SIMGOS diarsipkan di reporthub, tabel `form_rm_triase_simrs`:
 - Simpan beruntun petugas yang sama dalam 10 menit digabung ke satu baris (`jumlah_kirim` bertambah; nilai lama = nilai paling awal).
 - Urutannya: kunci baris SIMGOS (`FOR UPDATE`) → UPDATE → **arsip** → commit. Bila arsip gagal, UPDATE SIMGOS ikut dibatalkan.
 - Pemulihan (saat lepas tautan) menandai baris arsip `DIPULIHKAN` + keterangan jumlah kunci yang dikembalikan dan dilewati.
+- Baris buatan (`DIBUAT`) yang dibatalkan karena lepas tautan / isian dibatalkan ditandai `DIBATALKAN`. Tidak ada DELETE di SIMGOS.
 
 ## Untuk IT
 
 1. **Migrasi** (wajib sebelum rilis): `node scripts/db/migrate-form-rm.mjs` (idempoten), lalu
    `npm run db:app:generate`. Di Docker: `docker compose run --rm migrate …` seperti biasa.
 2. **Sakelar pemati** tanpa rilis ulang: `FORM_RM_TRIASE_TULIS_SIMRS=0` di `.env`, lalu restart
-   aplikasi. Bawaannya aktif.
+   aplikasi. Bawaannya aktif. Mematikan pembaruan **dan** pembuatan baris.
+   Opsional `FORM_RM_TRIASE_OLEH_BAWAAN=<ID aplikasi.pengguna>` untuk akun Form RM yang tak
+   terhubung ke pengguna SIMGOS (mis. akun lokal).
 3. **Hak akun DB SIMGOS.** Saat ini aplikasi memakai akun dengan hak penuh. Disarankan akun
-   khusus dengan `SELECT, EXECUTE` (baca) ditambah `UPDATE` **hanya** pada
-   `medicalrecord.triage` (dan `regonline.task_action_antrian` untuk Antrean):
+   khusus dengan `SELECT, EXECUTE` (baca) ditambah `INSERT, UPDATE` **hanya** pada
+   `medicalrecord.triage` (dan `UPDATE` di `regonline.task_action_antrian` untuk Antrean):
    ```sql
-   GRANT UPDATE ON medicalrecord.triage TO 'reporthub_app'@'<host>';
+   GRANT INSERT, UPDATE ON medicalrecord.triage TO 'reporthub_app'@'<host>';
    ```
 4. Kode: pemetaan murni `src/server/modules/form-rm/triase.simrs.ts` (diuji
-   `triase.simrs.test.ts`), SQL `triase.simrs.dal.ts` (satu-satunya tempat UPDATE triage),
+   `triase.simrs.test.ts`), SQL `triase.simrs.dal.ts` (satu-satunya tempat INSERT/UPDATE triage),
    alur `triase.simrs.service.ts`.
 
 ## Anamnese di RM.04

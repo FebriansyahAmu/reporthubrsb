@@ -33,6 +33,7 @@ import { MuatUlangSimrs } from "./MuatUlangSimrs";
 import { KehadiranIsian } from "./KehadiranIsian";
 import { ID_PANEL_KONFLIK, PanelKonflik, PitaDariLain, PitaTertinggal } from "./PanelKonflik";
 import { RiwayatIsianDrawer } from "./RiwayatIsianDrawer";
+import { teksSinkronSimrs } from "./sinkronSimrs";
 import { StatusIsianBadge } from "./StatusIsianBadge";
 import { AsalIsianProvider } from "./TandaAsal";
 import { PitaTautan } from "./TautanIsian";
@@ -111,7 +112,14 @@ export function IsianFrame<T>({
   };
   const berhasil = (aksi: AksiIsian) => {
     setDialog(null);
-    toast.success(aksi === "BATALKAN" && !isian.tertaut ? PESAN_DITUTUP : PESAN_BERHASIL[aksi]);
+    const judul = aksi === "BATALKAN" && !isian.tertaut ? PESAN_DITUTUP : PESAN_BERHASIL[aksi];
+    // RM.04: hasil triase SIMRS ikut diumumkan di sini — baris status di halaman
+    // berubah saat dialog masih terbuka (halaman inert), jadi bisa tak terbaca.
+    const sinkron = k.sinkronAksi();
+    if (!sinkron) return toast.success(judul);
+    const t = teksSinkronSimrs(sinkron, false);
+    if (t.nada === "peringatan") toast.warning(judul, t.teks);
+    else toast.success(judul, t.teks);
   };
   // Perbandingan dihitung server atas isi TERSIMPAN → simpan dulu perubahan di layar.
   async function bukaSimrs() {

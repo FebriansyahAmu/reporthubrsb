@@ -8,7 +8,7 @@ import { bentukIsian, daunBeda, denganNilai, nilaiDi, rebase, susunUbah, tumpang
 import { daftarLabel } from "@/features/form-rm/label-kolom";
 import { definisiForm, type DefinisiForm } from "@/features/form-rm/registry";
 import type { AksiIsian, StatusIsian } from "@/features/form-rm/isian.status";
-import type { IsianForm, IzinIsian, KonflikKolom, RincianKonflik } from "@/server/modules/form-rm/isian.types";
+import type { IsianForm, IzinIsian, KonflikKolom, RincianKonflik, SinkronSimrs } from "@/server/modules/form-rm/isian.types";
 import { useKonteksIsian } from "./KonteksIsian";
 import { petaTtdBaru } from "./petaTtd";
 import { useAliranIsian, type KoneksiAliran } from "./useAliranIsian";
@@ -82,6 +82,8 @@ export type KendaliIsian<T> = {
   /** Simpan atas permintaan petugas + rincian hasilnya (untuk pemberitahuan). Simpan otomatis tidak memakai ini. */
   simpanManual: () => Promise<HasilSimpan>;
   jalankan: (aksi: AksiIsian, alasan?: string) => Promise<boolean>;
+  /** Hasil tulis-balik SIMRS dari aksi terakhir yang berhasil (RM.04 FINALKAN), null bila tak ada. */
+  sinkronAksi: () => SinkronSimrs | null;
   /** Terapkan nilai SIMRS terkini ke kolom terpilih; path yang diterapkan, atau null bila gagal. */
   terapkanSimrs: (kolom: string[]) => Promise<string[] | null>;
   /**
@@ -196,6 +198,8 @@ export function useIsian<T extends object>(
   const terkini = useRef(state);
   /** Permintaan simpan yang sedang berjalan (manual atau otomatis). */
   const proses = useRef<Promise<boolean> | null>(null);
+  /** Dibaca pemanggil sesaat setelah `jalankan` selesai (state isian belum tentu ter-render). */
+  const sinkronAksiTerakhir = useRef<SinkronSimrs | null>(null);
   /** Galat simpan terakhir — dibaca `simpanManual` tepat setelah janji simpan selesai (state galat belum tentu sudah dirender). */
   const galatTerakhir = useRef<GalatIsian | null>(null);
   const catatGalat = (g: GalatIsian): GalatIsian => {
@@ -571,14 +575,15 @@ export function useIsian<T extends object>(
       }
       setSibuk(aksi);
       setGalat(null);
-      terima(
-        await apiPost<IsianForm>(`/api/form-rm/isian/${isian.id}/aksi`, {
-          aksi,
-          rev: rev.current,
-          ...(alasan ? { alasan } : {}),
-          ...(gabung ? { konteks } : {}),
-        }),
-      );
+      sinkronAksiTerakhir.current = null;
+      const hasil = await apiPost<IsianForm>(`/api/form-rm/isian/${isian.id}/aksi`, {
+        aksi,
+        rev: rev.current,
+        ...(alasan ? { alasan } : {}),
+        ...(gabung ? { konteks } : {}),
+      });
+      sinkronAksiTerakhir.current = hasil.sinkronSimrs ?? null;
+      terima(hasil);
       return true;
     } catch (e) {
       const segar = gabung ? pesanSegar(e) : null;
@@ -705,6 +710,7 @@ export function useIsian<T extends object>(
     simpan: () => simpan(),
     simpanManual: () => simpanManual(),
     jalankan,
+    sinkronAksi: () => sinkronAksiTerakhir.current,
     terapkanSimrs,
     rampungkan: async () => ((await tuntaskanSimpan()) ? rev.current : null),
     gabung,
