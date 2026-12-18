@@ -7,6 +7,9 @@ import { SelectOther } from "@/components/ui/Select";
 import { SignaturePad } from "@/features/form-rm/SignaturePad";
 import { IsianFrame } from "@/features/form-rm/isian/IsianFrame";
 import { SaranNamaSaya } from "@/features/form-rm/isian/SaranNamaSaya";
+import { PilihDokterEdukator } from "@/features/form-rm/isian/PilihDokterEdukator";
+import { PratinjauQr } from "@/features/form-rm/isian/PratinjauQr";
+import { KATEGORI_DOKTER } from "@/features/form-rm/edukator-dokter";
 import { BidangIsian, useTerkunci } from "@/features/form-rm/isian/kunci";
 import { useIsian } from "@/features/form-rm/isian/useIsian";
 import {
@@ -506,6 +509,7 @@ function RincianKategori({
   const id = idKat(i);
   const reEdukasi = entry.evaluasi.includes("Re-Edukasi") || terisi(entry.tanggalReEdukasi);
   const tampilHubungan = entry.sasaran !== "Pasien" || terisi(entry.sasaranHubungan);
+  const dokter = entry.kategori === KATEGORI_DOKTER;
 
   // Pintasan sasaran: pasien sendiri, atau sasaran yang sama dengan kategori lain (umumnya keluarga yang sama).
   const cepatSasaran: PilihanCepat[] = [];
@@ -534,17 +538,25 @@ function RincianKategori({
     <div className="space-y-6 border-t border-border p-3 @md:p-4">
       <Kelompok judul="Pelaksanaan">
         <div className="grid grid-cols-1 gap-x-5 gap-y-4 @2xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div>
-            <KolomTeks
+          {dokter ? (
+            <PilihDokterEdukator
               id={TUJUAN.edukatorNama(i)}
-              label="Nama edukator"
-              wajib
               value={entry.edukatorNama}
               onChange={(v) => onPatch({ edukatorNama: v })}
-              placeholder="Petugas yang memberi edukasi"
             />
-            <SaranNamaSaya nama={entry.edukatorNama} onPilih={(v) => onPatch({ edukatorNama: v })} />
-          </div>
+          ) : (
+            <div>
+              <KolomTeks
+                id={TUJUAN.edukatorNama(i)}
+                label="Nama edukator"
+                wajib
+                value={entry.edukatorNama}
+                onChange={(v) => onPatch({ edukatorNama: v })}
+                placeholder="Petugas yang memberi edukasi"
+              />
+              <SaranNamaSaya nama={entry.edukatorNama} onPilih={(v) => onPatch({ edukatorNama: v })} />
+            </div>
+          )}
           <div>
             <LabelKolom htmlFor={TUJUAN.tanggalJam(i)} wajib>
               Tanggal &amp; jam edukasi
@@ -675,18 +687,28 @@ function RincianKategori({
       <Kelompok judul="Tanda tangan">
         <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
           <div className="min-w-0 space-y-2 rounded-[var(--radius-lg)] border border-border bg-surface-2/30 p-3">
-            <p className="text-sm font-semibold text-fg">Edukator</p>
-            <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-dashed border-border bg-surface px-3 py-2.5 text-xs text-fg-muted">
-              <QrCode className="size-8 shrink-0 text-fg-subtle" aria-hidden />
-              <span>
-                Tidak perlu digambar: saat dicetak otomatis menjadi <span className="font-medium text-fg">kode QR</span> berisi nama
-                edukator
-                {entry.edukatorNama ? (
+            <p className="text-sm font-semibold text-fg">{dokter ? "Edukator (dokter)" : "Edukator"}</p>
+            <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-dashed border-border bg-surface px-3 py-2.5 text-xs text-fg-muted">
+              {/* Kotak tetap 72 px: ikon → QR tanpa menggeser tata letak. */}
+              <div className="grid size-[72px] shrink-0 place-items-center rounded-[var(--radius-sm)] bg-white">
+                <PratinjauQr
+                  teks={entry.edukatorNama}
+                  label={`Kode QR berisi nama ${dokter ? "dokter" : "edukator"}: ${entry.edukatorNama.trim()}`}
+                  className="size-[72px]"
+                  cadangan={<QrCode className="size-8 text-fg-subtle" aria-hidden />}
+                />
+              </div>
+              <span className="min-w-0">
+                Tidak perlu digambar: tanda tangan {dokter ? "dokter" : "edukator"} dicetak sebagai{" "}
+                <span className="font-medium text-fg">kode QR</span> berisi nama {dokter ? "dokter" : "edukator"}
+                {entry.edukatorNama.trim() ? (
                   <>
                     {" "}
-                    (<span className="font-medium text-fg">{entry.edukatorNama}</span>)
+                    (<span className="font-medium text-fg">{entry.edukatorNama.trim()}</span>)
                   </>
-                ) : null}
+                ) : (
+                  <>, setelah {dokter ? "dokter dipilih" : "nama edukator diisi"}</>
+                )}
                 .
               </span>
             </div>

@@ -46,7 +46,8 @@ export const SARANA_OPTS = ["Leaflet", "Audiovisual", "Lisan"];
 export const PEMAHAMAN_OPTS = ["Sudah Mengerti", "Sudah Paham"];
 export const EVALUASI_OPTS = ["Re-Edukasi", "Sudah Mengerti", "Sudah Paham"];
 export const SASARAN_OPTS = ["Pasien", "Keluarga", "Lain-lain"];
-export const HUBUNGAN_OPTS = ["Istri", "Suami", "Anak", "Kakek", "Nenek", "Saudara", "Keluarga"];
+/** Hubungan dengan pasien — dipakai bersama RM.03 (penanggung jawab) & RM.21 (sasaran edukasi). */
+export const HUBUNGAN_OPTS = ["Istri", "Suami", "Ayah", "Ibu", "Anak", "Kakek", "Nenek", "Saudara", "Keluarga"];
 
 /** Opsi hambatan yang meniadakan opsi lain (memilihnya mengosongkan hambatan lain). */
 export const HAMBATAN_TIDAK_ADA = "Tidak Ada";
