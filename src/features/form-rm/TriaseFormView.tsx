@@ -9,6 +9,7 @@ import { IsianFrame } from "@/features/form-rm/isian/IsianFrame";
 import { SaranNamaSaya } from "@/features/form-rm/isian/SaranNamaSaya";
 import { TandaAsal } from "@/features/form-rm/isian/TandaAsal";
 import { BidangIsian, useTerkunci } from "@/features/form-rm/isian/kunci";
+import { teksSinkronSimrs, type NadaSinkron } from "@/features/form-rm/isian/sinkronSimrs";
 import { useIsian } from "@/features/form-rm/isian/useIsian";
 import {
   BagianLangkah,
@@ -510,7 +511,7 @@ function KepalaTriase({
   draf: boolean;
 }) {
   // Rujukan SIMRS dimuat saat halaman dibuka; setelah SIMRS disamakan, perbedaannya sudah tak berlaku.
-  const sudahSama = sinkron?.status === "terkirim" || sinkron?.status === "sama";
+  const sudahSama = sinkron?.status === "terkirim" || sinkron?.status === "sama" || sinkron?.status === "dibuat";
   const berbeda = !sudahSama && simrs?.kategori != null && kategori !== null && simrs.kategori !== kategori;
   return (
     <Card className="p-4">
@@ -556,7 +557,8 @@ function KepalaTriase({
           )}
         </div>
       )}
-      {draf && <StatusSinkronSimrs sinkron={sinkron} tertaut={tertaut} />}
+      {/* Tetap terpasang saat berganti ke FINAL agar hasil finalisasi tampil di wilayah status yang sama. */}
+      {(draf || sinkron) && <StatusSinkronSimrs sinkron={sinkron} tertaut={tertaut} draf={draf} />}
     </Card>
   );
 }
@@ -570,18 +572,15 @@ const jamWita = (iso: string) =>
  * kalimat status (diumumkan saat statusnya berubah); jam pembaruan di luar
  * wilayah itu agar simpan otomatis tiap beberapa detik tidak terus dibacakan.
  */
-function StatusSinkronSimrs({ sinkron, tertaut }: { sinkron: SinkronSimrs | null; tertaut: boolean }) {
-  const t = !tertaut
+function StatusSinkronSimrs({ sinkron, tertaut, draf }: { sinkron: SinkronSimrs | null; tertaut: boolean; draf: boolean }) {
+  const t: { nada: NadaSinkron; teks: string } = !tertaut
     ? { nada: "info", teks: "Belum tertaut ke pendaftaran — triase SIMRS ikut diperbarui setelah isian ditautkan." }
     : !sinkron
-      ? { nada: "info", teks: "Setiap simpan ikut memperbarui triase SIMRS pendaftaran ini (tanda vital, anamnese, kedatangan, kasus, kategori)." }
-      : {
-          terkirim: { nada: "ok", teks: "Triase SIMRS diperbarui mengikuti isian ini." },
-          sama: { nada: "ok", teks: "Triase SIMRS sudah sesuai dengan isian ini." },
-          "tidak-ada": { nada: "peringatan", teks: "Pendaftaran ini belum punya triase di SIMRS — isian tidak dikirim (tidak dibuat baru)." },
-          gagal: { nada: "peringatan", teks: "Triase SIMRS belum diperbarui — dicoba lagi pada simpan berikutnya." },
-          nonaktif: { nada: "info", teks: "Pengiriman ke triase SIMRS sedang dinonaktifkan." },
-        }[sinkron.status];
+      ? {
+          nada: "info",
+          teks: "Setiap simpan ikut memperbarui triase SIMRS pendaftaran ini (tanda vital, anamnese, kedatangan, kasus, kategori); bila belum ada, dibuat saat isian difinalkan.",
+        }
+      : teksSinkronSimrs(sinkron, draf);
   const Ikon = t.nada === "ok" ? CircleCheck : t.nada === "peringatan" ? CircleAlert : RefreshCw;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-3 text-[13px]">

@@ -17,12 +17,23 @@ export const env = {
   SIMGOS_REPORT_URL: process.env.SIMGOS_REPORT_URL,
   /** Tulis-balik RM.04 Triase → SIMGOS `medicalrecord.triage`. Bawaan AKTIF; "0"/"false"/"off" = matikan. */
   FORM_RM_TRIASE_TULIS_SIMRS: process.env.FORM_RM_TRIASE_TULIS_SIMRS,
+  FORM_RM_TRIASE_OLEH_BAWAAN: process.env.FORM_RM_TRIASE_OLEH_BAWAAN,
 } as const;
 
 /** Sakelar pemati tulis-balik triase ke SIMGOS (tanpa ubah kode / rilis ulang). */
 export function tulisTriaseSimrsAktif(): boolean {
   const v = env.FORM_RM_TRIASE_TULIS_SIMRS?.trim().toLowerCase();
   return !(v === "0" || v === "false" || v === "off");
+}
+
+/**
+ * ID `aplikasi.pengguna` SIMGOS cadangan untuk kolom `OLEH` triase yang dibuat
+ * Form RM bila akun pemfinal tak terhubung ke pengguna SIMGOS. Null = tanpa
+ * cadangan (triase tak dibuat, layar memberi tahu).
+ */
+export function penggunaTriaseBawaan(): number | null {
+  const n = Number(env.FORM_RM_TRIASE_OLEH_BAWAAN?.trim());
+  return Number.isInteger(n) && n > 0 && n <= 32767 ? n : null;
 }
 
 /** True bila koneksi SIMGOS read-only tersedia. */

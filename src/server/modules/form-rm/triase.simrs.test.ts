@@ -3,11 +3,16 @@ import { emptyTriaseForm } from "@/features/form-rm/triase.constants";
 import type { TriaseForm } from "./form-rm.types";
 import {
   gabungArsip,
+  isiTriaseBaru,
+  kerangkaTriase,
+  KOLOM_TRIASE_BARU,
   kunciUbah,
   PETA_KRITERIA,
   rencanaPulihkan,
   rencanaTulisTriase,
   uraiKunci,
+  waktuSql,
+  zonaTriase,
   type JsonTriase,
   type UbahTriase,
 } from "./triase.simrs";
@@ -248,5 +253,93 @@ describe("arsip & pemulihan", () => {
       cur[u.path[u.path.length - 1]] = u.baru;
     }
     expect(sesudah).toEqual(awal);
+  });
+});
+
+describe("baris triase baru (saat FINAL)", () => {
+  const isianFinal = (ubah: Partial<TriaseForm> = {}): TriaseForm => ({
+    ...emptyTriaseForm(),
+    kedatanganWaktu: "2026-12-18T09:15",
+    caraDatang: "Ambulans",
+    keluhanUtama: "Sesak napas",
+    anamneseTerpimpin: "Sejak pagi",
+    kasus: "Trauma",
+    kecelakaan: ["Kecelakaan Lalu Lintas"],
+    tdSistolik: "150",
+    tdDiastolik: "90",
+    nadi: "110",
+    pernapasan: "28",
+    suhu: "37,8",
+    saturasi: "93",
+    kriteria: ["2b3", "2c3"],
+    waktuTriase: "2026-12-18T09:20",
+    petugasNama: "Petugas",
+    ...ubah,
+  });
+
+  it("kerangka memuat semua kolom JSON, bendera 0, teks kosong, label kesadaran tetap", () => {
+    const k = kerangkaTriase();
+    expect(Object.keys(k).sort()).toEqual([...KOLOM_TRIASE_BARU].sort());
+    expect(k.URGENT.CHECKED).toBe(0);
+    expect(k.RESUSITASI.KESADARAN).toBe("Tidak Sadar");
+    expect(k.NON_URGENT.KESADARAN).toBe("Sadar");
+    expect(k.DOA).toEqual({ CHECKED: 0, KESADARAN: "Pupil Midriasis Total Kaku Mayat" });
+    expect((k.EMERGENCY.SIRKULASI as Record<string, number>).NYERI_BERAT).toBe(0);
+    // Setiap padanan kriteria ada di kerangka (kalau tidak, kriteria itu diam-diam tak tertulis).
+    for (const p of PETA_KRITERIA) expect((k[p.kolom][p.path[0]] as Record<string, unknown>)[p.path[1]]).toBe(0);
+  });
+
+  it("kerangka selalu salinan baru (tak berbagi objek)", () => {
+    const a = kerangkaTriase();
+    (a.URGENT.JALAN_NAPAS as Record<string, number>).JALAN_NAPAS_BEBAS = 1;
+    expect((kerangkaTriase().URGENT.JALAN_NAPAS as Record<string, number>).JALAN_NAPAS_BEBAS).toBe(0);
+  });
+
+  it("isi dari isian: TTV/anamnese teks, kasus & kategori angka, waktu & zona", () => {
+    const b = isiTriaseBaru(isianFinal());
+    expect(b.json.TANDA_VITAL).toMatchObject({ SISTOLE: "150", DIASTOLE: "90", FREK_NADI: "110", FREK_NAFAS: "28", SUHU: "37,8", SKALA_NYERI: "" });
+    expect(b.json.ANAMNESE).toEqual({ KELUHAN_UTAMA: "Sesak napas", TERPIMPIN: "Sejak pagi" });
+    expect(b.json.KEDATANGAN).toMatchObject({ TANGGAL: "2026-12-18 09:15:00", ALAT_TRANSPORTASI: "AMBULANS", JENIS: 1 });
+    expect(b.json.KASUS).toEqual({ JENIS: 1, DIMANA: "", LAKA_LANTAS: 1 });
+    expect(b.json.EMERGENCY.CHECKED).toBe(1);
+    expect(b.json.URGENT.CHECKED).toBe(0);
+    expect(b.json.EMERGENCY.PERNAPASAN).toMatchObject({ WHEEZING: 1, DISTRESS_PERNAPASAN: 0 });
+    expect(b.json.EMERGENCY.SIRKULASI).toMatchObject({ PUCAT: 1, AKRAL_DINGIN: 0 });
+    expect(b.json.DOA.CHECKED).toBe(0);
+    expect(b.plan).toBe(1); // Kategori II = merah
+    expect(b.tanggal).toBe("2026-12-18 09:20:00");
+    expect(b.jumlah).toBeGreaterThan(10);
+    // SpO2 tak punya kolom di triage → tak muncul di JSON mana pun.
+    expect(JSON.stringify(b.json)).not.toContain("93");
+  });
+
+  it("isian baru = konvergen: rencana pembaruan atas baris hasilnya kosong", () => {
+    const f = isianFinal();
+    expect(rencanaTulisTriase(f, isiTriaseBaru(f).json)).toEqual([]);
+  });
+
+  it("zona mengikuti warna kategori formulir resmi; DOA = hitam", () => {
+    expect(zonaTriase({ doa: false, kriteria: ["1a1"], kesadaran: "" })).toBe(1);
+    expect(zonaTriase({ doa: false, kriteria: ["3a1"], kesadaran: "" })).toBe(2);
+    expect(zonaTriase({ doa: false, kriteria: ["4a1"], kesadaran: "" })).toBe(2);
+    expect(zonaTriase({ doa: false, kriteria: ["5a1"], kesadaran: "" })).toBe(3);
+    expect(zonaTriase({ doa: true, kriteria: ["3a1"], kesadaran: "" })).toBe(4);
+    expect(zonaTriase({ doa: false, kriteria: [], kesadaran: "" })).toBeNull();
+  });
+
+  it("waktu SQL hanya dari format lokal sah", () => {
+    expect(waktuSql("2026-12-18T09:20")).toBe("2026-12-18 09:20:00");
+    expect(waktuSql(" 2026-12-18T09:20 ")).toBe("2026-12-18 09:20:00");
+    expect(waktuSql("")).toBeNull();
+    expect(waktuSql("2026-12-18 09:20'; DROP")).toBeNull();
+  });
+
+  it("isian minim (kolom kosong) tetap menghasilkan kerangka utuh tanpa menebak nilai", () => {
+    const b = isiTriaseBaru({ ...emptyTriaseForm(), kriteria: ["5a1"], waktuTriase: "2026-12-18T10:00" });
+    expect(b.json.TANDA_VITAL.SISTOLE).toBe("");
+    expect(b.json.ANAMNESE.KELUHAN_UTAMA).toBe("");
+    expect(b.json.KEDATANGAN.TANGGAL).toBe("");
+    expect(b.json.NON_URGENT.CHECKED).toBe(1);
+    expect(b.plan).toBe(3);
   });
 });
