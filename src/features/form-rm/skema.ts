@@ -36,6 +36,7 @@ import {
   EMERGENCY_OPTS,
   KASUS_OPTS,
   KECELAKAAN_OPTS,
+  MAKS_ANAMNESE,
   TRIASE_KRITERIA_ID,
 } from "./triase.constants";
 
@@ -212,6 +213,9 @@ export const triaseFormSchema = z.strictObject({
   kedatanganWaktu: str(30),
   caraDatang: z.enum(["", ...CARA_DATANG_OPTS]).default(""),
   caraDatangLain: str(80),
+  // Teks SIMRS terpanjang ±510 karakter → batas longgar agar isi otomatis tak pernah ditolak.
+  keluhanUtama: str(MAKS_ANAMNESE),
+  anamneseTerpimpin: str(MAKS_ANAMNESE),
   kasus: z.enum(["", ...KASUS_OPTS]).default(""),
   kecelakaan: z.array(z.enum(KECELAKAAN_OPTS)).max(KECELAKAAN_OPTS.length).default([]),
   doa: z.boolean().default(false),

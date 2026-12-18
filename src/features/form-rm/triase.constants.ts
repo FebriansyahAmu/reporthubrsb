@@ -22,6 +22,8 @@ export const KECELAKAAN_OPTS = [
   "Kecelakaan Pejalan Kaki",
 ] as const;
 export const EMERGENCY_OPTS = ["True Emergency", "False Emergency"] as const;
+/** Batas karakter keluhan utama & anamnese terpimpin (teks SIMRS terpanjang ±510). */
+export const MAKS_ANAMNESE = 1000;
 
 export type TriaseKat = 1 | 2 | 3 | 4 | 5;
 
@@ -164,6 +166,8 @@ export function emptyTriaseForm(): TriaseForm {
     kedatanganWaktu: "",
     caraDatang: "",
     caraDatangLain: "",
+    keluhanUtama: "",
+    anamneseTerpimpin: "",
     kasus: "",
     kecelakaan: [],
     doa: false,
@@ -235,6 +239,7 @@ export function kekuranganTriase(d: DataSyaratTriase): SyaratTriase[] {
 /** Urutan langkah layar isian (= urutan alur di meja triase; cetak tidak memakai ini). */
 export const LANGKAH_TRIASE = [
   { id: "kedatangan", judul: "Kedatangan", singkat: "Kedatangan" },
+  { id: "anamnese", judul: "Anamnese", singkat: "Anamnese" },
   { id: "kasus", judul: "Jenis kasus", singkat: "Kasus" },
   { id: "ttv", judul: "Tanda-tanda vital", singkat: "Tanda vital" },
   { id: "pemeriksaan", judul: "Pemeriksaan triase", singkat: "Pemeriksaan" },
@@ -268,6 +273,7 @@ export function ringkasLangkahTriase(
   const isi = (s: string) => s.trim() !== "";
   const caraOk = isi(d.caraDatang) && (d.caraDatang !== "Lain-lain" || isi(d.caraDatangLain));
   const nDatang = [isi(d.kedatanganWaktu), caraOk].filter(Boolean).length;
+  const nAnamnese = [isi(d.keluhanUtama), isi(d.anamneseTerpimpin)].filter(Boolean).length;
   const nTtv = TTV_SEMUA.filter((c) => isi(d[c])).length;
   const nUtama = TTV_UTAMA.filter((c) => isi(d[c])).length;
   const kat = hitungKategori(d);
@@ -275,6 +281,12 @@ export function ringkasLangkahTriase(
   const nHasil = [isi(d.emergency), isi(d.waktuTriase), isi(d.petugasNama), d.petugasTtd !== ""].filter(Boolean).length;
   return {
     kedatangan: { status: statusDari(nDatang, 2), ket: `${nDatang} dari 2 terisi`, kurang: 2 - nDatang },
+    // Keluhan utama = inti anamnese; anamnese terpimpin melengkapi (tak menahan status lengkap).
+    anamnese: {
+      status: isi(d.keluhanUtama) ? "lengkap" : nAnamnese > 0 ? "sebagian" : "kosong",
+      ket: isi(d.keluhanUtama) ? `${nAnamnese} dari 2 terisi` : "Keluhan utama belum diisi",
+      kurang: isi(d.keluhanUtama) ? 0 : 1,
+    },
     kasus: {
       status: kasusOk ? "lengkap" : d.kecelakaan.length ? "sebagian" : "kosong",
       ket: d.doa ? "DOA" : isi(d.kasus) ? d.kasus + (d.kecelakaan.length ? ` · ${d.kecelakaan.length} kecelakaan` : "") : "Belum dipilih",

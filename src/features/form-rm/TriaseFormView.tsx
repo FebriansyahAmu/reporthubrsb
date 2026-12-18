@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BedDouble, CheckCheck, CircleAlert, HeartOff, Info, Stethoscope, Timer } from "lucide-react";
+import { Activity, BedDouble, CheckCheck, CircleAlert, CircleCheck, HeartOff, Info, RefreshCw, Stethoscope, Timer } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { nowLocalDateTime } from "@/components/ui/DatePicker";
@@ -16,6 +16,7 @@ import {
   KakiLangkah,
   KolomTeks,
   KolomWaktu,
+  LabelKolom,
   LencanaLangkah,
   SyaratFinal,
   TataLetakLangkah,
@@ -33,6 +34,7 @@ import {
   KECELAKAAN_OPTS,
   LANGKAH_SYARAT_TRIASE,
   LANGKAH_TRIASE,
+  MAKS_ANAMNESE,
   SYARAT_FINAL_TRIASE,
   TRIASE_ASPEK,
   TRIASE_KATEGORI,
@@ -53,10 +55,10 @@ import {
 } from "@/features/form-rm/triase.constants";
 import { cn } from "@/lib/cn";
 import type { FormRmHeader, TriaseForm, TriaseSimrs } from "@/server/modules/form-rm/form-rm.types";
-import type { IsianForm, IzinIsian } from "@/server/modules/form-rm/isian.types";
+import type { IsianForm, IzinIsian, SinkronSimrs } from "@/server/modules/form-rm/isian.types";
 
 /* Tata letak isian RM.04 (tampilan pengisian saja — cetak tetap TriaseDocument):
- * 5 langkah seperti alur di meja triase, navigasi langkah lengket (scrollspy),
+ * 6 langkah seperti alur di meja triase, navigasi langkah lengket (scrollspy),
  * panel "Syarat finalisasi" (sumber tunggal `kekuranganTriase` = registri
  * server) yang membawa ke kolomnya. Matriks pemeriksaan = satu <table>
  * semantik: kolom kategori di wadah lebar, bertumpuk per aspek (A-B-C-D) di
@@ -198,7 +200,14 @@ export function TriaseFormView({
   return (
     <IsianFrame kendali={kendali} aksen={kategori ? <KatPill kat={kategori} compact /> : form.doa ? <PilDoa /> : null}>
       <TataLetakLangkah langkah={langkah} samping={draf && <SyaratFinal butir={butir} idJudul="rm04-syarat-judul" />}>
-        <KepalaTriase header={header} simrs={simrs} kategori={kategori} />
+        <KepalaTriase
+          header={header}
+          simrs={simrs}
+          kategori={kategori}
+          sinkron={kendali.isian.sinkronSimrs ?? null}
+          tertaut={kendali.isian.tertaut}
+          draf={kendali.isian.status === "DRAF"}
+        />
 
         {/* ------------------------------------------------ 1. Kedatangan */}
         <BagianLangkah {...kartu("kedatangan")} judul="Kedatangan" ket="Waktu pasien tiba di IGD dan cara datang.">
@@ -242,7 +251,39 @@ export function TriaseFormView({
           {kaki("kedatangan")}
         </BagianLangkah>
 
-        {/* ------------------------------------------------ 2. Jenis kasus */}
+        {/* ------------------------------------------------ 2. Anamnese */}
+        <BagianLangkah
+          {...kartu("anamnese")}
+          judul="Anamnese"
+          ket="Keluhan utama saat tiba dan anamnese terpimpin — ikut tercetak dan dikirim ke triase SIMRS."
+        >
+          <BidangIsian>
+            <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
+              <KolomAnamnese
+                id="rm04-keluhan"
+                label="Keluhan utama"
+                asal="keluhanUtama"
+                value={form.keluhanUtama}
+                onChange={(v) => set("keluhanUtama", v)}
+                bantuan="Keluhan yang membuat pasien datang ke IGD."
+                placeholder="Mis. nyeri dada kiri sejak 2 jam"
+              />
+              <KolomAnamnese
+                id="rm04-terpimpin"
+                label="Anamnese terpimpin"
+                asal="anamneseTerpimpin"
+                opsional
+                value={form.anamneseTerpimpin}
+                onChange={(v) => set("anamneseTerpimpin", v)}
+                bantuan="Onset, lokasi, durasi, gejala penyerta, riwayat penyakit, obat, dan alergi."
+                placeholder="Mis. nyeri menjalar ke lengan kiri, keringat dingin, riwayat hipertensi"
+              />
+            </div>
+          </BidangIsian>
+          {kaki("anamnese")}
+        </BagianLangkah>
+
+        {/* ------------------------------------------------ 3. Jenis kasus */}
         <BagianLangkah
           {...kartu("kasus")}
           judul="Jenis kasus"
@@ -297,7 +338,7 @@ export function TriaseFormView({
           {kaki("kasus")}
         </BagianLangkah>
 
-        {/* ------------------------------------------------ 3. Tanda-tanda vital */}
+        {/* ------------------------------------------------ 4. Tanda-tanda vital */}
         <BagianLangkah
           {...kartu("ttv")}
           judul="Tanda-tanda vital"
@@ -345,7 +386,7 @@ export function TriaseFormView({
           {kaki("ttv")}
         </BagianLangkah>
 
-        {/* ------------------------------------------------ 4. Pemeriksaan */}
+        {/* ------------------------------------------------ 5. Pemeriksaan */}
         <BagianLangkah
           {...kartu("pemeriksaan")}
           judul="Pemeriksaan triase"
@@ -372,7 +413,7 @@ export function TriaseFormView({
           {kaki("pemeriksaan")}
         </BagianLangkah>
 
-        {/* ------------------------------------------------ 5. Hasil & tanda tangan */}
+        {/* ------------------------------------------------ 6. Hasil & tanda tangan */}
         <BagianLangkah
           {...kartu("hasil")}
           judul="Hasil triase & tanda tangan"
@@ -452,8 +493,25 @@ function fmtLokal(s: string): string {
 }
 
 /** Identitas pasien + rujukan triase SIMRS (baca-saja) dan peringatan bila kategori berbeda. */
-function KepalaTriase({ header, simrs, kategori }: { header: FormRmHeader; simrs: TriaseSimrs | null; kategori: TriaseKat | null }) {
-  const berbeda = simrs?.kategori != null && kategori !== null && simrs.kategori !== kategori;
+function KepalaTriase({
+  header,
+  simrs,
+  kategori,
+  sinkron,
+  tertaut,
+  draf,
+}: {
+  header: FormRmHeader;
+  simrs: TriaseSimrs | null;
+  kategori: TriaseKat | null;
+  /** Hasil tulis-balik SIMRS simpan terakhir (sesi ini). */
+  sinkron: SinkronSimrs | null;
+  tertaut: boolean;
+  draf: boolean;
+}) {
+  // Rujukan SIMRS dimuat saat halaman dibuka; setelah SIMRS disamakan, perbedaannya sudah tak berlaku.
+  const sudahSama = sinkron?.status === "terkirim" || sinkron?.status === "sama";
+  const berbeda = !sudahSama && simrs?.kategori != null && kategori !== null && simrs.kategori !== kategori;
   return (
     <Card className="p-4">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-4">
@@ -498,7 +556,98 @@ function KepalaTriase({ header, simrs, kategori }: { header: FormRmHeader; simrs
           )}
         </div>
       )}
+      {draf && <StatusSinkronSimrs sinkron={sinkron} tertaut={tertaut} />}
     </Card>
+  );
+}
+
+/** Jam dinding WITA dari ISO server ("08.05"). */
+const jamWita = (iso: string) =>
+  new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Makassar" }).format(new Date(iso));
+
+/**
+ * Status tulis-balik ke triase SIMRS. Wilayah `role=status` hanya berisi
+ * kalimat status (diumumkan saat statusnya berubah); jam pembaruan di luar
+ * wilayah itu agar simpan otomatis tiap beberapa detik tidak terus dibacakan.
+ */
+function StatusSinkronSimrs({ sinkron, tertaut }: { sinkron: SinkronSimrs | null; tertaut: boolean }) {
+  const t = !tertaut
+    ? { nada: "info", teks: "Belum tertaut ke pendaftaran — triase SIMRS ikut diperbarui setelah isian ditautkan." }
+    : !sinkron
+      ? { nada: "info", teks: "Setiap simpan ikut memperbarui triase SIMRS pendaftaran ini (tanda vital, anamnese, kedatangan, kasus, kategori)." }
+      : {
+          terkirim: { nada: "ok", teks: "Triase SIMRS diperbarui mengikuti isian ini." },
+          sama: { nada: "ok", teks: "Triase SIMRS sudah sesuai dengan isian ini." },
+          "tidak-ada": { nada: "peringatan", teks: "Pendaftaran ini belum punya triase di SIMRS — isian tidak dikirim (tidak dibuat baru)." },
+          gagal: { nada: "peringatan", teks: "Triase SIMRS belum diperbarui — dicoba lagi pada simpan berikutnya." },
+          nonaktif: { nada: "info", teks: "Pengiriman ke triase SIMRS sedang dinonaktifkan." },
+        }[sinkron.status];
+  const Ikon = t.nada === "ok" ? CircleCheck : t.nada === "peringatan" ? CircleAlert : RefreshCw;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-3 text-[13px]">
+      <Ikon
+        className={cn("size-4 shrink-0", t.nada === "ok" ? "text-success" : t.nada === "peringatan" ? "text-warning" : "text-fg-subtle")}
+        aria-hidden
+      />
+      <p role="status" className={cn("min-w-0", t.nada === "peringatan" ? "font-medium text-warning" : "text-fg-muted")}>
+        {t.teks}
+      </p>
+      {sinkron?.status === "terkirim" && (
+        <span className="text-fg-subtle">
+          · pukul {jamWita(sinkron.waktu)} WITA ({sinkron.jumlah} kolom)
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Teks panjang anamnese: tinggi mengikuti isi (field-sizing), hitungan karakter saat mendekati batas. */
+function KolomAnamnese({
+  id,
+  label,
+  asal,
+  opsional,
+  value,
+  onChange,
+  bantuan,
+  placeholder,
+}: {
+  id: string;
+  label: string;
+  asal: string;
+  opsional?: boolean;
+  value: string;
+  onChange: (v: string) => void;
+  bantuan: string;
+  placeholder: string;
+}) {
+  const dekatBatas = value.length > MAKS_ANAMNESE * 0.8;
+  return (
+    <div className="min-w-0">
+      <LabelKolom htmlFor={id} asal={asal} opsional={opsional}>
+        {label}
+      </LabelKolom>
+      <textarea
+        id={id}
+        name={id}
+        rows={3}
+        value={value}
+        maxLength={MAKS_ANAMNESE}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-describedby={`${id}-bantuan`}
+        // field-sizing: tinggi mengikuti isi (±3–10 baris); peramban lama tetap 3 baris + gulir.
+        className="block min-h-[5.25rem] max-h-[15rem] w-full resize-y rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2 text-sm text-fg [field-sizing:content] placeholder:text-fg-subtle focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring/40 pointer-coarse:text-base"
+      />
+      <p id={`${id}-bantuan`} className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-fg-subtle">
+        <span>{bantuan}</span>
+        {dekatBatas && (
+          <span className="tabular-nums">
+            {value.length}/{MAKS_ANAMNESE} karakter
+          </span>
+        )}
+      </p>
+    </div>
   );
 }
 

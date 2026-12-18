@@ -14,6 +14,7 @@ const lengkap = () => ({
   ...emptyTriaseForm(),
   kedatanganWaktu: "2026-11-19T08:00",
   caraDatang: "Sendiri" as const,
+  keluhanUtama: "Demam",
   kasus: "Non Trauma" as const,
   tdSistolik: "120",
   tdDiastolik: "80",
@@ -63,6 +64,13 @@ describe("RM.04 Triase — status langkah layar isian", () => {
     for (const l of LANGKAH_TRIASE) expect(r[l.id].status, l.id).toBe("lengkap");
     expect(r.pemeriksaan.ket).toBe("Hasil Kategori V");
     expect(r.ttv.ket).toBe("6 dari 6 terisi");
+  });
+
+  it("anamnese: keluhan utama menentukan lengkap; terpimpin saja = sebagian", () => {
+    const d = emptyTriaseForm();
+    expect(ringkasLangkahTriase({ ...d, anamneseTerpimpin: "Mual" }).anamnese).toEqual({ status: "sebagian", ket: "Keluhan utama belum diisi", kurang: 1 });
+    expect(ringkasLangkahTriase({ ...d, keluhanUtama: "Demam" }).anamnese).toEqual({ status: "lengkap", ket: "1 dari 2 terisi", kurang: 0 });
+    expect(ringkasLangkahTriase({ ...d, keluhanUtama: " " }).anamnese.status).toBe("kosong");
   });
 
   it("cara datang 'Lain-lain' tanpa keterangan belum dihitung", () => {

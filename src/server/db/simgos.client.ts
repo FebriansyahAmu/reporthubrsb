@@ -13,6 +13,10 @@ import { env, requireSimgosUrl } from "@/server/lib/env";
  * ⚠️ Hanya file `*.dal.ts` yang boleh mengimport `simgos` (konvensi layering).
  * ⚠️ DILARANG memakai method tulis (`$executeRaw*`, `create/update/delete/upsert`).
  *    User DB `reporthub_ro` pun hanya diberi GRANT SELECT, EXECUTE.
+ *    PENGECUALIAN yang disetujui user (UPDATE isi baris by PK, tanpa DDL):
+ *      1. `antrean/antrean.write.dal.ts` — regonline.task_action_antrian.TANGGAL
+ *      2. `form-rm/triase.simrs.dal.ts` — medicalrecord.triage (RM.04, arsip di reporthub)
+ *    Akun DB produksi untuk ini butuh GRANT UPDATE pada tabel itu saja.
  */
 const globalForSimgos = globalThis as unknown as {
   simgosClient?: PrismaClient;

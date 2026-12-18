@@ -27,6 +27,7 @@ import {
 } from "./isian.service";
 import { jendelaKandidat, kandidatDari, waktuAcuan } from "./isian.tautan.waktu";
 import type { AktorForm, DaftarKandidatTautan, IsianForm } from "./isian.types";
+import { pulihkanTriaseSimrs, tulisTriaseSimrs } from "./triase.simrs.service";
 
 /**
  * ISIAN SEBELUM PASIEN TERDAFTAR (mis. triase pasien yang baru tiba di IGD).
@@ -221,7 +222,10 @@ export async function tautkanIsian(id: string, input: TautkanInput, aktor: Aktor
     });
 
   await auditIsian(aktor, "tautkan", hasil);
-  return keDto(hasil);
+  const dto = keDto(hasil);
+  // RM.04: begitu tertaut, triase SIMRS pendaftaran itu disamakan dengan isian.
+  const sinkron = await tulisTriaseSimrs(dto, aktor);
+  return sinkron ? { ...dto, sinkronSimrs: sinkron } : dto;
 }
 
 /* ------------------------------------------------------------ lepas tautan */
@@ -270,5 +274,7 @@ export async function lepasTautan(id: string, input: LepasTautanInput, aktor: Ak
   });
 
   await auditIsian(aktor, "lepas-tautan", hasil, { nopenSebelum });
+  // Salah pasien: kembalikan triase SIMRS pasien itu ke nilai sebelum ditulis dari isian ini.
+  if (row.formKode === "RM.04") await pulihkanTriaseSimrs(id, nopenSebelum, aktor);
   return keDto(hasil);
 }

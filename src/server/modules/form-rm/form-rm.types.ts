@@ -283,6 +283,9 @@ export type TriaseForm = {
   kedatanganWaktu: string;
   caraDatang: "" | "Sendiri" | "Ambulans" | "Diantar" | "Lain-lain";
   caraDatangLain: string;
+  // Anamnese (format SIMRS `medicalrecord.triage.ANAMNESE`)
+  keluhanUtama: string;
+  anamneseTerpimpin: string;
   // Jenis kasus
   kasus: "" | "Non Trauma" | "Trauma";
   /** Jenis kecelakaan (boleh lebih dari satu) — hanya bermakna bila Trauma. */
