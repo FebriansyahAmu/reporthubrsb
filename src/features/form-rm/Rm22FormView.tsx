@@ -44,6 +44,8 @@ import {
   ubahIsiInformasi,
 } from "@/features/form-rm/persetujuan/bidang";
 import { kosong, lengkapiInformasi, type IdInformasi } from "@/features/form-rm/persetujuan/informasi";
+import { terapkanTemplate, type IdTemplate, type IsiTemplate } from "@/features/form-rm/persetujuan/template";
+import { TemplateInformasi } from "@/features/form-rm/persetujuan/TemplateInformasi";
 import { tujuanPesan } from "@/features/form-rm/persetujuan/tujuan";
 import {
   LANGKAH_RM22,
@@ -166,6 +168,16 @@ export function Rm22FormView({ isian, header, izin }: { isian: IsianForm; header
     });
   }
 
+  /** Template isi informasi: baris terpilih saja; tindakan pernyataan ikut no. 3 seperti saat diketik. */
+  function terapkanTemplateInformasi(isi: IsiTemplate, pilih: IdTemplate[]) {
+    setForm((f) => {
+      const informasi = terapkanTemplate(f.informasi, isi, pilih);
+      const lama = f.informasi.tindakan.isi;
+      const ikut = informasi.tindakan.isi !== lama && (kosong(f.tindakan) || f.tindakan === lama);
+      return { ...f, informasi, ...(ikut ? { tindakan: informasi.tindakan.isi.slice(0, 300) } : {}) };
+    });
+  }
+
   /** TTD pernyataan & saksi terikat pada lembar → ganti lembar mengosongkannya (dengan konfirmasi). */
   function pilihLembar(l: LembarRm22) {
     if (form.lembar === l) return;
@@ -229,6 +241,7 @@ export function Rm22FormView({ isian, header, izin }: { isian: IsianForm; header
           aksi={<MeterInformasi informasi={form.informasi} />}
         >
           <BidangIsian>
+            <TemplateInformasi form="RM.22" informasi={form.informasi} onTerapkan={terapkanTemplateInformasi} />
             <TabelInformasi
               awalan={AWALAN}
               informasi={form.informasi}
