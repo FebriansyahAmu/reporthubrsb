@@ -1,0 +1,806 @@
+{
+  "formKode": "RM.22",
+  "catatan": "Template isian 'Jenis & isi informasi' RM.22 (baris 3-10 + Lain-lain; diagnosis & dasar diagnosis tetap per pasien). Unsur mengikuti UU 17/2023 Pasal 293 ayat (3) dan Permenkes 290/2008 Pasal 7 ayat (3); 'risiko bila tidak dilakukan' ditulis di baris Alternatif & Risiko. Daftar tindakan dipilih dari katalog master.tindakan SIMGOS, SMF, dan ruangan RSUD Boltim. Bahasa awam + istilah medis dalam kurung. Isi WAJIB ditinjau Komite Medik sebelum dipakai luas. Lihat docs/form-rm-rm22-template-informasi.md.",
+  "template": [
+    {
+      "kode": "apendektomi",
+      "nama": "Apendektomi (operasi usus buntu)",
+      "kelompok": "Bedah",
+      "kataKunci": "usus buntu, appendix, appendektomi, apendisitis, appendicitis",
+      "isi": {
+        "tindakan": "Apendektomi (operasi pengangkatan usus buntu)",
+        "indikasi": "Radang usus buntu (apendisitis) akut atau pecah yang memerlukan operasi",
+        "tataCara": "Dengan pembiusan, perut kanan bawah disayat, usus buntu dipotong dan diangkat, lalu luka dijahit",
+        "tujuan": "Terapeutik: membuang sumber infeksi dan mencegah usus buntu pecah",
+        "risiko": "Nyeri luka operasi, perdarahan, infeksi luka, reaksi obat bius",
+        "komplikasi": "Abses/nanah di rongga perut, kebocoran tunggul usus, perlengketan usus",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Antibiotik saja pada kasus tertentu (bisa kambuh). Bila tidak dioperasi: usus buntu dapat pecah dan infeksi menyebar ke seluruh perut"
+      }
+    },
+    {
+      "kode": "herniorafi",
+      "nama": "Herniotomi / herniorafi (operasi hernia)",
+      "kelompok": "Bedah",
+      "kataKunci": "hernia, burut, turun berok, hernioraphy, herniotomi, hernioplasti, inguinal",
+      "isi": {
+        "tindakan": "Herniotomi dan herniorafi (operasi hernia/turun berok)",
+        "indikasi": "Hernia yang menimbulkan keluhan atau berisiko terjepit (inkarserata/strangulata)",
+        "tataCara": "Dengan pembiusan, lipat paha disayat, kantong hernia diangkat, dinding perut diperkuat dengan jahitan/jaring (mesh)",
+        "tujuan": "Terapeutik: mengembalikan isi hernia dan mencegah usus terjepit",
+        "risiko": "Nyeri, memar/bengkak lipat paha atau skrotum, perdarahan, infeksi luka",
+        "komplikasi": "Hernia kambuh, nyeri lipat paha menetap, gangguan buang air kecil, cedera saluran sperma",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Observasi dan penyangga hernia (tidak menyembuhkan). Bila tidak dioperasi: hernia dapat membesar atau terjepit dan merusak usus"
+      }
+    },
+    {
+      "kode": "laparotomi-eksplorasi",
+      "nama": "Laparotomi eksplorasi",
+      "kelompok": "Bedah",
+      "kataKunci": "laparotomi, buka perut, eksplorasi, peritonitis, trauma abdomen, perforasi, akut abdomen",
+      "isi": {
+        "tindakan": "Laparotomi eksplorasi (operasi membuka rongga perut)",
+        "indikasi": "Kegawatan perut (peritonitis, perdarahan dalam, perforasi, trauma perut) yang memerlukan operasi",
+        "tataCara": "Dengan bius umum, perut disayat di garis tengah, organ diperiksa dan ditangani, rongga perut dibersihkan, lalu dijahit",
+        "tujuan": "Diagnostik dan terapeutik: menemukan dan mengatasi penyebab kegawatan perut",
+        "risiko": "Nyeri luka, perdarahan, infeksi luka, reaksi obat bius, mungkin perlu transfusi darah",
+        "komplikasi": "Kebocoran usus, abses perut, luka operasi terbuka, perlengketan usus, perlu operasi ulang atau ICU",
+        "prognosis": "Bergantung penyebab dan kondisi umum (dubia)",
+        "alternatif": "Tidak ada alternatif setara pada kegawatan perut. Bila tidak dilakukan: kondisi dapat memburuk hingga syok dan mengancam nyawa"
+      }
+    },
+    {
+      "kode": "debridemen",
+      "nama": "Debridemen luka",
+      "kelompok": "Bedah",
+      "kataKunci": "debridement, luka kotor, luka bakar, nekrosis, ulkus, gangren, luka diabetes",
+      "isi": {
+        "tindakan": "Debridemen (pembersihan luka dan pembuangan jaringan mati)",
+        "indikasi": "Luka kotor, terinfeksi, atau berisi jaringan mati (luka trauma, luka bakar, luka diabetes)",
+        "tataCara": "Dengan pembiusan lokal/umum, luka dicuci, jaringan mati dan kotoran dibuang, lalu luka dirawat atau dijahit",
+        "tujuan": "Terapeutik: mengendalikan infeksi dan mempercepat penyembuhan luka",
+        "risiko": "Nyeri, perdarahan, luka tampak lebih lebar/dalam setelah dibersihkan",
+        "komplikasi": "Infeksi berlanjut, penyembuhan lambat, perlu debridemen ulang, bekas luka atau kecacatan",
+        "prognosis": "Bergantung luas luka dan penyakit penyerta (dubia ad bonam)",
+        "alternatif": "Perawatan luka dan antibiotik saja (penyembuhan lebih lama). Bila tidak dilakukan: infeksi dapat meluas"
+      }
+    },
+    {
+      "kode": "eksisi-benjolan",
+      "nama": "Eksisi / ekstirpasi benjolan (lipoma, ateroma, ganglion)",
+      "kelompok": "Bedah",
+      "kataKunci": "benjolan, lipoma, ateroma, kista, ganglion, keloid, clavus, mata ikan, eksisi, ekstirpasi, tumor jinak",
+      "isi": {
+        "tindakan": "Eksisi/ekstirpasi (pengangkatan benjolan kulit atau di bawah kulit)",
+        "indikasi": "Benjolan yang mengganggu, membesar, meradang berulang, atau perlu dipastikan jenisnya",
+        "tataCara": "Dengan bius lokal, kulit disayat, benjolan diangkat utuh, luka dijahit; jaringan dapat diperiksa di laboratorium (PA)",
+        "tujuan": "Terapeutik dan diagnostik: mengangkat benjolan dan memastikan jenisnya",
+        "risiko": "Nyeri, perdarahan, memar, infeksi luka",
+        "komplikasi": "Bekas luka/keloid, benjolan tumbuh kembali, cedera saraf atau pembuluh darah sekitar",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Observasi bila tidak mengganggu. Bila tidak diangkat: benjolan dapat membesar, meradang, atau jenisnya tidak dapat dipastikan"
+      }
+    },
+    {
+      "kode": "insisi-abses",
+      "nama": "Insisi dan drainase abses",
+      "kelompok": "Bedah",
+      "kataKunci": "abses, bisul, nanah, insisi, drainase, furunkel, karbunkel",
+      "isi": {
+        "tindakan": "Insisi dan drainase abses (membuka dan mengeluarkan nanah)",
+        "indikasi": "Abses (kumpulan nanah) yang tidak sembuh dengan obat saja",
+        "tataCara": "Dengan bius lokal, abses disayat, nanah dikeluarkan, rongga dibersihkan dan diberi tampon/drain",
+        "tujuan": "Terapeutik: mengeluarkan nanah agar infeksi sembuh",
+        "risiko": "Nyeri, perdarahan ringan, luka dibiarkan terbuka untuk dirawat",
+        "komplikasi": "Abses kambuh, infeksi meluas, bekas luka",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Kompres dan antibiotik (sering tidak cukup). Bila tidak dilakukan: infeksi dapat menyebar ke jaringan sekitar atau darah"
+      }
+    },
+    {
+      "kode": "sirkumsisi",
+      "nama": "Sirkumsisi (sunat)",
+      "kelompok": "Bedah",
+      "kataKunci": "sunat, khitan, sirkumsisi, fimosis, parafimosis",
+      "isi": {
+        "tindakan": "Sirkumsisi (sunat)",
+        "indikasi": "Fimosis/parafimosis, infeksi kulup berulang, atau atas permintaan (agama/kebersihan)",
+        "tataCara": "Dengan bius lokal, kulit kulup dipotong melingkar, perdarahan dihentikan, luka dijahit",
+        "tujuan": "Terapeutik/preventif: mengatasi kelainan kulup dan menjaga kebersihan",
+        "risiko": "Nyeri, perdarahan, bengkak, reaksi obat bius lokal",
+        "komplikasi": "Infeksi luka, hasil kurang simetris, penyempitan lubang kencing (jarang)",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Salep steroid pada fimosis ringan. Bila tidak dilakukan: keluhan kulup dapat menetap atau berulang"
+      }
+    },
+    {
+      "kode": "ekstraksi-kuku",
+      "nama": "Ekstraksi kuku",
+      "kelompok": "Bedah",
+      "kataKunci": "kuku, cantengan, kuku tumbuh ke dalam, unguis incarnatus, ingrown, paronikia",
+      "isi": {
+        "tindakan": "Ekstraksi kuku (pencabutan sebagian atau seluruh kuku)",
+        "indikasi": "Kuku tumbuh ke dalam (unguis incarnatus), cantengan berulang, atau kuku rusak",
+        "tataCara": "Dengan bius lokal di pangkal jari, kuku dilepas sebagian/seluruhnya, lalu luka dibalut",
+        "tujuan": "Terapeutik: menghilangkan nyeri dan sumber infeksi",
+        "risiko": "Nyeri, perdarahan ringan, reaksi obat bius lokal",
+        "komplikasi": "Infeksi, kuku tumbuh kembali tidak rata atau kembali tumbuh ke dalam",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Rendam air hangat dan antibiotik pada kasus ringan. Bila tidak dilakukan: nyeri dan infeksi dapat berulang"
+      }
+    },
+    {
+      "kode": "jahit-luka",
+      "nama": "Penjahitan luka (hecting)",
+      "kelompok": "Bedah",
+      "kataKunci": "jahit, hecting, heacting, luka robek, vulnus laceratum, luka sobek, luka sayat",
+      "isi": {
+        "tindakan": "Penjahitan luka (hecting)",
+        "indikasi": "Luka robek/sayat yang tepinya perlu disatukan",
+        "tataCara": "Luka dibersihkan, diberi bius lokal, lalu tepi luka dijahit dan ditutup kasa",
+        "tujuan": "Terapeutik: menutup luka, menghentikan perdarahan, mempercepat penyembuhan",
+        "risiko": "Nyeri saat bius disuntikkan, perdarahan, reaksi obat bius lokal",
+        "komplikasi": "Infeksi luka, jahitan lepas, bekas luka/keloid",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Plester/lem luka untuk luka kecil. Bila tidak dijahit: luka lebih lama sembuh, mudah infeksi, bekas luka lebih lebar"
+      }
+    },
+    {
+      "kode": "biopsi",
+      "nama": "Biopsi jaringan",
+      "kelompok": "Bedah",
+      "kataKunci": "biopsi, PA, patologi anatomi, sampel jaringan, benjolan, tumor",
+      "isi": {
+        "tindakan": "Biopsi (pengambilan sebagian kecil jaringan untuk pemeriksaan PA)",
+        "indikasi": "Benjolan/kelainan jaringan yang perlu dipastikan jenisnya (jinak atau ganas)",
+        "tataCara": "Dengan bius lokal, sebagian jaringan diambil dengan sayatan kecil atau jarum, lalu luka ditutup",
+        "tujuan": "Diagnostik: menentukan jenis penyakit untuk rencana pengobatan",
+        "risiko": "Nyeri, perdarahan, memar, infeksi luka",
+        "komplikasi": "Sampel kurang memadai sehingga biopsi diulang, cedera jaringan sekitar",
+        "prognosis": "Bergantung hasil pemeriksaan (dubia)",
+        "alternatif": "Pemeriksaan pencitraan (USG/CT) tanpa kepastian jenis jaringan. Bila tidak dilakukan: diagnosis dan pengobatan dapat tertunda"
+      }
+    },
+    {
+      "kode": "amputasi-jari",
+      "nama": "Amputasi jari (digiti)",
+      "kelompok": "Bedah",
+      "kataKunci": "amputasi, jari, digiti, gangren, crush injury, jari hancur",
+      "isi": {
+        "tindakan": "Amputasi jari (pemotongan sebagian atau seluruh jari)",
+        "indikasi": "Jari rusak berat akibat trauma, mati (gangren), atau infeksi yang tidak dapat diselamatkan",
+        "tataCara": "Dengan pembiusan, bagian jari yang rusak dipotong, tulang dirapikan, luka ditutup dengan kulit",
+        "tujuan": "Terapeutik: membuang jaringan rusak/mati dan mencegah infeksi meluas",
+        "risiko": "Nyeri, perdarahan, reaksi obat bius",
+        "komplikasi": "Infeksi, luka sulit sembuh, nyeri bayangan (phantom), perlu amputasi lanjutan, gangguan fungsi",
+        "prognosis": "Ad vitam bonam; ad functionam dubia",
+        "alternatif": "Upaya penyelamatan jari bila masih memungkinkan. Bila tidak dilakukan: infeksi/gangren dapat meluas ke bagian tubuh lain"
+      }
+    },
+    {
+      "kode": "reposisi-fraktur",
+      "nama": "Reposisi patah tulang / dislokasi dan pemasangan gips",
+      "kelompok": "Bedah",
+      "kataKunci": "fraktur, patah tulang, dislokasi, sendi lepas, reposisi, gips, bidai, spalk",
+      "isi": {
+        "tindakan": "Reposisi tertutup dan imobilisasi dengan gips/bidai",
+        "indikasi": "Patah tulang yang bergeser atau sendi yang lepas (dislokasi)",
+        "tataCara": "Dengan pembiusan/obat nyeri, tulang atau sendi dikembalikan ke posisinya tanpa sayatan, lalu dipasang gips; dicek rontgen",
+        "tujuan": "Terapeutik: mengembalikan posisi, mengurangi nyeri, membantu tulang menyambung",
+        "risiko": "Nyeri, bengkak, reaksi obat bius, kulit lecet di bawah gips",
+        "komplikasi": "Posisi bergeser kembali, gips terlalu ketat (gangguan aliran darah/saraf), kaku sendi, perlu operasi",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Operasi pemasangan pen (ORIF) atau traksi. Bila tidak dilakukan: tulang menyambung tidak lurus, nyeri dan gangguan gerak"
+      }
+    },
+    {
+      "kode": "hemoroidektomi",
+      "nama": "Hemoroidektomi (operasi wasir/ambeien)",
+      "kelompok": "Bedah",
+      "kataKunci": "hemoroid, haemorrhoid, wasir, ambeien, ambeyen, benjolan anus, BAB berdarah, hemorrhoidectomy",
+      "isi": {
+        "tindakan": "Hemoroidektomi (operasi pengangkatan wasir/ambeien)",
+        "indikasi": "Wasir derajat III–IV, wasir yang terus berdarah atau terjepit (trombosis), atau tidak membaik dengan obat",
+        "tataCara": "Dengan bius spinal/umum, pembuluh darah wasir diikat lalu benjolannya dipotong; luka dijahit/dibiarkan terbuka",
+        "tujuan": "Terapeutik: menghentikan perdarahan serta menghilangkan benjolan dan nyeri",
+        "risiko": "Nyeri saat buang air besar, perdarahan ringan, sulit buang air kecil sementara, infeksi luka",
+        "komplikasi": "Perdarahan ulang, penyempitan anus (stenosis), sulit menahan buang air besar/kentut, wasir kambuh",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Obat, diet tinggi serat, ligasi karet. Bila tidak dioperasi: perdarahan berulang, kurang darah, nyeri menetap"
+      }
+    },
+    {
+      "kode": "hidrokelektomi",
+      "nama": "Hidrokelektomi (operasi hidrokel)",
+      "kelompok": "Bedah",
+      "kataKunci": "hidrokel, hydrocele, hydrocelectomy, buah zakar bengkak, skrotum membesar, kantong air zakar",
+      "isi": {
+        "tindakan": "Hidrokelektomi (operasi pengangkatan kantong cairan di buah zakar)",
+        "indikasi": "Hidrokel besar, nyeri, mengganggu aktivitas, atau pada anak tidak menghilang setelah usia 1–2 tahun",
+        "tataCara": "Dengan pembiusan, skrotum/lipat paha disayat, cairan dikeluarkan, kantong dipotong atau dibalik, lalu dijahit",
+        "tujuan": "Terapeutik: mengempiskan buah zakar dan mencegah cairan terkumpul kembali",
+        "risiko": "Nyeri, bengkak/memar buah zakar, perdarahan, infeksi luka",
+        "komplikasi": "Kumpulan darah di skrotum (hematoma), hidrokel kambuh, cedera saluran sperma/pembuluh darah testis",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Observasi bila kecil dan tanpa keluhan. Bila tidak dioperasi: hidrokel dapat terus membesar dan mengganggu"
+      }
+    },
+    {
+      "kode": "penyambungan-tendon",
+      "nama": "Penyambungan tendon (tenorafi)",
+      "kelompok": "Bedah",
+      "kataKunci": "sambung tendon, tenorafi, tenorrhaphy, tendon putus, urat putus, luka robek tangan, repair tendon",
+      "isi": {
+        "tindakan": "Penyambungan tendon/urat yang putus (tenorafi)",
+        "indikasi": "Tendon putus akibat luka robek/sayat sehingga jari atau anggota gerak tidak dapat digerakkan normal",
+        "tataCara": "Dengan pembiusan, luka dibersihkan dan diperlebar, ujung tendon dijahit kembali, lalu anggota gerak dibidai",
+        "tujuan": "Terapeutik: mengembalikan fungsi gerak jari/anggota gerak",
+        "risiko": "Nyeri, bengkak, perdarahan, infeksi luka, perlu bidai beberapa minggu",
+        "komplikasi": "Tendon lengket (adhesi), putus ulang, sendi kaku, gerak tidak kembali sepenuhnya",
+        "prognosis": "Bergantung lokasi, berat cedera, dan latihan (dubia ad bonam)",
+        "alternatif": "Tidak ada yang setara. Bila tidak dilakukan: fungsi gerak jari/anggota gerak dapat hilang menetap"
+      }
+    },
+    {
+      "kode": "trakeostomi",
+      "nama": "Trakeostomi (lubang napas di leher)",
+      "kelompok": "Bedah",
+      "kataKunci": "trakeostomi, tracheostomy, trakeotomi, lubang leher, kanul trakea, sumbatan jalan napas, ventilator lama",
+      "isi": {
+        "tindakan": "Trakeostomi (pembuatan lubang napas di leher dan pemasangan kanul)",
+        "indikasi": "Sumbatan jalan napas atas, perlu alat bantu napas jangka lama, atau sulit mengeluarkan dahak",
+        "tataCara": "Dengan pembiusan, leher depan disayat hingga batang tenggorok, lalu dipasang kanul (selang) dan difiksasi",
+        "tujuan": "Terapeutik: membuka jalan napas serta memudahkan bantuan napas dan penyedotan dahak",
+        "risiko": "Nyeri, perdarahan, batuk, sulit berbicara selama kanul terpasang",
+        "komplikasi": "Perdarahan, kebocoran udara (pneumotoraks), kanul tersumbat/lepas, infeksi, penyempitan batang tenggorok",
+        "prognosis": "Bergantung penyakit dasar (dubia)",
+        "alternatif": "Intubasi lewat mulut (jangka pendek). Bila tidak dilakukan: sumbatan napas/gagal napas dapat mengancam nyawa"
+      }
+    },
+    {
+      "kode": "sectio-caesarea",
+      "nama": "Sectio caesarea (operasi sesar)",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "SC, sesar, caesar, sectio, seksio, operasi melahirkan, persalinan operatif",
+      "isi": {
+        "tindakan": "Sectio caesarea (melahirkan bayi melalui operasi perut)",
+        "indikasi": "Persalinan normal tidak memungkinkan atau berisiko bagi ibu/janin (mis. panggul sempit, gawat janin, letak lintang)",
+        "tataCara": "Dengan bius spinal/umum, perut dan rahim disayat, bayi dan ari-ari dilahirkan, lalu rahim dan perut dijahit",
+        "tujuan": "Terapeutik: menyelamatkan ibu dan bayi",
+        "risiko": "Nyeri luka, perdarahan, infeksi luka/rahim, reaksi obat bius, mungkin perlu transfusi",
+        "komplikasi": "Perdarahan hebat, cedera kandung kemih/usus, sumbatan pembuluh darah, risiko pada kehamilan berikutnya",
+        "prognosis": "Umumnya baik bagi ibu dan bayi (dubia ad bonam)",
+        "alternatif": "Persalinan pervaginam bila memungkinkan. Bila tidak dilakukan: keselamatan ibu dan/atau janin dapat terancam"
+      }
+    },
+    {
+      "kode": "kuretase",
+      "nama": "Kuretase",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "kuret, curettage, curetage, abortus, keguguran, sisa plasenta, perdarahan rahim",
+      "isi": {
+        "tindakan": "Kuretase (membersihkan isi/sisa jaringan dari dalam rahim)",
+        "indikasi": "Keguguran tidak lengkap (abortus inkomplit), sisa jaringan kehamilan/plasenta, atau perdarahan rahim",
+        "tataCara": "Dengan pembiusan, leher rahim dilebarkan, isi rahim dikeluarkan dengan alat kuret atau alat sedot (vakum)",
+        "tujuan": "Terapeutik/diagnostik: menghentikan perdarahan dan mencegah infeksi",
+        "risiko": "Nyeri/kram perut, perdarahan, reaksi obat bius",
+        "komplikasi": "Infeksi rahim, sisa jaringan tertinggal, robekan leher rahim, rahim berlubang/perforasi (jarang)",
+        "prognosis": "Baik (dubia ad bonam)",
+        "alternatif": "Obat peluruh (misoprostol) pada kasus tertentu. Bila tidak dilakukan: perdarahan dan infeksi dapat berlanjut"
+      }
+    },
+    {
+      "kode": "ekstraksi-vakum",
+      "nama": "Persalinan dengan ekstraksi vakum",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "vakum, vacum, vacuum, ekstraksi vakum, forsep, forceps, persalinan dibantu",
+      "isi": {
+        "tindakan": "Ekstraksi vakum (membantu kelahiran bayi dengan alat penghisap)",
+        "indikasi": "Kala II lama, ibu kelelahan/tidak boleh mengejan, atau gawat janin dengan kepala bayi sudah di dasar panggul",
+        "tataCara": "Mangkuk vakum dipasang di kepala bayi lalu ditarik perlahan saat kontraksi dan ibu mengejan; dapat disertai episiotomi",
+        "tujuan": "Terapeutik: mempercepat kelahiran bayi dengan aman",
+        "risiko": "Robekan jalan lahir, perdarahan, benjolan/lecet di kepala bayi",
+        "komplikasi": "Perdarahan di kulit kepala bayi (sefalhematom), robekan perineum berat, vakum gagal sehingga perlu sesar",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Menunggu persalinan spontan atau sectio caesarea. Bila tidak dilakukan: persalinan memanjang dan janin dapat kekurangan oksigen"
+      }
+    },
+    {
+      "kode": "manual-plasenta",
+      "nama": "Manual plasenta",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "plasenta, ari-ari, retensio plasenta, manual plasenta",
+      "isi": {
+        "tindakan": "Manual plasenta (mengeluarkan ari-ari dari rahim dengan tangan)",
+        "indikasi": "Ari-ari tidak lahir lebih dari 30 menit setelah bayi lahir (retensio plasenta) atau disertai perdarahan",
+        "tataCara": "Dengan obat nyeri/bius, tangan penolong dimasukkan ke rahim untuk melepas dan mengeluarkan ari-ari",
+        "tujuan": "Terapeutik: menghentikan perdarahan dan mencegah infeksi",
+        "risiko": "Nyeri, perdarahan, reaksi obat",
+        "komplikasi": "Perdarahan hebat, infeksi rahim, sisa ari-ari (perlu kuretase), robekan rahim (jarang)",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Obat perangsang kontraksi bila belum dicoba. Bila tidak dilakukan: perdarahan dapat mengancam nyawa ibu"
+      }
+    },
+    {
+      "kode": "induksi-persalinan",
+      "nama": "Induksi persalinan",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "induksi, oksitosin, misoprostol, drip, pacu, KPD, ketuban pecah dini, lewat waktu, postterm",
+      "isi": {
+        "tindakan": "Induksi persalinan (merangsang kontraksi rahim dengan obat)",
+        "indikasi": "Kehamilan lewat waktu, ketuban pecah dini, atau kondisi ibu/janin yang memerlukan persalinan segera",
+        "tataCara": "Pemberian oksitosin lewat infus dan/atau misoprostol, dengan pemantauan kontraksi dan denyut jantung janin",
+        "tujuan": "Terapeutik: memulai persalinan pervaginam",
+        "risiko": "Kontraksi terlalu kuat/sering, mual, persalinan lama",
+        "komplikasi": "Gawat janin, induksi gagal sehingga perlu sesar, robekan rahim (jarang), perdarahan pasca persalinan",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Menunggu persalinan spontan atau sectio caesarea. Bila tidak dilakukan: risiko infeksi atau gangguan janin meningkat"
+      }
+    },
+    {
+      "kode": "tubektomi",
+      "nama": "Tubektomi (MOW)",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "MOW, tubektomi, steril, KB, kontrasepsi mantap, ikat saluran telur",
+      "isi": {
+        "tindakan": "Tubektomi/MOW (pengikatan dan pemotongan saluran telur)",
+        "indikasi": "Permintaan sukarela untuk tidak hamil lagi (kontrasepsi permanen) atau atas indikasi medis",
+        "tataCara": "Dengan pembiusan, saluran telur kanan dan kiri diikat lalu dipotong melalui sayatan kecil di perut atau saat operasi sesar",
+        "tujuan": "Kontrasepsi permanen: mencegah kehamilan",
+        "risiko": "Nyeri luka, perdarahan, infeksi, reaksi obat bius",
+        "komplikasi": "Kehamilan tetap terjadi (jarang), kehamilan di luar rahim, cedera organ sekitar",
+        "prognosis": "Baik (bonam); bersifat permanen dan sulit dipulihkan",
+        "alternatif": "Kontrasepsi lain: IUD, implan, suntik, pil, kondom. Bila tidak dilakukan: kehamilan masih dapat terjadi"
+      }
+    },
+    {
+      "kode": "persalinan-normal",
+      "nama": "Pertolongan persalinan normal (pervaginam)",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "persalinan normal, partus spontan, melahirkan normal, APN, episiotomi, jahit perineum, robekan jalan lahir",
+      "isi": {
+        "tindakan": "Pertolongan persalinan normal lewat jalan lahir, termasuk episiotomi dan penjahitan robekan bila perlu",
+        "indikasi": "Kehamilan cukup bulan, janin tunggal presentasi kepala, tanpa indikasi persalinan dengan operasi",
+        "tataCara": "Persalinan dipimpin dan dipantau (partograf); bila perlu jalan lahir digunting (episiotomi) lalu dijahit",
+        "tujuan": "Terapeutik: melahirkan bayi dengan selamat bagi ibu dan bayi",
+        "risiko": "Nyeri, robekan jalan lahir, perdarahan, perlu penjahitan",
+        "komplikasi": "Perdarahan pascapersalinan, robekan berat jalan lahir, infeksi, gawat janin hingga perlu tindakan/operasi",
+        "prognosis": "Umumnya baik bagi ibu dan bayi (dubia ad bonam)",
+        "alternatif": "Sectio caesarea bila ada indikasi. Bila tidak dilakukan: tanpa pertolongan, keselamatan ibu dan janin terancam"
+      }
+    },
+    {
+      "kode": "pemasangan-akdr",
+      "nama": "Pemasangan / pencabutan AKDR (IUD, KB spiral)",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "IUD, AKDR, spiral, KB spiral, copper T, kontrasepsi, KB pascasalin, angkat IUD, lepas IUD, cabut IUD",
+      "isi": {
+        "tindakan": "Pemasangan/pencabutan alat kontrasepsi dalam rahim (AKDR/IUD)",
+        "indikasi": "Memilih KB jangka panjang (AKDR) setelah konseling dan tanpa kontraindikasi; atau ingin dilepas/diganti",
+        "tataCara": "Lewat jalan lahir dengan spekulum, AKDR dimasukkan ke rahim (atau ditarik keluar), benangnya disisakan",
+        "tujuan": "Kontrasepsi: mencegah kehamilan jangka panjang (dapat dilepas kapan saja)",
+        "risiko": "Nyeri/kram perut, flek atau haid lebih banyak, keputihan",
+        "komplikasi": "AKDR lepas/bergeser, infeksi panggul, tembus rahim (perforasi, jarang), hamil saat AKDR terpasang (jarang)",
+        "prognosis": "Baik; kesuburan kembali setelah dilepas (bonam)",
+        "alternatif": "Metode KB lain (implan, suntik, pil, kondom, steril). Bila tidak dilakukan: tidak ada perlindungan kehamilan"
+      }
+    },
+    {
+      "kode": "pemasangan-implan",
+      "nama": "Pemasangan / pencabutan implan KB (susuk)",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "implan, implant, susuk KB, AKBK, KB lengan, kontrasepsi bawah kulit, cabut implan, angkat implan",
+      "isi": {
+        "tindakan": "Pemasangan/pencabutan implan KB (alat kontrasepsi bawah kulit/AKBK)",
+        "indikasi": "Memilih KB jangka panjang (implan) setelah konseling dan tanpa kontraindikasi; atau ingin dilepas",
+        "tataCara": "Dengan bius lokal, lengan atas disayat kecil, batang implan dimasukkan (atau dikeluarkan) di bawah kulit",
+        "tujuan": "Kontrasepsi: mencegah kehamilan jangka panjang (dapat dilepas kapan saja)",
+        "risiko": "Nyeri, memar, haid tidak teratur atau flek, sakit kepala",
+        "komplikasi": "Infeksi luka, implan berpindah/sulit dikeluarkan, keluar sendiri, bekas luka",
+        "prognosis": "Baik; kesuburan kembali setelah dilepas (bonam)",
+        "alternatif": "Metode KB lain (AKDR, suntik, pil, kondom, steril). Bila tidak dilakukan: tidak ada perlindungan kehamilan"
+      }
+    },
+    {
+      "kode": "laparotomi-ket",
+      "nama": "Laparotomi kehamilan ektopik terganggu (KET)",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "KET, kehamilan ektopik, hamil di luar kandungan, salpingektomi, laparotomi, saluran telur pecah",
+      "isi": {
+        "tindakan": "Laparotomi dan pengangkatan saluran telur (salpingektomi) pada kehamilan di luar kandungan",
+        "indikasi": "Kehamilan di luar rahim yang terganggu/pecah dengan perdarahan di rongga perut",
+        "tataCara": "Dengan bius umum/spinal, perut dibuka, perdarahan dihentikan, saluran telur yang pecah diangkat, lalu dijahit",
+        "tujuan": "Terapeutik: menghentikan perdarahan dan menyelamatkan nyawa ibu",
+        "risiko": "Nyeri luka, perdarahan, infeksi, reaksi obat bius, mungkin perlu transfusi",
+        "komplikasi": "Syok perdarahan, cedera usus/kandung kemih, perlengketan, kesuburan menurun, kehamilan ektopik berulang",
+        "prognosis": "Umumnya baik bila ditangani cepat (dubia ad bonam)",
+        "alternatif": "Tidak ada bila sudah pecah dan berdarah. Bila tidak dioperasi: perdarahan dalam perut dapat berakibat kematian"
+      }
+    },
+    {
+      "kode": "histerektomi",
+      "nama": "Histerektomi (pengangkatan rahim)",
+      "kelompok": "Kebidanan & Kandungan",
+      "kataKunci": "histerektomi, hysterectomy, angkat rahim, mioma, perdarahan pascapersalinan, HPP, atonia, ruptur uteri",
+      "isi": {
+        "tindakan": "Histerektomi (pengangkatan rahim)",
+        "indikasi": "Mioma/kelainan rahim bergejala yang gagal diobati, perdarahan pascapersalinan tak teratasi, atau rahim robek",
+        "tataCara": "Dengan bius umum/spinal, perut dibuka, pembuluh darah rahim diikat, rahim diangkat, lalu perut dijahit",
+        "tujuan": "Terapeutik: menghilangkan sumber penyakit atau menghentikan perdarahan",
+        "risiko": "Nyeri luka, perdarahan, infeksi, reaksi obat bius, mungkin perlu transfusi; tidak dapat hamil lagi",
+        "komplikasi": "Perdarahan hebat, cedera kandung kemih/saluran kemih/usus, sumbatan pembuluh darah, perlengketan",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Obat atau operasi terbatas (miomektomi). Bila tidak dilakukan: perdarahan/penyakit dapat mengancam nyawa"
+      }
+    },
+    {
+      "kode": "anestesi-umum",
+      "nama": "Anestesi umum (bius total)",
+      "kelompok": "Anestesi",
+      "kataKunci": "bius total, GA, general anesthesia, anestesi umum, narkose",
+      "isi": {
+        "tindakan": "Anestesi umum (pembiusan total, pasien tidak sadar selama operasi)",
+        "indikasi": "Operasi/tindakan yang memerlukan pasien tidak sadar, tidak nyeri, dan tidak bergerak",
+        "tataCara": "Obat bius diberikan lewat infus dan/atau gas napas; jalan napas dijaga dengan selang napas; fungsi vital dipantau",
+        "tujuan": "Menghilangkan kesadaran dan nyeri agar operasi dapat dilakukan dengan aman",
+        "risiko": "Mual-muntah, sakit tenggorokan, menggigil, pusing setelah sadar",
+        "komplikasi": "Reaksi alergi obat, cedera gigi/bibir, tersedak isi lambung (aspirasi), gangguan napas/jantung (jarang)",
+        "prognosis": "Umumnya baik (dubia ad bonam), bergantung kondisi pasien",
+        "alternatif": "Anestesi spinal/regional atau lokal bila jenis operasi memungkinkan. Bila tidak dibius: operasi tidak dapat dilakukan"
+      }
+    },
+    {
+      "kode": "anestesi-spinal",
+      "nama": "Anestesi spinal (bius separuh badan)",
+      "kelompok": "Anestesi",
+      "kataKunci": "spinal, SAB, bius setengah badan, regional, anestesi regional, epidural",
+      "isi": {
+        "tindakan": "Anestesi spinal (pembiusan separuh badan bawah, pasien tetap sadar)",
+        "indikasi": "Operasi di perut bagian bawah, panggul, atau tungkai (mis. sesar, hernia, operasi kaki)",
+        "tataCara": "Pasien duduk/miring, obat bius disuntikkan di sela tulang punggung bawah; tubuh bagian bawah mati rasa sementara",
+        "tujuan": "Menghilangkan nyeri di daerah operasi",
+        "risiko": "Tekanan darah turun, mual, menggigil, nyeri bekas suntikan, sulit buang air kecil sementara",
+        "komplikasi": "Sakit kepala pasca spinal, bius kurang efektif sehingga perlu bius umum, infeksi/hematom tulang belakang (sangat jarang)",
+        "prognosis": "Umumnya baik (dubia ad bonam)",
+        "alternatif": "Anestesi umum (bius total). Bila tidak dibius: operasi tidak dapat dilakukan"
+      }
+    },
+    {
+      "kode": "sedasi",
+      "nama": "Sedasi prosedural (sedasi sedang–dalam)",
+      "kelompok": "Anestesi",
+      "kataKunci": "sedasi, sedation, obat penenang, tidur ringan, prosedur tanpa nyeri, sedasi anak, MAC",
+      "isi": {
+        "tindakan": "Sedasi (pemberian obat penenang hingga tidur ringan) selama prosedur",
+        "indikasi": "Prosedur yang menimbulkan nyeri/cemas atau memerlukan pasien tenang dan tidak bergerak",
+        "tataCara": "Obat penenang diberikan lewat infus/suntikan sesuai berat badan; napas, oksigen, dan tanda vital dipantau terus",
+        "tujuan": "Mengurangi nyeri dan cemas agar prosedur dapat dilakukan dengan aman",
+        "risiko": "Mengantuk, mual/muntah, pusing, tekanan darah turun",
+        "komplikasi": "Napas melemah/berhenti sehingga perlu bantuan napas, tersedak muntahan (aspirasi), reaksi alergi obat",
+        "prognosis": "Baik; efek obat hilang dalam beberapa jam (bonam)",
+        "alternatif": "Bius lokal atau bius umum sesuai prosedur. Bila tidak dilakukan: prosedur sulit dikerjakan dan tidak nyaman"
+      }
+    },
+    {
+      "kode": "transfusi-darah",
+      "nama": "Transfusi darah",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "transfusi, darah, PRC, WB, whole blood, trombosit, plasma, FFP, anemia, Hb rendah",
+      "isi": {
+        "tindakan": "Transfusi darah/komponen darah (PRC, WB, trombosit, plasma)",
+        "indikasi": "Kekurangan darah (anemia berat), perdarahan, atau gangguan pembekuan darah",
+        "tataCara": "Darah donor yang cocok (sudah diuji silang) dimasukkan lewat infus secara bertahap sambil dipantau",
+        "tujuan": "Terapeutik: mengganti darah/komponen yang kurang dan memperbaiki pasokan oksigen",
+        "risiko": "Demam, menggigil, gatal/kemerahan kulit, nyeri di tempat infus",
+        "komplikasi": "Reaksi alergi berat, reaksi ketidakcocokan darah, kelebihan cairan (sesak), penularan infeksi (sangat jarang)",
+        "prognosis": "Bergantung penyakit dasar (dubia ad bonam)",
+        "alternatif": "Obat penambah darah bila tidak gawat. Bila tidak dilakukan: lemas, sesak, syok, hingga mengancam nyawa"
+      }
+    },
+    {
+      "kode": "intubasi-ventilator",
+      "nama": "Intubasi dan ventilasi mekanik (ventilator)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "intubasi, ETT, ventilator, alat bantu napas, ICU, gagal napas, ventilasi mekanik",
+      "isi": {
+        "tindakan": "Intubasi endotrakeal dan pemasangan alat bantu napas (ventilator)",
+        "indikasi": "Gagal napas, penurunan kesadaran berat, atau jalan napas yang harus diamankan",
+        "tataCara": "Dengan obat penenang/bius, selang dimasukkan lewat mulut ke batang tenggorok, disambung ke ventilator; dirawat di ICU",
+        "tujuan": "Suportif: mengamankan jalan napas dan membantu pernapasan",
+        "risiko": "Lecet mulut/tenggorok, cedera gigi, perlu obat penenang, tidak dapat berbicara selama terpasang",
+        "komplikasi": "Infeksi paru (pneumonia), paru kolaps/bocor, tekanan darah turun, sulit dilepas dari ventilator",
+        "prognosis": "Bergantung penyakit dasar (dubia)",
+        "alternatif": "Oksigen/alat bantu napas tanpa selang bila memungkinkan. Bila tidak dilakukan: gagal napas dapat berakibat kematian"
+      }
+    },
+    {
+      "kode": "kateter-vena-sentral",
+      "nama": "Pemasangan kateter vena sentral (CVC)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "CVC, CVP, kateter vena sentral, central line, akses vena",
+      "isi": {
+        "tindakan": "Pemasangan kateter vena sentral (CVC)",
+        "indikasi": "Pemberian obat/cairan khusus, pemantauan tekanan vena sentral, atau infus di tangan/kaki sulit",
+        "tataCara": "Dengan bius lokal dan teknik steril, selang dimasukkan ke pembuluh darah besar (leher/bawah selangka/lipat paha)",
+        "tujuan": "Suportif: menyediakan akses pembuluh darah besar yang andal",
+        "risiko": "Nyeri, perdarahan/memar, tusukan berulang",
+        "komplikasi": "Paru bocor (pneumotoraks), tertusuknya arteri, infeksi aliran darah, gangguan irama jantung",
+        "prognosis": "Bergantung penyakit dasar (dubia ad bonam)",
+        "alternatif": "Infus di pembuluh darah tepi bila memadai. Bila tidak dilakukan: pemberian obat/cairan penting dapat terhambat"
+      }
+    },
+    {
+      "kode": "pemasangan-wsd",
+      "nama": "Pemasangan WSD (selang dada)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "WSD, chest tube, selang dada, pneumotoraks, hemotoraks, efusi pleura, empiema, torakostomi",
+      "isi": {
+        "tindakan": "Pemasangan WSD (selang di rongga dada untuk mengeluarkan udara/cairan)",
+        "indikasi": "Udara (pneumotoraks), darah (hemotoraks), cairan, atau nanah di rongga dada yang mengganggu napas",
+        "tataCara": "Dengan bius lokal, sela iga samping dada disayat kecil, selang dimasukkan ke rongga dada lalu disambung ke botol WSD",
+        "tujuan": "Terapeutik: mengembangkan kembali paru dan memperbaiki pernapasan",
+        "risiko": "Nyeri di tempat selang, perdarahan, rasa tidak nyaman saat bernapas",
+        "komplikasi": "Infeksi, selang tersumbat/tercabut, udara di bawah kulit, cedera paru atau organ perut (jarang)",
+        "prognosis": "Bergantung penyebab (dubia ad bonam)",
+        "alternatif": "Aspirasi dengan jarum pada kasus tertentu. Bila tidak dilakukan: sesak dapat memburuk hingga mengancam nyawa"
+      }
+    },
+    {
+      "kode": "parasentesis",
+      "nama": "Parasentesis (pungsi asites)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "asites, pungsi asites, parasentesis, cairan perut, perut membesar",
+      "isi": {
+        "tindakan": "Parasentesis (pengeluaran cairan dari rongga perut)",
+        "indikasi": "Penumpukan cairan perut (asites) yang menyebabkan sesak/begah, atau cairannya perlu diperiksa",
+        "tataCara": "Dengan bius lokal, jarum/selang ditusukkan di dinding perut bawah, cairan dialirkan keluar secara bertahap",
+        "tujuan": "Terapeutik dan diagnostik: mengurangi keluhan dan memeriksa jenis cairan",
+        "risiko": "Nyeri tusukan, cairan merembes dari bekas tusukan, memar",
+        "komplikasi": "Tekanan darah turun, infeksi rongga perut, perdarahan, cedera usus (jarang)",
+        "prognosis": "Bergantung penyakit dasar (dubia)",
+        "alternatif": "Obat peluruh cairan (diuretik) dan diet rendah garam. Bila tidak dilakukan: sesak/rasa begah dapat menetap"
+      }
+    },
+    {
+      "kode": "pungsi-lumbal",
+      "nama": "Pungsi lumbal",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "lumbal pungsi, LP, cairan otak, meningitis, LCS, CSS",
+      "isi": {
+        "tindakan": "Pungsi lumbal (pengambilan cairan otak dari punggung bawah)",
+        "indikasi": "Dugaan infeksi selaput otak (meningitis/ensefalitis), perdarahan otak, atau penyakit saraf lain",
+        "tataCara": "Pasien berbaring miring meringkuk/duduk; dengan bius lokal, jarum ditusukkan di sela tulang punggung bawah",
+        "tujuan": "Diagnostik (kadang terapeutik): memeriksa cairan otak",
+        "risiko": "Nyeri punggung di tempat tusukan, sakit kepala",
+        "komplikasi": "Sakit kepala menetap, infeksi, perdarahan, herniasi otak bila tekanan otak tinggi (jarang)",
+        "prognosis": "Bergantung penyakit dasar (dubia)",
+        "alternatif": "Pemeriksaan darah/pencitraan (tidak sepenuhnya menggantikan). Bila tidak dilakukan: diagnosis dan pengobatan dapat tertunda"
+      }
+    },
+    {
+      "kode": "kardioversi",
+      "nama": "Kardioversi / defibrilasi elektrik",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "kardioversi, defibrilasi, DC shock, kejut jantung, aritmia, SVT, VT, AF",
+      "isi": {
+        "tindakan": "Kardioversi elektrik (kejutan listrik untuk memulihkan irama jantung)",
+        "indikasi": "Gangguan irama jantung (aritmia) yang tidak stabil atau tidak membaik dengan obat",
+        "tataCara": "Dengan obat penenang/bius singkat, bantalan ditempel di dada lalu diberi kejutan listrik terukur; jantung dipantau",
+        "tujuan": "Terapeutik: mengembalikan irama jantung normal",
+        "risiko": "Kemerahan/luka bakar ringan di kulit dada, nyeri otot dada",
+        "komplikasi": "Gangguan irama baru, sumbatan pembuluh (stroke) dari bekuan darah, tekanan darah turun",
+        "prognosis": "Bergantung penyakit jantung dasar (dubia)",
+        "alternatif": "Obat antiaritmia. Bila tidak dilakukan: gangguan irama dapat menyebabkan syok, henti jantung, atau kematian"
+      }
+    },
+    {
+      "kode": "pemasangan-ngt",
+      "nama": "Pemasangan selang lambung (NGT/OGT)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "NGT, OGT, selang lambung, sonde, selang makan",
+      "isi": {
+        "tindakan": "Pemasangan selang lambung (NGT/OGT) lewat hidung atau mulut",
+        "indikasi": "Pasien tidak dapat menelan sehingga perlu makanan/obat lewat selang, atau isi lambung perlu dikeluarkan",
+        "tataCara": "Selang dilumasi lalu dimasukkan lewat hidung/mulut hingga lambung; posisi dipastikan sebelum digunakan",
+        "tujuan": "Suportif/terapeutik: memberi nutrisi/obat atau mengosongkan lambung",
+        "risiko": "Rasa tidak nyaman, mual/muntah, mimisan ringan",
+        "komplikasi": "Selang masuk ke saluran napas, iritasi hidung/tenggorok, tersedak (aspirasi)",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Makan lewat mulut bila aman, atau nutrisi lewat infus. Bila tidak dilakukan: kebutuhan nutrisi/obat tidak terpenuhi"
+      }
+    },
+    {
+      "kode": "kateter-urin",
+      "nama": "Pemasangan kateter urin",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "kateter, DC, dower catheter, foley, selang kencing, retensi urin",
+      "isi": {
+        "tindakan": "Pemasangan kateter urin (selang ke kandung kemih)",
+        "indikasi": "Tidak dapat buang air kecil (retensi urin), pemantauan jumlah urin, atau persiapan operasi",
+        "tataCara": "Dengan teknik steril dan pelumas, selang dimasukkan lewat saluran kencing ke kandung kemih lalu dikunci balon",
+        "tujuan": "Terapeutik/pemantauan: mengeluarkan urin dan mengukur jumlahnya",
+        "risiko": "Rasa tidak nyaman, rasa ingin berkemih, sedikit darah di urin",
+        "komplikasi": "Infeksi saluran kemih, luka/penyempitan saluran kencing, kateter tersumbat",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Kateter sekali pakai atau menunggu berkemih spontan. Bila tidak dilakukan: kandung kemih dapat meregang dan rusak"
+      }
+    },
+    {
+      "kode": "vena-seksi",
+      "nama": "Vena seksi",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "vena seksi, vena sectio, venaseksi, cut down, akses infus sulit",
+      "isi": {
+        "tindakan": "Vena seksi (membuka kulit untuk memasang infus langsung ke vena)",
+        "indikasi": "Infus dengan tusukan biasa gagal pada keadaan yang membutuhkan cairan/obat segera",
+        "tataCara": "Dengan bius lokal, kulit disayat kecil (biasanya pergelangan kaki), vena dibuka, selang infus dimasukkan dan dijahit",
+        "tujuan": "Suportif/terapeutik: menyediakan jalur infus",
+        "risiko": "Nyeri, perdarahan, bekas luka",
+        "komplikasi": "Infeksi, peradangan pembuluh (flebitis), cedera saraf sekitar",
+        "prognosis": "Baik (dubia ad bonam)",
+        "alternatif": "Akses ke tulang (intraoseus) atau kateter vena sentral. Bila tidak dilakukan: cairan/obat penting tidak dapat diberikan"
+      }
+    },
+    {
+      "kode": "torakosentesis",
+      "nama": "Torakosentesis (pungsi pleura)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "pungsi pleura, torakosentesis, thoracocentesis, efusi pleura, cairan paru, air di paru, pneumotoraks, needle",
+      "isi": {
+        "tindakan": "Torakosentesis (pengeluaran cairan/udara dari rongga dada dengan jarum)",
+        "indikasi": "Cairan di selaput paru (efusi pleura) yang membuat sesak/perlu diperiksa, atau udara bertekanan (pneumotoraks)",
+        "tataCara": "Dengan bius lokal, jarum/kateter ditusukkan di sela iga, lalu cairan/udara dikeluarkan perlahan",
+        "tujuan": "Terapeutik dan/atau diagnostik: mengurangi sesak dan memeriksa cairan",
+        "risiko": "Nyeri di tempat tusukan, batuk, pusing",
+        "komplikasi": "Udara masuk rongga dada (pneumotoraks), perdarahan, infeksi, paru bengkak setelah cairan dikeluarkan",
+        "prognosis": "Bergantung penyakit dasar (dubia)",
+        "alternatif": "Selang dada (WSD) atau obat. Bila tidak dilakukan: sesak dapat memberat dan penyebabnya tak terdiagnosis"
+      }
+    },
+    {
+      "kode": "bilas-lambung",
+      "nama": "Bilas lambung (kumbah lambung)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "bilas lambung, kumbah lambung, gastric lavage, keracunan, racun, overdosis, minum obat berlebihan, NGT",
+      "isi": {
+        "tindakan": "Bilas lambung (pengeluaran isi lambung dengan selang dan cairan)",
+        "indikasi": "Keracunan zat berbahaya lewat mulut, umumnya < 1 jam sejak tertelan, bukan zat korosif/minyak tanah",
+        "tataCara": "Jalan napas diamankan, selang dimasukkan lewat mulut/hidung ke lambung, cairan dimasukkan dan dikeluarkan berulang",
+        "tujuan": "Terapeutik: mengurangi racun yang terserap tubuh",
+        "risiko": "Rasa tidak nyaman, mual/muntah, mimisan, nyeri tenggorok",
+        "komplikasi": "Tersedak isi lambung ke paru (aspirasi), cedera kerongkongan/lambung, gangguan elektrolit (jarang)",
+        "prognosis": "Bergantung jenis dan jumlah racun (dubia)",
+        "alternatif": "Arang aktif, penawar racun, dan perawatan suportif. Bila tidak dilakukan: racun terus terserap dan membahayakan"
+      }
+    },
+    {
+      "kode": "restrain",
+      "nama": "Restrain (pembatasan gerak fisik)",
+      "kelompok": "Tindakan Medis & Intensif",
+      "kataKunci": "restrain, restraint, fiksasi, ikat pasien, pembatasan gerak, gelisah, agitasi, delirium, mengamuk",
+      "isi": {
+        "tindakan": "Restrain (pembatasan gerak dengan pengikat lunak pada anggota gerak/badan)",
+        "indikasi": "Pasien gelisah/agitasi yang membahayakan diri, orang lain, atau alat medis, setelah cara lain tidak berhasil",
+        "tataCara": "Pengikat lunak dipasang seperlunya; kulit, aliran darah, dan kebutuhan pasien dinilai berkala, dilepas bila aman",
+        "tujuan": "Melindungi pasien dan orang lain dari cedera serta menjaga alat medis tetap terpasang",
+        "risiko": "Rasa tidak nyaman, cemas/marah, lecet atau kemerahan kulit",
+        "komplikasi": "Luka tekan, gangguan aliran darah/saraf anggota gerak, cedera saat meronta, gangguan napas (jarang)",
+        "prognosis": "Sementara; dihentikan segera bila kondisi aman (bonam)",
+        "alternatif": "Pendampingan keluarga, penenangan, obat penenang. Bila tidak dilakukan: pasien/orang lain berisiko cedera"
+      }
+    },
+    {
+      "kode": "pencabutan-gigi",
+      "nama": "Pencabutan gigi",
+      "kelompok": "Gigi & Mulut",
+      "kataKunci": "cabut gigi, ekstraksi gigi, gigi berlubang, gigi goyang, gigi sulung, gigi susu",
+      "isi": {
+        "tindakan": "Pencabutan (ekstraksi) gigi",
+        "indikasi": "Gigi rusak/berlubang besar, goyang, infeksi, atau gigi susu yang menghalangi gigi tetap",
+        "tataCara": "Dengan bius lokal (suntik/oles), gigi dilonggarkan lalu dicabut; perdarahan dihentikan dengan tampon kasa",
+        "tujuan": "Terapeutik: menghilangkan sumber nyeri/infeksi",
+        "risiko": "Nyeri, bengkak, perdarahan ringan, reaksi obat bius lokal",
+        "komplikasi": "Nyeri soket (dry socket), infeksi, akar gigi patah, cedera gigi sebelah",
+        "prognosis": "Baik (bonam)",
+        "alternatif": "Penambalan/perawatan saluran akar bila gigi masih dapat dipertahankan. Bila tidak dicabut: nyeri dan infeksi dapat berlanjut"
+      }
+    },
+    {
+      "kode": "odontektomi",
+      "nama": "Odontektomi (operasi gigi impaksi)",
+      "kelompok": "Gigi & Mulut",
+      "kataKunci": "odontektomi, gigi bungsu, impaksi, molar 3, gigi geraham belakang",
+      "isi": {
+        "tindakan": "Odontektomi (operasi pengambilan gigi terpendam/impaksi)",
+        "indikasi": "Gigi impaksi (mis. gigi bungsu) yang menimbulkan nyeri, radang gusi berulang, atau merusak gigi sebelah",
+        "tataCara": "Dengan bius lokal, gusi dibuka, tulang/gigi dipotong bila perlu, gigi diangkat, lalu gusi dijahit",
+        "tujuan": "Terapeutik/preventif: menghilangkan sumber nyeri dan infeksi",
+        "risiko": "Nyeri, bengkak pipi, sulit membuka mulut, perdarahan",
+        "komplikasi": "Infeksi, nyeri soket, mati rasa bibir/lidah (cedera saraf, sementara/menetap), rahang patah (jarang)",
+        "prognosis": "Baik (dubia ad bonam)",
+        "alternatif": "Observasi dan obat pereda radang. Bila tidak dilakukan: peradangan dapat berulang dan merusak gigi sebelah"
+      }
+    },
+    {
+      "kode": "operasi-katarak",
+      "nama": "Operasi katarak (ekstraksi lensa + lensa tanam/IOL)",
+      "kelompok": "Mata",
+      "kataKunci": "katarak, mata keruh, mata putih, ECCE, SICS, ICCE, fakoemulsifikasi, phaco, IOL, lensa tanam, penglihatan kabur",
+      "isi": {
+        "tindakan": "Operasi katarak: pengeluaran lensa mata yang keruh dan pemasangan lensa tanam (IOL)",
+        "indikasi": "Katarak yang menurunkan tajam/kualitas penglihatan dan mengganggu aktivitas sehari-hari",
+        "tataCara": "Dengan bius lokal (tetes/suntik), mata disayat kecil, lensa keruh dikeluarkan (ECCE/SICS), lensa tanam dipasang",
+        "tujuan": "Terapeutik: memulihkan penglihatan",
+        "risiko": "Mata merah, mengganjal, berair, silau, penglihatan belum jelas beberapa hari",
+        "komplikasi": "Infeksi bola mata (endoftalmitis), tekanan bola mata naik, robekan kapsul lensa, kekeruhan ulang (PCO)",
+        "prognosis": "Umumnya baik bila tanpa penyakit mata lain (dubia ad bonam)",
+        "alternatif": "Kacamata/pemantauan bila masih ringan (tidak menyembuhkan). Bila tidak dioperasi: penglihatan menurun hingga buta"
+      }
+    },
+    {
+      "kode": "penanganan-epistaksis",
+      "nama": "Penanganan mimisan (tampon hidung / epistaksis)",
+      "kelompok": "THT-KL",
+      "kataKunci": "mimisan, epistaksis, hidung berdarah, tampon hidung, tampon anterior, tampon posterior, kauter hidung",
+      "isi": {
+        "tindakan": "Penghentian mimisan dengan tampon hidung dan/atau kauterisasi (epistaksis)",
+        "indikasi": "Mimisan yang tidak berhenti dengan penekanan hidung dan pertolongan pertama",
+        "tataCara": "Hidung dibius/diberi obat penciut, sumber perdarahan dicari, lalu dibakar (kauter) atau disumbat tampon",
+        "tujuan": "Terapeutik: menghentikan perdarahan dari hidung",
+        "risiko": "Rasa tidak nyaman, hidung tersumbat, mata berair, sakit kepala, bernapas lewat mulut",
+        "komplikasi": "Perdarahan ulang saat tampon dilepas, infeksi sinus/telinga, luka sekat hidung, tampon tertelan (jarang)",
+        "prognosis": "Umumnya baik; bergantung penyebab (dubia ad bonam)",
+        "alternatif": "Obat dan penekanan hidung bila ringan. Bila tidak dilakukan: perdarahan berlanjut hingga kurang darah/syok"
+      }
+    },
+    {
+      "kode": "ekstraksi-benda-asing",
+      "nama": "Ekstraksi benda asing telinga / hidung / tenggorok",
+      "kelompok": "THT-KL",
+      "kataKunci": "benda asing, corpus alienum, corpal, kemasukan benda, serangga di telinga, biji di hidung, tulang ikan tersangkut",
+      "isi": {
+        "tindakan": "Pengeluaran benda asing dari telinga, hidung, atau tenggorok",
+        "indikasi": "Benda asing (mainan, biji, serangga, tulang ikan) tersangkut di telinga, hidung, atau tenggorok",
+        "tataCara": "Dengan lampu dan alat khusus (pinset/kait/penghisap), benda dikeluarkan; anak mungkin perlu dipegang/dibius",
+        "tujuan": "Terapeutik: mengeluarkan benda asing dan mencegah kerusakan atau sumbatan",
+        "risiko": "Nyeri, perdarahan ringan, lecet saluran telinga/hidung",
+        "komplikasi": "Benda terdorong lebih dalam, gendang telinga robek, infeksi, benda masuk saluran napas (jarang)",
+        "prognosis": "Umumnya baik (bonam)",
+        "alternatif": "Pengeluaran dengan bius umum bila sulit. Bila tidak dilakukan: infeksi, kerusakan jaringan, atau sumbatan napas"
+      }
+    },
+    {
+      "kode": "fototerapi",
+      "nama": "Fototerapi (terapi sinar) bayi kuning",
+      "kelompok": "Anak & Neonatus",
+      "kataKunci": "fototerapi, foto terapi, terapi sinar, blue light, bayi kuning, ikterus, hiperbilirubinemia, bilirubin",
+      "isi": {
+        "tindakan": "Fototerapi (terapi sinar biru) pada bayi kuning",
+        "indikasi": "Kadar bilirubin bayi di atas batas fototerapi sesuai usia (jam) dan faktor risiko (PNPK Hiperbilirubinemia)",
+        "tataCara": "Bayi tanpa baju di bawah lampu khusus, mata dan kelamin ditutup; suhu, minum, dan bilirubin dipantau",
+        "tujuan": "Terapeutik: menurunkan kadar bilirubin dan mencegah kerusakan otak",
+        "risiko": "Ruam kulit, BAB encer, kurang cairan, suhu tubuh naik/turun, terpisah sementara dari ibu",
+        "komplikasi": "Dehidrasi, kulit gelap kecokelatan (bronze baby syndrome), cedera mata bila pelindung lepas",
+        "prognosis": "Umumnya baik (bonam)",
+        "alternatif": "Transfusi tukar bila sangat tinggi. Bila tidak dilakukan: bilirubin dapat merusak otak (kernikterus)"
+      }
+    },
+    {
+      "kode": "kateter-vena-umbilikal",
+      "nama": "Pemasangan kateter vena umbilikal (bayi)",
+      "kelompok": "Anak & Neonatus",
+      "kataKunci": "kateter umbilikal, infus umbilikal, UVC, tali pusat, akses vena bayi, NICU, neonatus, prematur",
+      "isi": {
+        "tindakan": "Pemasangan kateter (selang infus) melalui pembuluh darah tali pusat bayi",
+        "indikasi": "Bayi sakit berat/prematur yang perlu akses infus segera atau jangka pendek dan sulit dipasang di tempat lain",
+        "tataCara": "Secara steril, tali pusat dibersihkan dan dipotong, kateter dimasukkan ke venanya, posisinya dicek dengan foto",
+        "tujuan": "Terapeutik: jalur pemberian cairan, obat, nutrisi, dan pengambilan darah",
+        "risiko": "Perdarahan dari tali pusat, kateter tertekuk/tersumbat",
+        "komplikasi": "Infeksi aliran darah, sumbatan pembuluh darah (trombosis), posisi kateter salah, gangguan hati/jantung (jarang)",
+        "prognosis": "Bergantung penyakit dasar bayi (dubia)",
+        "alternatif": "Infus vena perifer atau jarum ke tulang (intraoseus). Bila tidak dilakukan: obat dan cairan penting tertunda"
+      }
+    }
+  ]
+}

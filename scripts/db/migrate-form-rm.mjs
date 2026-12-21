@@ -1,7 +1,8 @@
 // ============================================================================
 // Migrasi FORM RM TERPADU (isian v2) → DB APLIKASI `reporthub` (RW). BUKAN SIMGOS.
 // Idempoten: hanya CREATE TABLE IF NOT EXISTS + ADD COLUMN bila kolom belum ada
-// (tanpa DROP/MODIFY → AMAN diulang).
+// + seed data referensi yang hanya menambah baris baru (tanpa DROP/MODIFY/UPDATE
+// → AMAN diulang).
 // DDL dibaca dari scripts/db/form-rm.sql (SUMBER TUNGGAL, tak diduplikasi).
 // Portabel + env-first (process.env.DATABASE_URL_APP dulu, fallback file .env).
 // Jalankan:
@@ -9,6 +10,7 @@
 //   produksi (Docker): docker compose run --rm migrate scripts/db/migrate-form-rm.mjs
 // ============================================================================
 import { createRequire } from "node:module";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -30,7 +32,15 @@ const TABLES = [
   "form_rm_isian_log",
   "form_rm_lampiran",
   "form_rm_triase_simrs",
+  "form_rm_template_informasi",
 ];
+
+/**
+ * Seed template "Jenis & isi informasi" (data: scripts/db/data/). HANYA menambah
+ * kode yang belum ada — template yang sudah diubah/dinonaktifkan di DB tidak
+ * ditimpa. Urutan tampil = urutan di berkas (kelipatan 10, ada celah sisip).
+ */
+const SEED_TEMPLATE = ["template-informasi-rm22.json"];
 
 /**
  * Kolom yang ditambahkan setelah tabelnya sempat dibuat versi sebelumnya. ADITIF
@@ -104,6 +114,29 @@ try {
     }
     await conn.query(`ALTER TABLE \`${k.tabel}\` ADD COLUMN \`${k.kolom}\` ${k.ddl}`);
     console.log(`  + ${k.tabel}.${k.kolom}`);
+  }
+
+  console.log("\n— Seed template isi informasi (hanya kode baru):");
+  for (const berkas of SEED_TEMPLATE) {
+    const { formKode, template } = JSON.parse(readFileSync(resolve(HERE, "data", berkas), "utf8"));
+    // Kode yang sudah ada dilewati → hasil suntingan di DB (nama/isi/aktif) tak pernah ditimpa seed.
+    // Sengaja bukan INSERT IGNORE (menelan galat lain spt. data terpotong) & bukan hitungan
+    // affectedRows dari ON DUPLICATE KEY (konektor mariadb `foundRows` bawaan → selalu 1).
+    const ada = new Set(
+      (await conn.query("SELECT kode FROM form_rm_template_informasi WHERE form_kode = ?", [formKode])).map((r) => r.kode),
+    );
+    let baru = 0;
+    for (let i = 0; i < template.length; i++) {
+      const t = template[i];
+      if (ada.has(t.kode)) continue;
+      await conn.query(
+        `INSERT INTO form_rm_template_informasi (id, form_kode, kode, nama, kelompok, kata_kunci, isi, urutan)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [`tpl_${randomBytes(12).toString("hex")}`, formKode, t.kode, t.nama, t.kelompok, t.kataKunci ?? "", JSON.stringify(t.isi), (i + 1) * 10],
+      );
+      baru++;
+    }
+    console.log(`  ${formKode}: ${baru} ditambahkan, ${template.length - baru} sudah ada (tidak diubah)`);
   }
 
   console.log("\n— Ringkasan baris:");

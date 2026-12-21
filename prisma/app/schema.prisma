@@ -391,6 +391,27 @@ model FormRmTriaseSimrs {
   @@map("form_rm_triase_simrs")
 }
 
+/// Template "Jenis & isi informasi" RM.22 (docs/form-rm-rm22-template-informasi.md).
+/// `isi` = { tindakan, indikasi, … } divalidasi `isiTemplateSchema`; diagnosis tak pernah
+/// ada di template. Seed hanya menambah `kode` baru. DDL: scripts/db/form-rm.sql.
+model FormRmTemplateInformasi {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  formKode  String   @map("form_kode") @db.VarChar(20)
+  kode      String   @db.VarChar(60)
+  nama      String   @db.VarChar(150)
+  kelompok  String   @db.VarChar(60)
+  kataKunci String   @default("") @map("kata_kunci") @db.VarChar(300)
+  isi       Json
+  urutan    Int      @default(0) @db.SmallInt
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([formKode, kode], map: "uq_form_rm_template_informasi")
+  @@index([formKode, aktif, urutan], map: "idx_form_rm_template_informasi_aktif")
+  @@map("form_rm_template_informasi")
+}
+
 /// Perangkat TTD siaga (tablet/HP RS) — docs/PRD_TTD_Perangkat_Siaga.md §7.5.
 /// Kredensial hanya sebagai sha256. Dicabut = aktif false + tokenHash null.
 /// `ruanganId` = master.ruangan.ID SIMGOS (referensi lunak). DDL: scripts/db/form-rm.sql.

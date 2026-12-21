@@ -253,6 +253,8 @@ export function jkDariHeader(jk: string | null | undefined): "" | JkPilihan {
 
 /** Perkiraan karakter per baris kolom "Isi Informasi" cetak pada lebar kertas asli (±46 mm, 8 pt). */
 export const KARAKTER_PER_BARIS_ISI = 30;
+/** Sama, untuk kolom Isi yang diperlebar (`ip-tbl-lebar`, ±2× lebar asli); dibulatkan ke bawah agar aman. */
+export const KARAKTER_PER_BARIS_ISI_LEBAR = 60;
 /** Tinggi baris tabel cetak (mm): minimum, per baris teks 8 pt, dan bantalan sel. */
 const TINGGI_BARIS_MM = 6.4;
 const TINGGI_TEKS_MM = 3.25;
@@ -267,13 +269,29 @@ export const CADANGAN_MM = 13;
  * masih muat di ruang cadangan satu lembar.
  */
 export function kolomIsiLebar(informasi: Partial<Record<IdInformasi, BarisInformasi>> | undefined): boolean {
+  return tambahanTinggiMm(informasi, KARAKTER_PER_BARIS_ISI) > CADANGAN_MM;
+}
+
+/**
+ * Perkiraan tambahan tinggi tabel cetak (mm) di atas tinggi baris minimum,
+ * untuk lebar kolom Isi dengan `karakterPerBaris` tertentu.
+ */
+export function tambahanTinggiMm(
+  informasi: Partial<Record<IdInformasi, Partial<BarisInformasi>>> | undefined,
+  karakterPerBaris: number,
+): number {
   let tambahan = 0;
   for (const j of JENIS_INFORMASI) {
     const baris = (informasi?.[j.id]?.isi ?? "").split("\n");
-    const n = baris.reduce((s, b) => s + Math.max(1, Math.ceil(b.trim().length / KARAKTER_PER_BARIS_ISI)), 0);
+    const n = baris.reduce((s, b) => s + Math.max(1, Math.ceil(b.trim().length / karakterPerBaris)), 0);
     tambahan += Math.max(0, n * TINGGI_TEKS_MM + BANTALAN_MM - TINGGI_BARIS_MM);
   }
-  return tambahan > CADANGAN_MM;
+  return tambahan;
+}
+
+/** Isi informasi masih muat satu lembar cetak, sekalipun kolom Isi sudah diperlebar. */
+export function muatSatuLembar(informasi: Partial<Record<IdInformasi, Partial<BarisInformasi>>> | undefined): boolean {
+  return tambahanTinggiMm(informasi, KARAKTER_PER_BARIS_ISI_LEBAR) <= CADANGAN_MM;
 }
 
 /** Pecah teks di batas kata: bagian pertama ≤ `n` karakter (rumpang baris 1 cetak), sisanya ke baris 2. */

@@ -252,3 +252,28 @@ CREATE TABLE IF NOT EXISTS form_rm_triase_simrs (
   KEY idx_form_rm_triase_simrs_nopen (nopen),
   KEY idx_form_rm_triase_simrs_triage (triage_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Template "Jenis & isi informasi" (RM.22; docs/form-rm-rm22-template-informasi.md).
+-- Isi baku per tindakan kedokteran yang bisa diterapkan petugas ke tabel
+-- PEMBERIAN INFORMASI (baris 3–10 + Lain-lain; diagnosis tetap per pasien).
+-- isi = { tindakan, indikasi, tataCara, tujuan, risiko, komplikasi, prognosis,
+-- alternatif, lainLain } (divalidasi Zod). kode = slug stabil (kunci seed):
+-- seed hanya MENAMBAH kode yang belum ada, tidak menimpa isi yang sudah diubah.
+-- Dinonaktifkan = aktif 0 (tidak dihapus).
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS form_rm_template_informasi (
+  id                   VARCHAR(30)  NOT NULL PRIMARY KEY,
+  form_kode            VARCHAR(20)  NOT NULL,                       -- RM.22
+  kode                 VARCHAR(60)  NOT NULL,
+  nama                 VARCHAR(150) NOT NULL,
+  kelompok             VARCHAR(60)  NOT NULL,
+  kata_kunci           VARCHAR(300) NOT NULL DEFAULT '',
+  isi                  JSON         NOT NULL,
+  urutan               SMALLINT     NOT NULL DEFAULT 0,
+  aktif                TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at           DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at           DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uq_form_rm_template_informasi (form_kode, kode),
+  KEY idx_form_rm_template_informasi_aktif (form_kode, aktif, urutan)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
