@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Eraser } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useTerkunci } from "@/features/form-rm/isian/kunci";
 import { TandaAsal } from "@/features/form-rm/isian/TandaAsal";
@@ -119,11 +120,14 @@ export function PilihanRadio({
         {children}
       </div>
       {bolehKosong && value && !terkunci && (
+        // Tombol berbingkai + ikon (bukan teks polos) agar mudah ditemukan; merah hanya
+        // pada ikon & saat hover sebagai penanda "menghapus pilihan".
         <button
           type="button"
           onClick={() => onChange("")}
-          className="mt-1.5 rounded-[var(--radius-sm)] px-1 py-0.5 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-surface px-2.5 py-1 text-xs font-medium text-fg shadow-xs transition-colors hover:border-danger/50 hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring pointer-coarse:min-h-9 pointer-coarse:px-3"
         >
+          <Eraser className="size-3.5 shrink-0 text-danger" aria-hidden />
           Kosongkan pilihan
         </button>
       )}
