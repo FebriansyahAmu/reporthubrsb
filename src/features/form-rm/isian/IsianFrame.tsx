@@ -28,6 +28,7 @@ import { pintuDariPath, urlIsian } from "@/features/form-rm/url";
 import type { IsianForm } from "@/server/modules/form-rm/isian.types";
 import { TtdPerangkatProvider } from "@/features/form-rm/ttd-siaga/TtdPerangkatProvider";
 import { AksiIsianDialog } from "./AksiIsianDialog";
+import { bukaCetakSetelahSimpan } from "./cetakIsian";
 import { KunciIsian } from "./kunci";
 import { MuatUlangSimrs } from "./MuatUlangSimrs";
 import { KehadiranIsian } from "./KehadiranIsian";
@@ -106,6 +107,22 @@ export function IsianFrame<T>({
     return () => window.removeEventListener("keydown", tekan);
   }, []);
 
+  /**
+   * Cetak membaca data TERSIMPAN → bila masih ada perubahan (atau simpan sedang
+   * berjalan), tuntaskan dulu. Tanpa perubahan: tautan biasa, tanpa campur tangan.
+   */
+  async function cetak(e: React.MouseEvent<HTMLAnchorElement>) {
+    // auxclick juga terpicu klik kanan; hanya klik tengah yang membuka tab.
+    if (!k.kotor || (e.type === "auxclick" && e.button !== 1)) return;
+    e.preventDefault();
+    const hasil = await bukaCetakSetelahSimpan(e.currentTarget.href, async () => (await k.rampungkan()) !== null);
+    if (hasil === "gagal-simpan") {
+      toast.error("Belum dicetak", "Perubahan terakhir gagal disimpan. Periksa pesan di bilah bawah, lalu cetak lagi.");
+    } else if (hasil === "tab-diblokir") {
+      toast.info("Perubahan tersimpan", "Tab cetak diblokir peramban. Tekan Cetak sekali lagi.");
+    }
+  }
+
   const bukaDialog = (aksi: AksiIsian) => {
     k.tutupGalat();
     setDialog(aksi);
@@ -151,6 +168,7 @@ export function IsianFrame<T>({
           onAksi={bukaDialog}
           onRiwayat={() => setRiwayat(true)}
           onSimpan={() => void simpanDenganPemberitahuan()}
+          onCetak={(e) => void cetak(e)}
         />
 
         <AksiIsianDialog kendali={k} aksi={dialog} onTutup={() => setDialog(null)} onBerhasil={berhasil} />
@@ -324,6 +342,7 @@ function BilahAksi<T>({
   onAksi,
   onRiwayat,
   onSimpan,
+  onCetak,
 }: {
   kendali: KendaliIsian<T>;
   aksen?: React.ReactNode;
@@ -331,6 +350,8 @@ function BilahAksi<T>({
   onRiwayat: () => void;
   /** Simpan + pemberitahuan hasil (sama dengan Ctrl+S). */
   onSimpan: () => void;
+  /** Menahan tautan cetak sampai perubahan di layar tersimpan. */
+  onCetak: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { isian, izin } = k;
   const draf = isian.status === "DRAF";
@@ -364,7 +385,9 @@ function BilahAksi<T>({
               href={`/print/form-rm/isian/${isian.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              title={k.kotor ? "Cetak memakai data yang terakhir disimpan" : "Cetak isian"}
+              onClick={onCetak}
+              onAuxClick={onCetak}
+              title={k.kotor ? "Simpan perubahan, lalu cetak" : "Cetak isian"}
               className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring"
             >
               <Printer className="size-4" />

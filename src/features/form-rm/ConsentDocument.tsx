@@ -273,6 +273,9 @@ const CSS = `
 .gc-lbl-w { width: 34mm; }
 .gc-sep { width: 3mm; flex-shrink: 0; }
 .gc-val { flex: 1; min-width: 0; word-break: break-word; }
+/* Pilihan L/P & mengijinkan/tidak: yang dipilih ditebalkan, yang tidak berlaku dicoret. */
+.gc-pick { font-weight: 800; }
+.gc-strike { text-decoration: line-through; text-decoration-thickness: 1pt; }
 .gc-subhead { font-weight: 700; font-size: 8pt; margin: 1mm 0 .3mm; }
 
 .gc-p { font-size: 8pt; line-height: 1.4; text-align: justify; margin: 1mm 0 0; }
