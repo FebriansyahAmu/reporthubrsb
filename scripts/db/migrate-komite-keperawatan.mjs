@@ -19,7 +19,7 @@ const ROOT = resolve(HERE, "../..");
 const require = createRequire(import.meta.url);
 const mariadb = require("mariadb");
 
-const TABLES = ["komkep_unit", "komkep_tenaga", "komkep_izin", "komkep_proses", "komkep_log"];
+const TABLES = ["komkep_unit", "komkep_tenaga", "komkep_izin", "komkep_berkas", "komkep_proses", "komkep_log"];
 
 /** Unit bawaan: [nama, kelompok rekap, melayani pasien]. Urutan = urutan tampil. */
 const UNIT_BAWAAN = [

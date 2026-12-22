@@ -2,12 +2,12 @@
 
 | | |
 | --- | --- |
-| Versi | 0.5 — 17 Desember 2026 |
+| Versi | 0.6 — 22 Desember 2026 |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Branch | `feat/komite-keperawatan` |
 | Halaman | `/komite-keperawatan` |
-| Data | DB aplikasi `reporthub` (5 tabel `komkep_*`). SIMGOS **hanya dibaca**, dan hanya untuk membantu mengisi data pegawai. |
-| Status | **T0–T4 selesai**: tabel, hak akses, aturan status, impor Excel, 122 data awal, daftar dan detail tenaga, pengelolaan data (tambah, ubah, hapus, pulihkan, STR/SIP, pengurusan, unit), serta dashboard analitik dan mode presentasi. Berikutnya T5. |
+| Data | DB aplikasi `reporthub` (6 tabel `komkep_*`) dan folder penyimpanan berkas. SIMGOS **hanya dibaca**, dan hanya untuk membantu mengisi data pegawai. |
+| Status | **T0–T4 selesai**: tabel, hak akses, aturan status, impor Excel, 122 data awal, daftar dan detail tenaga, pengelolaan data (tambah, ubah, hapus, pulihkan, STR/SIP, pengurusan, unit), serta dashboard analitik dan mode presentasi. Dari T5, **unggah scan SIP selesai**; ekspor dan pengingat berikutnya. |
 
 Dokumen ini masuk git, jadi **tidak memuat nama, NIP, atau nomor SIP**. Temuan data dirujuk dengan nomor urut pada "Daftar SIP Komite Keperawatan dan Kebidanan".
 
@@ -180,8 +180,8 @@ Arti aksi pada `komite-keperawatan.tenaga`:
 | Aksi | Boleh |
 | --- | --- |
 | create | Menambah orang, impor Excel |
-| update | Mengubah data orang; mencatat dan memperbaiki STR/SIP; memulai, memperbarui, dan membatalkan pengurusan |
-| delete | Menghapus orang atau STR/SIP, membuka Data terhapus, dan memulihkannya |
+| update | Mengubah data orang; mencatat dan memperbaiki STR/SIP; mengunggah dan mengganti berkas SIP; memulai, memperbarui, dan membatalkan pengurusan |
+| delete | Menghapus orang, STR/SIP, atau berkas SIP; membuka Data terhapus, dan memulihkannya |
 
 Tombol yang tidak diizinkan tidak ditampilkan, dan server memeriksanya lagi pada setiap permintaan.
 
@@ -198,13 +198,14 @@ Tabel baru di `reporthub`, dibuat dengan `CREATE TABLE IF NOT EXISTS` (`scripts/
 | `komkep_unit` | Unit penempatan | `nama`, `kelompok`, `pelayanan` (melayani pasien atau tidak), `urutan`, `aktif` |
 | `komkep_tenaga` | Satu baris per orang | `gelar_depan`, `nama`, `gelar_belakang`, `nip` (unik, boleh kosong), `kepegawaian`, `golongan`, `profesi`, `pendidikan`, `jabatan`, `jenis_kelamin`, `tanggal_lahir`, `unit_id`, `unit_rangkap_id`, `status_kerja`, `simgos_pegawai_id`, `catatan`, `dihapus_at` |
 | `komkep_izin` | STR dan SIP, termasuk yang lama | `tenaga_id`, `jenis` (STR/SIP), `nomor`, `penerbit`, `tanggal_terbit`, `berlaku_sampai` (kosong = seumur hidup), `dihapus_at` |
+| `komkep_berkas` | Scan SIP (isinya di folder penyimpanan) | `izin_id`, `nama`, `mime`, `ukuran`, `halaman`, `sha256`, `lokasi`, `diunggah_oleh_*`, `dihapus_at` |
 | `komkep_proses` | Pengurusan SIP | `tenaga_id`, `jenis` (baru/perpanjangan), `tahap`, `kendala`, `mulai`, `target`, `selesai_at`, `izin_id` (SIP yang terbit) |
 | `komkep_log` | Riwayat perubahan, hanya bertambah | `tenaga_id`, `aksi`, `rincian` (nilai lama → baru), `aktor_id`, `aktor_nama`, `created_at` |
 
 - **Perpanjangan menambah baris SIP baru**, tidak menimpa yang lama, supaya riwayat izin utuh.
 - **Tahap proses** diambil dari keterangan di daftar sekarang: Menunggu ijazah/sertifikat profesi → Pengumpulan SKP → Akun perizinan → Diajukan ke DPMPTSP → Terbit.
 - Hapus = ditandai dengan alasan, bukan dibuang, dan bisa dipulihkan.
-- Dijaga indeks unik di database, bukan hanya di aplikasi: NIP, nomor SIP/STR yang masih dipakai, dan satu proses berjalan per orang.
+- Dijaga indeks unik di database, bukan hanya di aplikasi: NIP, nomor SIP/STR yang masih dipakai, satu proses berjalan per orang, dan satu berkas aktif per SIP.
 - **Impor hanya menambah.** Orang yang sudah terdata (NIP sama, atau nama sama bila salah satu NIP-nya janggal) dilewati dan tidak diubah, jadi berkas yang sama aman diimpor berulang. Baris yang melanggar aturan ditolak dengan alasannya; baris lain tetap masuk.
 - Enam orang yang keterangannya hanya "PENGURUSAN" atau "PERIZINAN" dicatat bertahap "Tahap belum dicatat", karena daftar sumber tidak menyebut sampai di mana prosesnya.
 
@@ -220,7 +221,11 @@ Tabel baru di `reporthub`, dibuat dengan `CREATE TABLE IF NOT EXISTS` (`scripts/
 6. Dua orang menyunting data yang sama: yang kalah cepat diberi tahu (409) dan isiannya tidak hilang. Kolom yang tidak ia sentuh mengikuti data terbaru; kolom yang diubah keduanya ditandai, dan ia yang memilih.
 7. Menghapus orang atau STR/SIP dan membatalkan pengurusan wajib beralasan. Orang yang pindah atau pensiun tidak dihapus, cukup diubah status kerjanya.
 8. Unit tidak dihapus, hanya ditandai tidak dipakai. Orang di dalamnya tetap tercatat di sana sampai dipindahkan.
-9. Data dari SIMGOS hanya menjadi **saran isian** (belum dibuat). Tidak ada yang tertimpa otomatis.
+9. **Berkas SIP** melekat pada satu SIP, jadi SIP lama dan SIP perpanjangan masing-masing punya berkasnya sendiri.
+   - PDF, JPG, atau PNG sampai 10 MB; WebP dan foto yang lebih besar diubah ke JPG di browser. Jenisnya ditentukan server dari isi berkas, bukan dari namanya. PDF bersandi ditolak.
+   - Mengganti atau menghapus tidak membuang berkas lama dari penyimpanan, tetapi berkas itu tidak bisa dibuka lagi dari aplikasi. Menghapus wajib beralasan. Semuanya masuk riwayat.
+   - Berkas ikut tersembunyi saat SIP atau orangnya dihapus, dan kembali saat dipulihkan.
+10. Data dari SIMGOS hanya menjadi **saran isian** (belum dibuat). Tidak ada yang tertimpa otomatis.
 
 ---
 
@@ -258,7 +263,7 @@ Tabel baru di `reporthub`, dibuat dengan `CREATE TABLE IF NOT EXISTS` (`scripts/
 - Orang yang merangkap ikut tampil di unit rangkapannya, dan jumlahnya disebut ("termasuk 1 yang merangkap") karena dashboard menghitungnya sekali di unit utama.
 - Saringan tersimpan di alamat halaman, sehingga bisa dibagikan dan tidak hilang saat kembali dari detail. **Kata kunci pencarian tidak ikut di alamat**, karena isinya nama atau NIP (§9); kata kunci hanya diingat selama halaman tidak dimuat ulang.
 - Kolom: nama dan jabatan, unit, SIP dan sisa waktunya, status. Di layar sempit tabel berubah menjadi kartu tanpa gulir ke samping, dan seluruh kartu bisa diketuk.
-- Tombol **Tambah tenaga** dan **Impor Excel** ada di halaman ini; di dashboard, impor hanya tampil selama belum ada data. Setelah menambah orang, halaman orangnya langsung terbuka untuk mengisi STR dan SIP.
+- Tombol **Tambah tenaga** dan **Impor Excel** ada di halaman ini; di dashboard, impor hanya tampil selama belum ada data. Formulir tambah punya bagian SIP beserta berkasnya yang boleh menyusul; begitu salah satunya diisi atau berkas dipilih, nomor dan tanggal akhir SIP wajib. Setelah tersimpan, halaman orangnya langsung terbuka untuk melengkapi sisanya.
 - **Data terhapus** (`/komite-keperawatan/tenaga/terhapus`): siapa yang menghapus, kapan, alasannya, dan tombol memulihkan. Tautannya tampil di bawah daftar bila ada isinya.
 
 ### 8.3 Detail tenaga (`/komite-keperawatan/tenaga/[id]`)
@@ -268,6 +273,7 @@ Kepala profil dengan status dan garis waktu SIP (terbit, hari ini, mulai perpanj
 - Setiap butir di "Data yang perlu dilengkapi" punya tombol yang membuka formulir tepat di kolomnya.
 - SIP perpanjangan dicatat sebagai SIP baru ("Catat SIP baru" atau "SIP sudah terbit"); tombol perbaiki hanya untuk salah ketik.
 - NIP yang benar mengisi tanggal lahir dan jenis kelamin yang masih kosong; bila berbeda dengan isiannya, diberi tahu.
+- Setiap SIP punya baris "Berkas": unggah langsung, lihat di dialog, unduh, ganti, dan hapus. Berkas juga bisa dipilih di formulir "Catat SIP baru" dan "Perbaiki SIP". SIP disimpan dulu, baru berkasnya dikirim; bila pengirimannya gagal, isian SIP tetap tersimpan dan pengguna diberi tahu untuk mengunggah lagi.
 - Riwayat menampilkan nilai lama dan baru setiap kolom, pelaku, waktu, dan alasan.
 
 ### 8.4 Pengaturan (`/komite-keperawatan/pengaturan`)
@@ -289,6 +295,7 @@ Unit penempatan (nama, kelompok, melayani pasien atau tidak, masih dipakai atau 
 - NIP dan tanggal lahir adalah data pribadi pegawai. Keduanya hanya dikirim ke peran pemegang `komite-keperawatan.tenaga`, dan tidak pernah ditulis di log aplikasi atau alamat halaman.
 - Izin diperiksa di server pada setiap halaman dan API. Permintaan ubah memeriksa asal (same-origin) dan divalidasi Zod.
 - Ekspor dicatat di `audit_log`: siapa, kapan, saringan apa, berapa baris.
+- Scan SIP hanya dilayani lewat API berizin (`komite-keperawatan.tenaga`), tidak disimpan cache, dan dicocokkan dengan sha256-nya setiap dibuka. Pengunduhan dicatat di `audit_log`.
 - Berkas sumber dan hasil impor tidak masuk git.
 
 ---
@@ -306,6 +313,7 @@ src/features/komite-keperawatan/              komponen layar
   dasbor/…              dashboard: saringan, grafik SIP berakhir, kartu angka
   presentasi/…          mode presentasi (carousel scroll-snap) dan isi slidenya
 src/app/(layar)/komite-keperawatan/presentasi  halaman tanpa kerangka dashboard
+  berkas/…              scan SIP: kolom di formulir, baris di detail, pratinjau
   isian/…               keadaan formulir, dialog, dan kolom isian bersama
 src/server/modules/komite-keperawatan/
   komkep.constants.ts   kode, label, batas panjang kolom, ambang
@@ -322,6 +330,7 @@ src/server/modules/komite-keperawatan/
   komkep.isian.ts       nilai isian, label kolom, penggabungan bentrok — fungsi murni, diuji unit
   komkep.schema.ts      pemeriksa isian (Zod)
   komkep.ubah.service.ts  semua perubahan data; perubahan dan riwayatnya satu transaksi
+  komkep.berkas.service.ts  unggah, baca, dan hapus scan SIP
   komkep.kunci.ts       kunci baris supaya perubahan bersamaan mengantre
   komkep.riwayat.ts     catatan riwayat → kalimat — fungsi murni, diuji unit
 scripts/db/komite-keperawatan.sql, migrate-komite-keperawatan.mjs
@@ -342,7 +351,7 @@ Tiap tahap selesai = `tsc`, ESLint, dan unit test hijau, uji API dan layar lolos
 | **T2** (selesai) | Daftar tenaga, saringan status, halaman detail | Bisa mencari dan menyaring |
 | **T3** (selesai) | Tambah, ubah, hapus, pulihkan; SIP baru; pengurusan; riwayat | Data dikelola di aplikasi |
 | **T4** (selesai) | Dashboard analitik dan mode presentasi | Siap untuk rapat |
-| **T5** | Ekspor Excel/PDF, pengingat di lonceng notifikasi, unggah scan SIP | Laporan dan pengingat |
+| **T5** (sebagian) | Unggah scan SIP (selesai 22 Desember 2026); ekspor Excel/PDF dan pengingat di lonceng notifikasi (belum) | Laporan dan pengingat |
 | **T6** | Kredensial klinis (kewenangan klinis, surat penugasan) | Menunggu formulir resmi |
 
 ---
@@ -369,7 +378,9 @@ K1 disetujui 17 Desember 2026. K2–K4 memakai usulan di bawah dan masih bisa di
 | K3 | Ambang "Segera berakhir" | **6 bulan**. Daftar sekarang menandai sampai 4 bulan; 6 bulan memberi waktu melengkapi SKP. |
 | K4 | NIP yang janggal | Diimpor dengan tanda "perlu diperbaiki", lalu dibetulkan Komite. |
 
-**Terbuka:** tempat menyimpan ambang "Segera berakhir". Kelima tabel tidak punya kolomnya, jadi sekarang 6 bulan ditulis di `komkep.constants.ts`. Agar bisa diubah dari layar Pengaturan diperlukan satu tabel atau kolom baru, dengan izin terpisah.
+**Sebelum rilis berkas SIP:** jalankan `docker compose run --rm migrate scripts/db/migrate-komite-keperawatan.mjs` (menambah tabel `komkep_berkas`; tabel lain tidak diubah). Tanpa tabel ini halaman detail gagal dibuka.
+
+**Terbuka:** tempat menyimpan ambang "Segera berakhir". Tabel-tabelnya tidak punya kolomnya, jadi sekarang 6 bulan ditulis di `komkep.constants.ts`. Agar bisa diubah dari layar Pengaturan diperlukan satu tabel atau kolom baru, dengan izin terpisah.
 
 ---
 

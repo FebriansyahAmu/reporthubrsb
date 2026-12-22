@@ -84,17 +84,19 @@ const periksaUnit = (d: { unitId: string | null; unitRangkapId: string | null },
   }
 };
 
-/** `orangBerbeda`: pengguna sudah memastikan orang senama itu memang orang lain. */
-export const skemaTenagaBaru = kolomTenaga.extend({ orangBerbeda: z.boolean().default(false) }).superRefine(periksaUnit);
 export const skemaTenagaUbah = kolomTenaga.extend({ versi }).superRefine(periksaUnit);
 export type NilaiTenaga = z.output<typeof kolomTenaga>;
 
-const kolomIzin = z.object({
-  jenis: z.enum(Object.keys(JENIS_IZIN) as [keyof typeof JENIS_IZIN]),
-  nomor: wajib(BATAS.nomorIzin, "Nomor"),
+const isiIzin = {
+  nomor: teks(BATAS.nomorIzin, "Nomor"),
   penerbit: teks(BATAS.penerbit, "Penerbit"),
   terbit: tanggal,
   sampai: tanggal,
+};
+const kolomIzin = z.object({
+  jenis: z.enum(Object.keys(JENIS_IZIN) as [keyof typeof JENIS_IZIN]),
+  ...isiIzin,
+  nomor: wajib(BATAS.nomorIzin, "Nomor"),
 });
 
 const periksaIzin = (d: { jenis: string; terbit: string | null; sampai: string | null }, ctx: z.RefinementCtx) => {
@@ -105,6 +107,27 @@ const periksaIzin = (d: { jenis: string; terbit: string | null; sampai: string |
     ctx.addIssue({ code: "custom", path: ["sampai"], message: "Harus setelah tanggal terbit." });
   }
 };
+
+/**
+ * Tambah orang, boleh sekaligus dengan SIP-nya. SIP dianggap diisi bila salah satu kolomnya
+ * terisi atau berkasnya dipilih (`adaBerkas`; berkasnya menyusul lewat API unggah).
+ * `orangBerbeda`: pengguna sudah memastikan orang senama itu memang orang lain.
+ */
+export const skemaTenagaBaru = kolomTenaga
+  .extend({
+    nomor: isiIzin.nomor.default(""),
+    penerbit: isiIzin.penerbit.default(""),
+    terbit: isiIzin.terbit.default(null),
+    sampai: isiIzin.sampai.default(null),
+    adaBerkas: z.boolean().default(false),
+    orangBerbeda: z.boolean().default(false),
+  })
+  .superRefine(periksaUnit)
+  .superRefine((d, ctx) => {
+    if (!d.adaBerkas && !d.nomor && !d.penerbit && !d.terbit && !d.sampai) return;
+    if (!/[\p{L}\p{N}]/u.test(d.nomor)) ctx.addIssue({ code: "custom", path: ["nomor"], message: "Nomor wajib diisi." });
+    periksaIzin({ ...d, jenis: "SIP" }, ctx);
+  });
 
 /** `proses`: pengurusan berjalan yang selesai dengan terbitnya SIP ini. */
 export const skemaIzinBaru = kolomIzin

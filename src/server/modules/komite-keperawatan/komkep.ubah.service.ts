@@ -32,11 +32,12 @@ import type {
  * (`gabungIsian`) tanpa menghapus isiannya.
  */
 
-type Tx = Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
 type Catatan = { tenagaId: string | null; aksi: AksiLog; rincian?: Prisma.InputJsonObject };
+type Pencatat = (c: Catatan) => Promise<void>;
 type Alasan = z.output<typeof skemaAlasan>;
 
-const idBaru = () => randomBytes(12).toString("hex");
+export const idBaru = () => randomBytes(12).toString("hex");
 const tanggal = (iso: string | null) => (iso ? keDate(iso) : null);
 
 const salahIsi = (kolom: string, pesan: string) => new ValidationError({ formErrors: [], fieldErrors: { [kolom]: [pesan] } });
@@ -52,7 +53,8 @@ function pastikanVersi(lama: { versi: number }, versi: number, kini?: Record<str
 
 const naik = { versi: { increment: 1 } };
 
-async function jalankan<T>(aktor: AktorKomkep, kerja: (tx: Tx, catat: (c: Catatan) => Promise<void>) => Promise<T>): Promise<T> {
+/** Satu transaksi berisi perubahan dan baris riwayatnya (`catat`). */
+export async function jalankan<T>(aktor: AktorKomkep, kerja: (tx: Tx, catat: Pencatat) => Promise<T>): Promise<T> {
   const tercatat: Catatan[] = [];
   let hasil: T;
   try {
@@ -124,7 +126,11 @@ async function periksaNip(tx: Tx, nip: string | null, kecuali?: string) {
   );
 }
 
-export async function tambahTenaga(d: z.output<typeof skemaTenagaBaru>, aktor: AktorKomkep): Promise<{ id: string }> {
+/** `izinId` = SIP yang ikut dicatat; berkasnya diunggah setelah ini. */
+export async function tambahTenaga(
+  d: z.output<typeof skemaTenagaBaru>,
+  aktor: AktorKomkep,
+): Promise<{ id: string; izinId: string | null }> {
   return jalankan(aktor, async (tx, catat) => {
     await antrekanPenambahan(tx);
     await periksaUnit(tx, d);
@@ -143,7 +149,8 @@ export async function tambahTenaga(d: z.output<typeof skemaTenagaBaru>, aktor: A
     const id = idBaru();
     await tx.komkepTenaga.create({ data: { id, ...kolomTenaga(d) } });
     await catat({ tenagaId: id, aksi: "TAMBAH" });
-    return { id };
+    const izinId = d.nomor ? await catatIzin(tx, catat, id, { ...d, jenis: "SIP" }) : null;
+    return { id, izinId };
   });
 }
 
@@ -199,19 +206,24 @@ const kolomIzin = (d: NilaiIzin) => ({
   berlakuSampai: tanggal(d.sampai),
 });
 
+async function catatIzin(tx: Tx, catat: Pencatat, tenagaId: string, d: NilaiIzin, menutupProses = false): Promise<string> {
+  await periksaNomor(tx, d.jenis, d.nomor);
+  const id = idBaru();
+  await tx.komkepIzin.create({ data: { id, tenagaId, jenis: d.jenis, ...kolomIzin(d) } });
+  const { nomor, terbit, sampai } = isianIzin(d);
+  await catat({ tenagaId, aksi: "IZIN_TAMBAH", rincian: { jenis: d.jenis, isi: { nomor, terbit, sampai }, menutupProses } });
+  return id;
+}
+
 /** Mencatat izin baru; izin lama tidak ditimpa. Bisa sekaligus menutup pengurusan yang berjalan. */
 export async function tambahIzin(tenagaId: string, d: z.output<typeof skemaIzinBaru>, aktor: AktorKomkep): Promise<{ id: string }> {
   return jalankan(aktor, async (tx, catat) => {
     await kunciTenaga(tx, tenagaId);
-    await periksaNomor(tx, d.jenis, d.nomor);
-    const id = idBaru();
-    await tx.komkepIzin.create({ data: { id, tenagaId, jenis: d.jenis, ...kolomIzin(d) } });
+    const id = await catatIzin(tx, catat, tenagaId, d, d.proses !== null);
     if (d.proses) {
       pastikanVersi(await prosesBerjalan(tx, tenagaId, d.proses.id), d.proses.versi);
       await tx.komkepProses.update({ where: { id: d.proses.id }, data: { tahap: "TERBIT", selesaiAt: new Date(), izinId: id, ...naik } });
     }
-    const { nomor, terbit, sampai } = isianIzin(d);
-    await catat({ tenagaId, aksi: "IZIN_TAMBAH", rincian: { jenis: d.jenis, isi: { nomor, terbit, sampai }, menutupProses: d.proses !== null } });
     return { id };
   });
 }

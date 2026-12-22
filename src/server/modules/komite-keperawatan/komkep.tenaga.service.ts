@@ -89,6 +89,16 @@ export async function daftarTenaga(): Promise<DaftarTenaga> {
   };
 }
 
+export type BerkasIzin = {
+  id: string;
+  nama: string;
+  gambar: boolean;
+  halaman: number;
+  ukuran: number;
+  oleh: string;
+  /** ISO. */
+  waktu: string;
+};
 export type IzinTenaga = {
   id: string;
   versi: number;
@@ -97,6 +107,8 @@ export type IzinTenaga = {
   penerbit: string;
   terbit: string | null;
   sampai: string | null;
+  /** Scan SIP. */
+  berkas: BerkasIzin | null;
 };
 export type ProsesTenaga = {
   id: string;
@@ -156,6 +168,18 @@ export async function detailTenaga(id: string): Promise<DetailTenaga | null> {
 
   const hariIni = tanggalHariIniWita();
   const hasil = hitungStatus(o.kredensial, hariIni, AMBANG_BULAN);
+  const keBerkas = (b: (typeof o.izin)[number]["berkas"][number] | undefined): BerkasIzin | null =>
+    b
+      ? {
+          id: b.id,
+          nama: b.nama,
+          gambar: b.mime.startsWith("image/"),
+          halaman: b.halaman,
+          ukuran: b.ukuran,
+          oleh: b.diunggahOlehNama,
+          waktu: b.createdAt.toISOString(),
+        }
+      : null;
   const keIzin = (i: (typeof o.izin)[number]): IzinTenaga => ({
     id: i.id,
     versi: i.versi,
@@ -164,6 +188,7 @@ export async function detailTenaga(id: string): Promise<DetailTenaga | null> {
     penerbit: i.penerbit,
     terbit: keIso(i.tanggalTerbit),
     sampai: keIso(i.berlakuSampai),
+    berkas: keBerkas(i.berkas[0]),
   });
   const izin = o.izin.map(keIzin);
   // Urutan DB = paling akhir berlakunya lebih dulu, sama dengan `sipTerakhir`.

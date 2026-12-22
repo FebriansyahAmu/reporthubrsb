@@ -20,9 +20,11 @@ import {
   type TemuanData,
 } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { IsianIzin, IsianTenaga } from "@/server/modules/komite-keperawatan/komkep.isian";
-import type { DetailTenaga, IzinTenaga, ProsesTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
+import type { BerkasIzin, DetailTenaga, IzinTenaga, ProsesTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { AlasanDialog } from "../AlasanDialog";
 import { LencanaStatus } from "../bagian";
+import { BerkasSip } from "../berkas/BerkasSip";
+import { PratinjauSip } from "../berkas/PratinjauSip";
 import { PATH_TENAGA } from "../daftar/saring";
 import { PulihkanTombol } from "../PulihkanTombol";
 import { bulanPenuh, tanggalPanjang, waktuWita } from "../tampilan";
@@ -37,6 +39,7 @@ type Terbuka =
   | { dialog: "hapus-tenaga" }
   | { dialog: "izin"; jenis: JenisIzin; izin?: IzinTenaga; fokus?: keyof IsianIzin }
   | { dialog: "hapus-izin"; izin: IzinTenaga }
+  | { dialog: "lihat-berkas" | "hapus-berkas"; nomor: string; berkas: BerkasIzin }
   | { dialog: "proses" }
   | { dialog: "batal-proses"; proses: ProsesTenaga };
 
@@ -145,6 +148,24 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
           onTutup={tutup}
         />
       );
+    case "lihat-berkas":
+      return <PratinjauSip berkas={t.berkas} nomor={t.nomor} onTutup={tutup} />;
+    case "hapus-berkas":
+      return (
+        <AlasanDialog
+          judul="Hapus berkas SIP ini?"
+          keterangan={
+            <>
+              <span className="wrap-anywhere">{t.berkas.nama}</span>. Nomor dan tanggal SIP-nya tetap tersimpan. Untuk menukar dengan
+              berkas lain, pakai Ganti.
+            </>
+          }
+          label="Hapus berkas"
+          url={`/api/komite-keperawatan/berkas/${t.berkas.id}/hapus`}
+          onSelesai={segarkan("Berkas SIP dihapus")}
+          onTutup={tutup}
+        />
+      );
     case "batal-proses":
       return (
         <AlasanDialog
@@ -218,7 +239,7 @@ function Rinci({ label, children, className }: { label: string; children?: React
 }
 
 function StrSip({ d, boleh, buka }: PropsBagian) {
-  const izin = (i: IzinTenaga) => <RincianIzin izin={i} boleh={boleh} buka={buka} />;
+  const izin = (i: IzinTenaga) => <RincianIzin izin={i} url={urlApi(d.id)} boleh={boleh} buka={buka} />;
   return (
     <Bagian
       judul="SIP dan STR"
@@ -290,7 +311,8 @@ function StrSip({ d, boleh, buka }: PropsBagian) {
   );
 }
 
-function RincianIzin({ izin, boleh, buka }: { izin: IzinTenaga } & Omit<PropsBagian, "d">) {
+function RincianIzin({ izin, url, boleh, buka }: { izin: IzinTenaga; url: string } & Omit<PropsBagian, "d">) {
+  const { berkas, nomor } = izin;
   const sebutan = `${izin.jenis} nomor ${izin.nomor}`;
   return (
     <div data-izin={izin.id} className="mt-1 flex items-start gap-2">
@@ -303,6 +325,17 @@ function RincianIzin({ izin, boleh, buka }: { izin: IzinTenaga } & Omit<PropsBag
         </Rinci>
         <Rinci label="Tanggal terbit">{izin.terbit && tanggalPanjang(izin.terbit)}</Rinci>
         <Rinci label="Berlaku sampai">{izin.sampai ? tanggalPanjang(izin.sampai) : "Seumur hidup"}</Rinci>
+        {izin.jenis === "SIP" && (
+          <Rinci label="Berkas" className="col-span-full">
+            <BerkasSip
+              izin={izin}
+              url={url}
+              boleh={boleh}
+              onLihat={() => berkas && buka({ dialog: "lihat-berkas", nomor, berkas })}
+              onHapus={() => berkas && buka({ dialog: "hapus-berkas", nomor, berkas })}
+            />
+          </Rinci>
+        )}
       </dl>
       {(boleh.ubah || boleh.hapus) && (
         <div className="flex shrink-0 text-muted-foreground @max-lg:flex-col">

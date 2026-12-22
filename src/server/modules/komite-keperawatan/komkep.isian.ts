@@ -42,6 +42,8 @@ export const KOLOM_UNIT = { nama: "Nama unit", kelompok: "Kelompok", pelayanan: 
 
 export type IsianTenaga = Record<keyof typeof KOLOM_TENAGA, string>;
 export type IsianIzin = Record<keyof typeof KOLOM_IZIN, string>;
+/** Formulir tambah tenaga: SIP boleh ikut dicatat (nama kolomnya tidak ada yang kembar). */
+export type IsianTenagaBaru = IsianTenaga & IsianIzin;
 export type IsianProses = Record<keyof typeof KOLOM_PROSES, string>;
 
 // `nama` ada di tenaga dan unit: yang belakangan menang, jadi tenaga.
