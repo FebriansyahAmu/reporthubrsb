@@ -1,6 +1,6 @@
 import "server-only";
 import { ValidationError } from "@/server/lib/errors";
-import { legEpisode } from "./form-rm.pasien";
+import { legAtauTujuan } from "./form-rm.pasien";
 import { getFormRmHeader } from "./form-rm.service";
 import type { UnitKonteks } from "./isian.log.inti";
 import { lanjutanAktif } from "./rantai.service";
@@ -24,7 +24,7 @@ async function infoEpisode(nopen: string): Promise<InfoEpisode | null> {
   const ada = cache.get(nopen);
   if (ada && ada.sampai > Date.now()) return ada;
   try {
-    const [legs, header] = await Promise.all([legEpisode(nopen), getFormRmHeader(nopen)]);
+    const [{ legs }, header] = await Promise.all([legAtauTujuan(nopen), getFormRmHeader(nopen)]);
     const info: InfoEpisode = {
       jenis: [...new Set(legs.map((l) => l.jenis))],
       ruang: header?.ruang && header.ruang !== "—" ? header.ruang : null,

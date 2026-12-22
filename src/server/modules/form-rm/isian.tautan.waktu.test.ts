@@ -14,6 +14,7 @@ const ep = (o: Partial<EpisodeSasaran>): EpisodeSasaran => ({
   masuk: "2026-10-08T10:00:00",
   keluar: null,
   dirawat: true,
+  menunggu: false,
   ...o,
 });
 

@@ -12,6 +12,7 @@ import {
   labelSasaran,
   pesanBukanSasaran,
   saringLeg,
+  saringMenunggu,
   sasaranKetat,
 } from "./registry";
 import { TAMPILAN_FORM } from "./tampilan";
@@ -194,6 +195,24 @@ describe("registri form RM", () => {
     expect(cocokSasaran(s, [{ jenis: 2, ruanganId: "101010103" }])).toBe(true);
     expect(cocokSasaran(s, [{ jenis: 1, ruanganId: "101030104" }])).toBe(false);
     expect(pesanBukanSasaran(s)).toBe("Pendaftaran ini tidak punya kunjungan IGD / Rawat Inap");
+  });
+
+  it("hanya RM.21 & RM.03 yang bisa diisi sejak pendaftaran IGD, sebelum ruangan menerima", () => {
+    expect(DEFINISI_FORM.filter((d) => saringMenunggu(d.sasaran)).map((d) => d.kode).sort()).toEqual(["RM.03", "RM.21"]);
+    for (const kode of ["RM.03", "RM.21"]) {
+      const s = definisiForm(kode)!.sasaran;
+      expect(saringMenunggu(s), kode).toEqual({ jenis: [2] });
+      // Kunjungan yang sudah diterima tetap disaring seperti semula (IGD & rawat inap).
+      expect(saringLeg(s), kode).toEqual({ jenis: [2, 3] });
+      expect(sasaranKetat(s), kode).toBe(false);
+    }
+  });
+
+  it("saringMenunggu mengikuti batas ruangan & tak melebihi jenis sasaran", () => {
+    const ruangan = [{ id: "101010104", nama: "IRDO" }];
+    expect(saringMenunggu({ jenis: [2, 3], jendelaJam: 24, ruangan, sejakDaftar: [2] })).toEqual({ jenis: [2], ruangan: ["101010104"] });
+    expect(saringMenunggu({ jenis: [3], jendelaJam: 24, sejakDaftar: [2] })).toBeNull();
+    expect(saringMenunggu({ jenis: [2], jendelaJam: 24 })).toBeNull();
   });
 
   it("petaTtd mengganti nilai tanpa mengubah kolom lain", () => {

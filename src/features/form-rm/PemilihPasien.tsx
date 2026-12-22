@@ -21,6 +21,7 @@ import { MIN_CARI, tafsirCari } from "./cari";
 import { statusPasien } from "./kelengkapan";
 import { jenisDariLayanan, LAYANAN, layananDariJenis, TITIK_LAYANAN, type KunciLayanan } from "./layanan";
 import type { JenisKunjungan, KodeForm } from "./registry";
+import { BadgeMenunggu } from "./daftar-pasien/bagian";
 import { BukaIsianButton } from "./isian/BukaIsianButton";
 import { StatusIsianBadge } from "./isian/StatusIsianBadge";
 import type { DaftarPasienForm, PasienSasaran, StatusFormPasien } from "@/server/modules/form-rm/form-rm.types";
@@ -338,15 +339,19 @@ function BarisPasien({
             <span className={cn("size-1.5 rounded-full", TITIK_LAYANAN[p.jenis])} aria-hidden />
             {lay?.label}
           </span>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-5",
-              p.dirawat ? "bg-success-soft text-success" : "bg-surface-2 text-fg-muted",
-            )}
-          >
-            <span className={cn("size-1.5 rounded-full", p.dirawat ? "bg-success" : "bg-fg-subtle")} aria-hidden />
-            {p.dirawat ? "Masih dilayani" : "Sudah keluar"}
-          </span>
+          {p.menunggu ? (
+            <BadgeMenunggu />
+          ) : (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-5",
+                p.dirawat ? "bg-success-soft text-success" : "bg-surface-2 text-fg-muted",
+              )}
+            >
+              <span className={cn("size-1.5 rounded-full", p.dirawat ? "bg-success" : "bg-fg-subtle")} aria-hidden />
+              {p.dirawat ? "Masih dilayani" : "Sudah keluar"}
+            </span>
+          )}
           {p.rantai && <ChipRantai rantai={p.rantai} />}
         </div>
         <p className="flex min-w-0 items-start gap-1.5 text-fg">
@@ -354,7 +359,9 @@ function BarisPasien({
           <span className="min-w-0 truncate">{p.ruang}</span>
         </p>
         {p.jenis === 3 && <InfoBed bed={p.bed} dirawat={p.dirawat} />}
-        <p className="text-xs text-fg-muted">Masuk {formatDateTime(p.masuk)}</p>
+        <p className="text-xs text-fg-muted">
+          {p.menunggu ? "Terdaftar" : "Masuk"} {formatDateTime(p.masuk)}
+        </p>
       </div>
 
       {berulang && p.isian ? (

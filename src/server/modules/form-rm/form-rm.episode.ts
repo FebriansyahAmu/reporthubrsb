@@ -23,6 +23,26 @@ function tanggal(s: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** Satu baris (leg, atau pendaftaran yang menunggu diterima) → episode; jenis tak dikenal → null. */
+function keEpisode(r: LegSasaranRow, acuanUmur: Date, menunggu: boolean): EpisodeSasaran | null {
+  const jenis = Number(r.JENIS_KUNJUNGAN);
+  if (!adalahJenis(jenis)) return null;
+  return {
+    nopen: String(r.NOPEN),
+    norm: String(r.NORM),
+    nama: r.NAMA?.trim() || "—",
+    jenisKelamin: keJenisKelamin(r.JENIS_KELAMIN),
+    umur: hitungUmur(tanggal(r.TANGGAL_LAHIR), acuanUmur),
+    ruang: r.RUANG?.trim() || "—",
+    ruanganId: String(r.RUANGAN_ID),
+    jenis,
+    masuk: r.MASUK,
+    keluar: r.KELUAR,
+    dirawat: !menunggu && r.KELUAR == null,
+    menunggu,
+  };
+}
+
 /**
  * Kelompokkan leg (urut MASUK menurun) per NOPEN → satu episode per pendaftaran,
  * diwakili leg pertama (terbaru). Urutan episode mengikuti leg terbarunya.
@@ -30,29 +50,33 @@ function tanggal(s: string | null): Date | null {
 export function kelompokkanEpisode(rows: readonly LegSasaranRow[], acuanUmur: Date): EpisodeSasaran[] {
   const peta = new Map<string, EpisodeSasaran>();
   for (const r of rows) {
-    const jenis = Number(r.JENIS_KUNJUNGAN);
-    if (!adalahJenis(jenis)) continue;
-    const nopen = String(r.NOPEN);
-    const ada = peta.get(nopen);
-    if (ada) {
-      if (r.KELUAR == null) ada.dirawat = true;
-      continue;
-    }
-    peta.set(nopen, {
-      nopen,
-      norm: String(r.NORM),
-      nama: r.NAMA?.trim() || "—",
-      jenisKelamin: keJenisKelamin(r.JENIS_KELAMIN),
-      umur: hitungUmur(tanggal(r.TANGGAL_LAHIR), acuanUmur),
-      ruang: r.RUANG?.trim() || "—",
-      ruanganId: String(r.RUANGAN_ID),
-      jenis,
-      masuk: r.MASUK,
-      keluar: r.KELUAR,
-      dirawat: r.KELUAR == null,
-    });
+    const e = keEpisode(r, acuanUmur, false);
+    if (!e) continue;
+    const ada = peta.get(e.nopen);
+    if (!ada) peta.set(e.nopen, e);
+    else if (e.dirawat) ada.dirawat = true;
   }
   return [...peta.values()];
+}
+
+/**
+ * Tambahkan pendaftaran yang menunggu diterima ke daftar episode, terbaru dulu.
+ * NOPEN yang sudah punya leg selalu menang: kedua daftar dibaca lewat query
+ * terpisah, jadi pasien yang diterima di antaranya bisa muncul di keduanya.
+ */
+export function gabungMenunggu(
+  episode: readonly EpisodeSasaran[],
+  menunggu: readonly LegSasaranRow[],
+  acuanUmur: Date,
+): EpisodeSasaran[] {
+  if (menunggu.length === 0) return [...episode];
+  const peta = new Map(episode.map((e) => [e.nopen, e]));
+  for (const r of menunggu) {
+    const e = keEpisode(r, acuanUmur, true);
+    if (e && !peta.has(e.nopen)) peta.set(e.nopen, e);
+  }
+  // "YYYY-MM-DDTHH:mm:ss" urut abjad = urut waktu; sort stabil → urutan lama untuk waktu yang sama.
+  return [...peta.values()].sort((a, b) => (a.masuk === b.masuk ? 0 : a.masuk < b.masuk ? 1 : -1));
 }
 
 /** Baris (NOPEN, JENIS_KUNJUNGAN) → jenis kunjungan per episode. */

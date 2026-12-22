@@ -2,12 +2,12 @@ import "server-only";
 import { isSimgosConfigured } from "@/server/lib/env";
 import type { HakForm } from "@/features/form-rm/hak";
 import { kelengkapanDari, statusPasien } from "@/features/form-rm/kelengkapan";
-import { saringLeg, type DefinisiForm, type JenisKunjungan, type LegEpisode } from "@/features/form-rm/registry";
+import { DEFINISI_FORM, saringLeg, saringMenunggu, type DefinisiForm, type JenisKunjungan, type LegEpisode, type SaringLeg } from "@/features/form-rm/registry";
 import { formBoleh } from "./form-rm.akses";
-import { BATAS_LEG_PASIEN, BATAS_NORM_CARI, queryBedRanap, queryLegAktif, queryLegEpisode, queryLegPasien, queryLegRentang, queryNormCari } from "./form-rm.dal";
+import { BATAS_LEG_PASIEN, BATAS_NORM_CARI, queryBedRanap, queryLegAktif, queryLegEpisode, queryLegPasien, queryLegRentang, queryMenungguDiterima, queryNormCari } from "./form-rm.dal";
 import { jejakBed } from "@/features/form-rm/bed";
 import { tafsirCari } from "@/features/form-rm/cari";
-import { halamanDari, kelompokkanEpisode, legDariBaris, petaJenisEpisode } from "./form-rm.episode";
+import { gabungMenunggu, halamanDari, kelompokkanEpisode, legDariBaris, petaJenisEpisode } from "./form-rm.episode";
 import type {
   DaftarPasienForm,
   EpisodeSasaran,
@@ -43,6 +43,10 @@ export type PasienFormArgs = {
  * (≥ 3 karakter): episode sasaran milik pasien yang cocok No.RM / NIK / NOPEN /
  * nama, terbaru dulu. Tiap baris membawa isian aktif form itu.
  *
+ * Form ber-`sejakDaftar` (RM.21, RM.03) juga menampilkan pendaftaran yang belum
+ * diterima ruangan tujuan (`menunggu`); setelah diterima, NOPEN yang sama tampil
+ * sebagai kunjungan biasa — tidak pernah dua baris.
+ *
  * Saringan bertingkat (satu query SIMGOS): `perLayanan` dihitung sebelum
  * filter layanan, `ringkas` (status isian) sesudah filter layanan dan sebelum
  * filter status — angka di setiap pilihan selalu sesuai hasil bila dipilih.
@@ -58,10 +62,18 @@ export async function daftarPasienForm(def: DefinisiForm, a: PasienFormArgs): Pr
 
   const acuan = new Date();
   const sasaran = [saringLeg(def.sasaran)];
-  const legs = kunci
-    ? await queryLegPasien({ sasaran, norm: await queryNormCari(kunci) })
-    : await queryLegAktif({ sasaran, jendelaJam: def.sasaran.jendelaJam, ruanganId: a.ruanganId });
-  const episode = kelompokkanEpisode(legs, acuan);
+  const tunggu = adaSaja([saringMenunggu(def.sasaran)]);
+  const jendelaJam = def.sasaran.jendelaJam;
+  const norm = kunci ? await queryNormCari(kunci) : null;
+  const [legs, menunggu] = await Promise.all(
+    norm
+      ? [queryLegPasien({ sasaran, norm }), queryMenungguDiterima({ sasaran: tunggu, cakupan: { norm } })]
+      : [
+          queryLegAktif({ sasaran, jendelaJam, ruanganId: a.ruanganId }),
+          queryMenungguDiterima({ sasaran: tunggu, cakupan: { jendelaJam }, ruanganId: a.ruanganId }),
+        ],
+  );
+  const episode = gabungMenunggu(kelompokkanEpisode(legs, acuan), menunggu, acuan);
   for (const e of episode) perLayanan[e.jenis] = (perLayanan[e.jenis] ?? 0) + 1;
   const sesuaiLayanan = a.jenis ? episode.filter((e) => e.jenis === a.jenis) : episode;
 
@@ -90,6 +102,8 @@ export async function daftarPasienForm(def: DefinisiForm, a: PasienFormArgs): Pr
   };
 }
 
+const adaSaja = (s: readonly (SaringLeg | null)[]): SaringLeg[] => s.filter((x) => x !== null);
+
 /** Gabungan jenis kunjungan sasaran form yang boleh dilihat (urut 1, 2, 3). */
 export const jenisSasaran = (forms: readonly DefinisiForm[]): JenisKunjungan[] =>
   [...new Set(forms.flatMap((d) => d.sasaran.jenis))].sort((x, y) => x - y);
@@ -115,13 +129,17 @@ export type FormRmListArgs = {
  * Kata kunci dicari di rentang tanggal dulu (nama, No.RM, NOPEN, ruang). Bila
  * tak ada yang cocok, atau `semuaTanggal`, dicari ke semua tanggal lewat No.RM /
  * NIK / NOPEN / nama; saringan layanan & ruangan tetap berlaku.
+ *
+ * Pendaftaran yang belum diterima ruangan ikut tampil bila ada form
+ * ber-`sejakDaftar` yang boleh dilihat; kelengkapannya hanya menghitung form itu
+ * (form lain baru dibuka setelah pasien diterima).
  */
 export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<FormRmListResult> {
   const forms = formBoleh(hak);
-  const sasaran = forms
-    .map((d) => saringLeg(d.sasaran))
-    .map((s) => (a.jenis ? { ...s, jenis: s.jenis.filter((j) => j === a.jenis) } : s))
-    .filter((s) => s.jenis.length > 0);
+  const perLayanan = (daftar: readonly SaringLeg[]) =>
+    daftar.map((s) => (a.jenis ? { ...s, jenis: s.jenis.filter((j) => j === a.jenis) } : s)).filter((s) => s.jenis.length > 0);
+  const sasaran = perLayanan(forms.map((d) => saringLeg(d.sasaran)));
+  const tunggu = perLayanan(adaSaja(forms.map((d) => saringMenunggu(d.sasaran))));
   const kosong: FormRmListResult = {
     ...halamanDari([], 1, UKURAN_DAFTAR),
     lengkapCount: 0,
@@ -138,17 +156,22 @@ export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<Fo
   let terpotong = false;
   let cocok: EpisodeSasaran[] = [];
   if (!semuaTanggal) {
-    const episode = kelompokkanEpisode(
-      await queryLegRentang({ sasaran, from: a.from, toExclusive: a.toExclusive, ruanganId: a.ruanganId }),
-      new Date(),
-    );
+    const rentang = { from: a.from, toExclusive: a.toExclusive };
+    const [legs, menunggu] = await Promise.all([
+      queryLegRentang({ sasaran, ...rentang, ruanganId: a.ruanganId }),
+      queryMenungguDiterima({ sasaran: tunggu, cakupan: rentang, ruanganId: a.ruanganId }),
+    ]);
+    const episode = gabungMenunggu(kelompokkanEpisode(legs, new Date()), menunggu, new Date());
     const q = a.search?.trim().toLowerCase();
     cocok = q ? episode.filter((e) => `${e.nama} ${e.norm} ${e.nopen} ${e.ruang}`.toLowerCase().includes(q)) : episode;
   }
   if (kunci && cocok.length === 0) {
     const norm = await queryNormCari(kunci);
-    const legs = await queryLegPasien({ sasaran, norm, ruanganId: a.ruanganId });
-    cocok = kelompokkanEpisode(legs, new Date());
+    const [legs, menunggu] = await Promise.all([
+      queryLegPasien({ sasaran, norm, ruanganId: a.ruanganId }),
+      queryMenungguDiterima({ sasaran: tunggu, cakupan: { norm }, ruanganId: a.ruanganId }),
+    ]);
+    cocok = gabungMenunggu(kelompokkanEpisode(legs, new Date()), menunggu, new Date());
     semuaTanggal = true;
     terpotong = norm.length >= BATAS_NORM_CARI || legs.length >= BATAS_LEG_PASIEN;
   }
@@ -159,9 +182,14 @@ export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<Fo
     isianAktifPerNopen(nopens, forms.map((d) => d.kode)),
   ]);
   const jenisEpisode = petaJenisEpisode(jenisRows);
+  const formSejakDaftar = forms.filter((d) => saringMenunggu(d.sasaran));
   const data: FormRmPatient[] = cocok.map((e) => ({
     ...e,
-    kelengkapan: kelengkapanDari(isianMap.get(e.nopen) ?? {}, forms, jenisEpisode.get(e.nopen) ?? new Set([e.jenis])),
+    kelengkapan: kelengkapanDari(
+      isianMap.get(e.nopen) ?? {},
+      e.menunggu ? formSejakDaftar : forms,
+      jenisEpisode.get(e.nopen) ?? new Set([e.jenis]),
+    ),
   }));
 
   // Hitungan sebelum saring kelengkapan: angka di tiap pilihan = hasil bila dipilih.
@@ -183,4 +211,17 @@ export async function getFormRmList(a: FormRmListArgs, hak: HakForm): Promise<Fo
 export async function legEpisode(nopen: string): Promise<LegEpisode[]> {
   if (!isSimgosConfigured()) return [];
   return legDariBaris(await queryLegEpisode([nopen]));
+}
+
+/**
+ * Leg episode; bila belum ada karena pendaftarannya menunggu diterima, ruang
+ * tujuannya dipakai sebagai leg (`menunggu`). Untuk tampilan & label unit —
+ * pemeriksaan sasaran ketat dan penautan tetap memakai `legEpisode`.
+ */
+export async function legAtauTujuan(nopen: string): Promise<{ legs: LegEpisode[]; menunggu: boolean }> {
+  const legs = await legEpisode(nopen);
+  if (legs.length > 0 || !isSimgosConfigured()) return { legs, menunggu: false };
+  const sasaran = adaSaja(DEFINISI_FORM.map((d) => saringMenunggu(d.sasaran)));
+  const tujuan = legDariBaris(await queryMenungguDiterima({ sasaran, cakupan: { nopen } }));
+  return { legs: tujuan, menunggu: tujuan.length > 0 };
 }

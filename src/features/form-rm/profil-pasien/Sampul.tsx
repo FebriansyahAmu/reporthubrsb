@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/shadcn/button";
 import { Card } from "@/components/shadcn/card";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { BadgeLayanan } from "@/features/form-rm/daftar-pasien/bagian";
+import { BadgeLayanan, BadgeMenunggu } from "@/features/form-rm/daftar-pasien/bagian";
 import { STATUS } from "@/features/form-rm/daftar-pasien/Kelengkapan";
 import { BukaIsianButton } from "@/features/form-rm/isian/BukaIsianButton";
 import { hitungPerStatus, jangkarForm } from "@/features/form-rm/profil";
@@ -19,12 +19,15 @@ export type Berikutnya = { kode: KodeForm; href?: string } | null;
 /** Identitas episode, kelengkapan form wajib, dan satu langkah berikutnya yang paling perlu dikerjakan. */
 export function Sampul({
   header,
+  menunggu,
   jenis,
   wajib,
   berikutnya,
   jumlahBerkas,
 }: {
   header: FormRmHeader;
+  /** Belum diterima ruangan tujuan: `header.ruang` = tujuan, `header.masuk` = waktu pendaftaran. */
+  menunggu: boolean;
   jenis: readonly JenisKunjungan[];
   wajib: Wajib;
   berikutnya: Berikutnya;
@@ -41,15 +44,16 @@ export function Sampul({
             {jenis.map((j) => (
               <BadgeLayanan key={j} jenis={j} />
             ))}
+            {menunggu && <BadgeMenunggu />}
           </div>
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 @xl:grid-cols-3">
             <Data label="No. RM" nilai={header.norm} />
             <Data label="Pasien" nilai={[header.jenisKelamin, header.umur].filter(Boolean).join(", ")} />
             <Data label="Tanggal lahir" nilai={header.tanggalLahir ? formatDate(header.tanggalLahir) : ""} />
             <Data label="NOPEN" nilai={header.nopen} />
-            <Data label="Ruang" nilai={header.ruang} />
+            <Data label={menunggu ? "Ruang tujuan" : "Ruang"} nilai={header.ruang} />
             {/* header.masuk = jam dinding SIMGOS di field UTC → buang "Z" agar tak digeser zona waktu. */}
-            <Data label="Masuk" nilai={formatDateTime(header.masuk.slice(0, 19))} />
+            <Data label={menunggu ? "Terdaftar" : "Masuk"} nilai={formatDateTime(header.masuk.slice(0, 19))} />
           </dl>
           {wajib.length === 0 && <p className="mt-4 text-xs text-muted-foreground">Tidak ada form wajib untuk jenis kunjungan ini.</p>}
           {jumlahBerkas !== null && (

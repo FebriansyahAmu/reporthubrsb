@@ -18,23 +18,29 @@ export type FormRmHeaderRow = {
 
 /**
  * Identitas pasien + ruang/waktu masuk leg awal untuk kepala formulir RM.
- * Ruang diambil dari leg IGD bila ada (prioritas), lalu leg terawal. READ-ONLY.
+ * Ruang diambil dari leg IGD bila ada (prioritas), lalu leg terawal; belum
+ * diterima ruangan → ruang tujuan & waktu pendaftaran. READ-ONLY.
  * NIK diambil dari `master.kartu_identitas_pasien` (JENIS=1 = KTP) via NORM.
  * Null bila NOPEN tak ada / pendaftaran tak aktif.
  */
 export async function queryFormRmHeader(nopen: string): Promise<FormRmHeaderRow | null> {
   const sql = `
     SELECT ps.NORM, ps.NAMA, ps.JENIS_KELAMIN, ps.TANGGAL_LAHIR,
-           (SELECT r.DESKRIPSI
+           COALESCE((SELECT r.DESKRIPSI
               FROM ${SIMGOS_DB.PENDAFTARAN}.kunjungan k
               JOIN ${SIMGOS_DB.MASTER}.ruangan r ON r.ID = k.RUANGAN
               WHERE k.NOPEN = pp.NOMOR AND k.STATUS <> 0
               ORDER BY (r.JENIS_KUNJUNGAN = 2) DESC, (r.JENIS_KUNJUNGAN = 3) DESC, k.MASUK ASC
-              LIMIT 1) AS RUANG,
-           (SELECT k.MASUK
+              LIMIT 1),
+             (SELECT r.DESKRIPSI
+              FROM ${SIMGOS_DB.PENDAFTARAN}.tujuan_pasien tp
+              JOIN ${SIMGOS_DB.MASTER}.ruangan r ON r.ID = tp.RUANGAN
+              WHERE tp.NOPEN = pp.NOMOR AND tp.STATUS = 1 AND CHAR_LENGTH(r.ID) = 9
+              LIMIT 1)) AS RUANG,
+           COALESCE((SELECT k.MASUK
               FROM ${SIMGOS_DB.PENDAFTARAN}.kunjungan k
               WHERE k.NOPEN = pp.NOMOR AND k.STATUS <> 0
-              ORDER BY k.MASUK ASC LIMIT 1) AS MASUK,
+              ORDER BY k.MASUK ASC LIMIT 1), pp.TANGGAL) AS MASUK,
            (SELECT ki.NOMOR
               FROM ${SIMGOS_DB.MASTER}.kartu_identitas_pasien ki
               WHERE ki.NORM = ps.NORM AND ki.JENIS = 1
@@ -205,6 +211,71 @@ export async function queryLegPasien(a: {
     params.push(a.ruanganId);
   }
   return getSimgos().$queryRawUnsafe<LegSasaranRow[]>(sqlLeg(j.sql, syarat, BATAS_LEG_PASIEN), ...params);
+}
+
+/** Cakupan pencarian pendaftaran yang menunggu diterima (setara `queryLegAktif` / `Rentang` / `Pasien`). */
+export type CakupanMenunggu =
+  | { jendelaJam: number }
+  | { from: string; toExclusive: string }
+  | { norm: readonly string[] }
+  | { nopen: string };
+
+/**
+ * Pendaftaran AKTIF yang belum diterima ruangan tujuannya — belum punya baris
+ * `kunjungan`, jadi tak terlihat oleh `sqlLeg`. Bentuk baris sama dengan leg:
+ * RUANG = ruang tujuan, MASUK = waktu pendaftaran.
+ *
+ * SIMGOS: `pendaftaran.STATUS` 0 = dibatalkan; `tujuan_pasien.STATUS` 0 = batal,
+ * 1 = belum diterima, 2 = sudah (trigger INSERT `kunjungan`; kembali ke 1 bila
+ * penerimaan dibatalkan). NOT EXISTS menjamin NOPEN yang sudah punya leg layanan
+ * tak pernah muncul dua kali. Pencarian per pasien dibatasi 90 hari agar order
+ * lama yang tak pernah diterima tak ikut terangkat. READ-ONLY.
+ */
+export async function queryMenungguDiterima(a: {
+  sasaran: readonly SaringLeg[];
+  cakupan: CakupanMenunggu;
+  ruanganId?: string;
+}): Promise<LegSasaranRow[]> {
+  const c = a.cakupan;
+  if (a.sasaran.length === 0 || ("norm" in c && c.norm.length === 0)) return [];
+  const P = SIMGOS_DB.PENDAFTARAN;
+  const M = SIMGOS_DB.MASTER;
+  const j = klausaSasaran(a.sasaran);
+  const params: unknown[] = [...j.params];
+  let syarat: string;
+  if ("nopen" in c) {
+    syarat = "pp.NOMOR = ?";
+    params.push(c.nopen);
+  } else if ("norm" in c) {
+    syarat = `pp.NORM IN (${c.norm.map(() => "?").join(", ")}) AND pp.TANGGAL >= NOW() - INTERVAL ${AKTIF_MAKS_HARI} DAY`;
+    params.push(...c.norm.map(Number));
+  } else if ("from" in c) {
+    syarat = "pp.TANGGAL >= ? AND pp.TANGGAL < ?";
+    params.push(c.from, c.toExclusive);
+  } else {
+    syarat = "pp.TANGGAL >= NOW() - INTERVAL ? HOUR";
+    params.push(Math.min(Math.max(1, Math.trunc(c.jendelaJam)), 24 * AKTIF_MAKS_HARI));
+  }
+  if (a.ruanganId) {
+    syarat += " AND tp.RUANGAN = ?";
+    params.push(a.ruanganId);
+  }
+  const sql = `
+    SELECT ${CAP} '' AS NOMOR, pp.NOMOR AS NOPEN, r.ID AS RUANGAN_ID, r.DESKRIPSI AS RUANG, r.JENIS_KUNJUNGAN,
+           DATE_FORMAT(pp.TANGGAL, '%Y-%m-%dT%H:%i:%s') AS MASUK, NULL AS KELUAR,
+           ps.NORM, ps.NAMA, ps.JENIS_KELAMIN,
+           DATE_FORMAT(ps.TANGGAL_LAHIR, '%Y-%m-%d') AS TANGGAL_LAHIR
+    FROM ${P}.pendaftaran pp
+    JOIN ${P}.tujuan_pasien tp ON tp.NOPEN = pp.NOMOR
+    JOIN ${M}.ruangan r ON r.ID = tp.RUANGAN
+    JOIN ${M}.pasien ps ON ps.NORM = pp.NORM
+    WHERE CHAR_LENGTH(r.ID) = 9 AND ${j.sql} AND pp.STATUS = 1 AND tp.STATUS = 1
+      AND ${syarat}
+      AND NOT EXISTS (SELECT 1 FROM ${P}.kunjungan k JOIN ${M}.ruangan rk ON rk.ID = k.RUANGAN
+                       WHERE k.NOPEN = pp.NOMOR AND k.STATUS <> 0 AND rk.JENIS_KUNJUNGAN IN (1, 2, 3))
+    ORDER BY pp.TANGGAL DESC, pp.NOMOR DESC
+    LIMIT ${BATAS_LEG_PASIEN}`;
+  return getSimgos().$queryRawUnsafe<LegSasaranRow[]>(sql, ...params);
 }
 
 export type LegEpisodeRow = { NOPEN: string; JENIS_KUNJUNGAN: number | string; RUANGAN_ID: string };

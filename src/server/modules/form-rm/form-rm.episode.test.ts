@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { halamanDari, jenisDariLeg, kelompokkanEpisode, legDariBaris, petaJenisEpisode } from "./form-rm.episode";
+import { gabungMenunggu, halamanDari, jenisDariLeg, kelompokkanEpisode, legDariBaris, petaJenisEpisode } from "./form-rm.episode";
 import type { LegSasaranRow } from "./form-rm.dal";
 
 const leg = (o: Partial<LegSasaranRow>): LegSasaranRow => ({
@@ -43,6 +43,37 @@ describe("kelompokkanEpisode", () => {
 
   it("leg berjenis di luar 1/2/3 dibuang", () => {
     expect(kelompokkanEpisode([leg({ JENIS_KUNJUNGAN: 11 })], acuan)).toEqual([]);
+  });
+});
+
+describe("gabungMenunggu (pendaftaran yang belum diterima ruangan)", () => {
+  const tunggu = (o: Partial<LegSasaranRow>) => leg({ NOMOR: "", ...o });
+
+  it("ditambahkan sebagai episode menunggu, urut waktu terbaru dulu bersama kunjungan biasa", () => {
+    const ada = kelompokkanEpisode(
+      [leg({ NOPEN: "1003", MASUK: "2026-10-06T10:00:00" }), leg({ NOPEN: "1001", MASUK: "2026-10-06T08:00:00" })],
+      acuan,
+    );
+    const e = gabungMenunggu(ada, [tunggu({ NOPEN: "1002", MASUK: "2026-10-06T09:00:00" })], acuan);
+    expect(e.map((x) => [x.nopen, x.menunggu, x.dirawat])).toEqual([
+      ["1003", false, true],
+      ["1002", true, false],
+      ["1001", false, true],
+    ]);
+    expect(e[1]).toMatchObject({ jenis: 2, ruang: "IGD NON BEDAH", masuk: "2026-10-06T09:00:00", keluar: null });
+  });
+
+  it("NOPEN yang sudah punya kunjungan tak pernah ganda: kunjungannya yang dipakai", () => {
+    const ada = kelompokkanEpisode([leg({ NOPEN: "1001", MASUK: "2026-10-06T08:20:00" })], acuan);
+    const e = gabungMenunggu(ada, [tunggu({ NOPEN: "1001", MASUK: "2026-10-06T08:00:00" })], acuan);
+    expect(e).toEqual(ada);
+    expect(e[0].menunggu).toBe(false);
+  });
+
+  it("tanpa pendaftaran menunggu, daftar tidak berubah; jenis asing dibuang", () => {
+    const ada = kelompokkanEpisode([leg({})], acuan);
+    expect(gabungMenunggu(ada, [], acuan)).toEqual(ada);
+    expect(gabungMenunggu([], [tunggu({ JENIS_KUNJUNGAN: 11 })], acuan)).toEqual([]);
   });
 });
 

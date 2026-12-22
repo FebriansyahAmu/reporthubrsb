@@ -71,10 +71,10 @@ export function TabelPasien({ items, kunci }: { items: FormRmPatient[]; kunci: s
                     <BadgeLayanan jenis={p.jenis} />
                   </div>
                 </TableCell>
-                <TableCell data-label="Masuk" className={cn(SEL, "py-2.5")}>
+                <TableCell data-label={p.menunggu ? "Terdaftar" : "Masuk"} className={cn(SEL, "py-2.5")}>
                   <div className={ISI}>
                     <p className="text-[13px] tabular-nums">{formatDateTime(p.masuk)}</p>
-                    <BadgeDirawat dirawat={p.dirawat} />
+                    <BadgeDirawat dirawat={p.dirawat} menunggu={p.menunggu} />
                   </div>
                 </TableCell>
                 <TableCell data-label="Formulir" className={cn(SEL, "py-2.5")}>
