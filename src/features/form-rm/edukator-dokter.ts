@@ -1,4 +1,4 @@
-import type { ComboboxGroup } from "@/components/ui/Combobox";
+import { saring, type ComboboxGroup } from "@/components/ui/combobox-saring";
 
 /**
  * Pilihan edukator kategori **Dokter** (RM.21): dokter aktif yang juga pengguna
@@ -62,3 +62,14 @@ export function opsiDokter(daftar: readonly DokterEdukator[], nilai: string): Co
 
 /** Nama dokter akun login (untuk saran satu-klik), atau "" bila bukan dokter. */
 export const namaDokterSaya = (daftar: readonly DokterEdukator[]) => daftar.find((d) => d.saya)?.nama ?? "";
+
+/** Kelompok saran nama (bentuk grup Base UI): judul + nama yang bisa dipilih. */
+export type KelompokSaranDokter = { label: string; items: string[] };
+
+/**
+ * Saran dokter untuk kolom nama yang TETAP bisa diketik bebas (RM.04: penanda
+ * tangan bisa perawat). Kelompok & urutan sama dengan pilihan edukator RM.21;
+ * semua kata ketikan harus cocok. `cari` kosong → seluruh daftar.
+ */
+export const saranDokter = (daftar: readonly DokterEdukator[], cari: string): KelompokSaranDokter[] =>
+  saring(opsiDokter(daftar, ""), cari).map((g) => ({ label: g.label, items: g.options.map((o) => o.value) }));

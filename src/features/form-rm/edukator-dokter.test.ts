@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { opsiDokter, rapikanDaftarDokter, namaDokterSaya, type DokterEdukator } from "./edukator-dokter";
+import { opsiDokter, rapikanDaftarDokter, namaDokterSaya, saranDokter, type DokterEdukator } from "./edukator-dokter";
 import { HUBUNGAN_OPTS } from "./edukasi.constants";
 
 const baris = (id: number, nama: string | null, namaPokok: string | null, saya = false) => ({ id, nama, namaPokok, saya });
@@ -73,5 +73,29 @@ describe("HUBUNGAN_OPTS (RM.03 & RM.21)", () => {
   it("memuat Ayah dan Ibu, tanpa duplikat", () => {
     expect(HUBUNGAN_OPTS).toEqual(expect.arrayContaining(["Ayah", "Ibu"]));
     expect(new Set(HUBUNGAN_OPTS).size).toBe(HUBUNGAN_OPTS.length);
+  });
+});
+
+describe("saranDokter (RM.04: pilih dari daftar atau ketik bebas)", () => {
+  const daftar: DokterEdukator[] = [
+    { id: 1, nama: "dr. Ani Lestari, Sp.PD", saya: false },
+    { id: 2, nama: "dr. Budi", saya: true },
+    { id: 3, nama: "dr. Citra Ani", saya: false },
+  ];
+
+  it("tanpa ketikan: semua dokter, akun login di atas", () => {
+    expect(saranDokter(daftar, "")).toEqual([
+      { label: "Akun Anda", items: ["dr. Budi"] },
+      { label: "Dokter", items: ["dr. Ani Lestari, Sp.PD", "dr. Citra Ani"] },
+    ]);
+  });
+
+  it("semua kata harus cocok, urutan bebas, tanpa peka huruf besar", () => {
+    expect(saranDokter(daftar, "LESTARI ani").flatMap((g) => g.items)).toEqual(["dr. Ani Lestari, Sp.PD"]);
+  });
+
+  it("nama di luar daftar (perawat) → tanpa saran, tidak dijadikan opsi", () => {
+    expect(saranDokter(daftar, "Ns. Dewi")).toEqual([]);
+    expect(saranDokter([], "")).toEqual([]);
   });
 });

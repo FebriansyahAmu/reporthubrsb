@@ -1,59 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { AlertTriangle, RotateCw, Stethoscope } from "lucide-react";
 import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Field";
-import { apiGet } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { Saran } from "@/features/form-rm/persetujuan/saran";
 import { useTerkunci } from "@/features/form-rm/isian/kunci";
 import { SaranNamaSaya } from "@/features/form-rm/isian/SaranNamaSaya";
 import { KONTROL, LabelKolom, TOMBOL_KECIL } from "@/features/form-rm/isian/langkah/bagian";
-import {
-  namaDokterSaya,
-  opsiDokter,
-  type DaftarDokterEdukator,
-  type DokterEdukator,
-} from "@/features/form-rm/edukator-dokter";
-
-type Muat = { status: "memuat" } | { status: "siap"; dokter: DokterEdukator[] } | { status: "gagal" };
-
-/** Daftar dimuat sekali dan dipakai bersama (buka/tutup kartu kategori tak memuat ulang). */
-const UMUR_MS = 5 * 60_000;
-let simpanan: { janji: Promise<DokterEdukator[]>; sejak: number } | null = null;
-
-function ambilDaftar(): Promise<DokterEdukator[]> {
-  if (!simpanan || Date.now() - simpanan.sejak > UMUR_MS) {
-    const janji = apiGet<DaftarDokterEdukator>("/api/form-rm/dokter").then((r) => r.dokter);
-    // Gagal → jangan disimpan, agar "Coba lagi" benar-benar meminta ulang.
-    janji.catch(() => {
-      if (simpanan?.janji === janji) simpanan = null;
-    });
-    simpanan = { janji, sejak: Date.now() };
-  }
-  return simpanan.janji;
-}
-
-function useDaftarDokter() {
-  const [muat, setMuat] = useState<Muat>({ status: "memuat" });
-  const [percobaan, setPercobaan] = useState(0);
-  useEffect(() => {
-    let hidup = true;
-    ambilDaftar().then(
-      (dokter) => hidup && setMuat({ status: "siap", dokter }),
-      () => hidup && setMuat({ status: "gagal" }),
-    );
-    return () => {
-      hidup = false;
-    };
-  }, [percobaan]);
-  const ulang = () => {
-    setMuat({ status: "memuat" });
-    setPercobaan((n) => n + 1);
-  };
-  return { muat, ulang };
-}
+import { useDaftarDokter } from "@/features/form-rm/isian/useDaftarDokter";
+import { namaDokterSaya, opsiDokter, type DokterEdukator } from "@/features/form-rm/edukator-dokter";
 
 const TANPA_DOKTER: DokterEdukator[] = [];
 
