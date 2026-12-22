@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 /**
  * GET — daftar dokter (aktif & pengguna SIMGOS aktif) untuk pilihan edukator
- * kategori Dokter di RM.21. Hanya ID + nama bergelar + penanda akun login;
+ * kategori Dokter di RM.21 dan nama penanda tangan RM.04. Hanya ID + nama bergelar + penanda akun login;
  * untuk siapa pun yang boleh membuka Form RM. Tidak di-cache (penanda "saya"
  * milik sesi).
  */

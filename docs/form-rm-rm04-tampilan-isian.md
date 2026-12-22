@@ -28,6 +28,8 @@ Hanya **layar pengisian** yang berubah. Bagian berikut tidak berubah:
    - wadah lebih sempit: **bertumpuk per aspek** (A-B-C-Kesadaran-D-Catatan) dengan nama kategori di tiap sel, pil sentuh ≥ 44 px.
    - Kriteria = checkbox asli (nama unik "… — Kategori n"), kesadaran = 5 radio satu grup + "Kosongkan pilihan", saran TTV ditandai "TTV" (dibaca pembaca layar beserta alasannya). Hasil kategori diumumkan lewat live region.
 5. **Hasil & tanda tangan** — panel hasil, status kegawatan (radio), kotak petugas (waktu triase + **Sekarang**, nama, TTD dengan status).
+   - **Nama jelas** (22 Des 2026) bisa **dipilih dari daftar dokter** atau **diketik** (perawat). Daftarnya sama dengan pilihan edukator RM.21: dokter aktif yang juga pengguna SIMGOS, dibaca lewat `/api/form-rm/dokter`. Daftar gagal dimuat → kolom tetap bisa diketik, ada **Coba lagi**. Komponen: `isian/KolomNamaDokter.tsx`.
+   - Yang tersimpan tetap nama saja (`petugasNama`). `DOKTER_ID` triase SIMRS tidak mengikuti pilihan ini; aturannya tetap di `form-rm-triase-simrs.md`.
 
 ## Catatan teknis
 

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { nowLocalDateTime } from "@/components/ui/DatePicker";
 import { SignaturePad } from "@/features/form-rm/SignaturePad";
 import { IsianFrame } from "@/features/form-rm/isian/IsianFrame";
+import { KolomNamaDokter } from "@/features/form-rm/isian/KolomNamaDokter";
 import { SaranNamaSaya } from "@/features/form-rm/isian/SaranNamaSaya";
 import { TandaAsal } from "@/features/form-rm/isian/TandaAsal";
 import { BidangIsian, useTerkunci } from "@/features/form-rm/isian/kunci";
@@ -452,14 +453,15 @@ export function TriaseFormView({
                     onChange={(v) => set("waktuTriase", v)}
                   />
                   <div>
-                    <KolomTeks
+                    <KolomNamaDokter
                       id={TUJUAN_SYARAT.petugasNama}
                       label="Nama jelas"
                       asal="petugasNama"
                       wajib
                       value={form.petugasNama}
                       onChange={(v) => set("petugasNama", v)}
-                      placeholder="Nama dokter / perawat"
+                      placeholder="Pilih dokter atau ketik nama"
+                      ket="Pilih dokter dari daftar. Bila perawat yang menandatangani, ketik namanya."
                     />
                     <SaranNamaSaya nama={form.petugasNama} onPilih={(v) => set("petugasNama", v)} />
                   </div>
