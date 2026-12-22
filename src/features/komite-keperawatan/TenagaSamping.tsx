@@ -4,13 +4,14 @@ import { Card, CardContent } from "@/components/shadcn/card";
 import { Progress } from "@/components/shadcn/progress";
 import { cn } from "@/lib/cn";
 import { namaLengkap } from "@/server/modules/komite-keperawatan/komkep.impor";
-import { labelNilai, type IsianTenaga } from "@/server/modules/komite-keperawatan/komkep.isian";
+import { labelNilai, type IsianTenagaBaru } from "@/server/modules/komite-keperawatan/komkep.isian";
 import type { KontrolIsian } from "./isian/useIsian";
 
-type Kolom = keyof IsianTenaga;
+type Kolom = keyof IsianTenagaBaru;
+type Bagian = { judul: string; kolom: Kolom[]; wajib: Kolom[] };
 
 /** Bagian formulir tenaga, urut tampil; `wajib` = yang ditolak server bila kosong. */
-export const BAGIAN_TENAGA: { judul: string; kolom: Kolom[]; wajib: Kolom[] }[] = [
+const BAGIAN_TENAGA: Bagian[] = [
   { judul: "Identitas", kolom: ["gelarDepan", "nama", "gelarBelakang", "nip", "tanggalLahir", "jenisKelamin"], wajib: ["nama"] },
   {
     judul: "Pekerjaan",
@@ -20,17 +21,24 @@ export const BAGIAN_TENAGA: { judul: string; kolom: Kolom[]; wajib: Kolom[] }[] 
   { judul: "Penempatan", kolom: ["unitId", "unitRangkapId", "catatan"], wajib: [] },
 ];
 
-const SEMUA_WAJIB = BAGIAN_TENAGA.flatMap((b) => b.wajib);
-const belumTerisi = (nilai: IsianTenaga, kolom: Kolom[]) => kolom.filter((k) => !nilai[k].trim());
+/** `baru`: formulir tambah, yang juga punya bagian SIP. Begitu SIP mulai diisi, nomor dan tanggal akhirnya wajib. */
+export const bagianTenaga = (baru: { sipDiisi: boolean } | null): Bagian[] =>
+  baru
+    ? [...BAGIAN_TENAGA, { judul: "SIP", kolom: ["nomor", "penerbit", "terbit", "sampai"], wajib: baru.sipDiisi ? ["nomor", "sampai"] : [] }]
+    : BAGIAN_TENAGA;
+
+const belumTerisi = (nilai: IsianTenagaBaru, kolom: Kolom[]) => kolom.filter((k) => !nilai[k].trim());
 
 /** Tanda pengenal yang terisi sambil formulir diketik, dan jalan pintas ke tiap bagian. */
 export function TenagaSamping({
   f,
+  bagian,
   unit,
   di,
   onBagian,
 }: {
-  f: KontrolIsian<IsianTenaga>;
+  f: KontrolIsian<IsianTenagaBaru>;
+  bagian: Bagian[];
   /** Nama unit yang dipilih. */
   unit: string;
   /** Bagian yang sedang diisi. */
@@ -89,7 +97,7 @@ export function TenagaSamping({
 
       <nav aria-label="Bagian formulir">
         <ol className="flex flex-col gap-1">
-          {BAGIAN_TENAGA.map(({ judul, kolom, wajib }) => {
+          {bagian.map(({ judul, kolom, wajib }) => {
             const salah = kolom.find((k) => galat[k]);
             const kurang = belumTerisi(nilai, wajib);
             const terisi = wajib.length > 0 ? kurang.length === 0 : kolom.some((k) => nilai[k]);
@@ -126,11 +134,12 @@ export function TenagaSamping({
 }
 
 /** Berapa isian wajib yang tersisa. */
-export function SisaWajib({ nilai }: { nilai: IsianTenaga }) {
-  const kurang = belumTerisi(nilai, SEMUA_WAJIB).length;
+export function SisaWajib({ nilai, bagian }: { nilai: IsianTenagaBaru; bagian: Bagian[] }) {
+  const wajib = bagian.flatMap((b) => b.wajib);
+  const kurang = belumTerisi(nilai, wajib).length;
   return (
     <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground tabular-nums">
-      <Progress value={SEMUA_WAJIB.length - kurang} max={SEMUA_WAJIB.length} aria-hidden className="w-20 shrink-0" />
+      <Progress value={wajib.length - kurang} max={wajib.length} aria-hidden className="w-20 shrink-0" />
       {kurang > 0 ? `${kurang} isian wajib belum diisi` : "Isian wajib lengkap"}
     </div>
   );

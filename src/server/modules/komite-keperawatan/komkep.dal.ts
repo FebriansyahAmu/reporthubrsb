@@ -93,7 +93,7 @@ export async function bacaDetail(id: string) {
     include: {
       unit: PILIH_UNIT,
       unitRangkap: PILIH_UNIT,
-      izin: { orderBy: [{ berlakuSampai: "desc" }, { createdAt: "desc" }] },
+      izin: { orderBy: [{ berlakuSampai: "desc" }, { createdAt: "desc" }], include: { berkas: { where: { dihapusAt: null } } } },
       proses: { orderBy: { createdAt: "desc" } },
     },
   });

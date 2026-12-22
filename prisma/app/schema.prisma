@@ -724,8 +724,9 @@ model BckhTtd {
 // MODUL KOMITE KEPERAWATAN — tenaga perawat & bidan, STR/SIP, pengurusan SIP
 // (READ-WRITE). Tabel `komkep_*`. Status kredensialing TIDAK disimpan, dihitung
 // di komkep.aturan.ts. DDL manual: scripts/db/komite-keperawatan.sql +
-// migrate-komite-keperawatan.mjs — model di sini HARUS sinkron. Dua kolom turunan
-// (izin.nomor_aktif, proses.tenaga_berjalan) hanya dipakai indeks unik di DB.
+// migrate-komite-keperawatan.mjs — model di sini HARUS sinkron. Tiga kolom turunan
+// (izin.nomor_aktif, berkas.izin_aktif, proses.tenaga_berjalan) hanya dipakai indeks
+// unik di DB.
 // Lihat docs/PRD_Modul_Komite_Keperawatan.md.
 // ============================================================================
 
@@ -807,10 +808,35 @@ model KomkepIzin {
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
   tenaga KomkepTenaga   @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_izin_tenaga")
+  berkas KomkepBerkas[]
   proses KomkepProses[]
 
   @@index([tenagaId, jenis, berlakuSampai], map: "idx_komkep_izin_tenaga")
   @@map("komkep_izin")
+}
+
+/// Berkas (scan) SIP; isinya di STORAGE_DIR. Paling banyak satu yang aktif per izin.
+model KomkepBerkas {
+  id               String    @id @db.VarChar(30)
+  izinId           String    @map("izin_id") @db.VarChar(30)
+  nama             String    @db.VarChar(255)
+  /// Dari isi berkas, bukan kiriman browser.
+  mime             String    @db.VarChar(100)
+  ukuran           Int
+  halaman          Int       @default(1) @db.SmallInt
+  sha256           String    @db.Char(64)
+  /// Relatif terhadap STORAGE_DIR.
+  lokasi           String    @db.VarChar(255)
+  diunggahOlehId   String    @map("diunggah_oleh_id") @db.VarChar(191)
+  diunggahOlehNama String    @map("diunggah_oleh_nama") @db.VarChar(191)
+  /// Terisi = diganti atau dihapus.
+  dihapusAt        DateTime? @map("dihapus_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  izin KomkepIzin @relation(fields: [izinId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_berkas_izin")
+
+  @@index([izinId], map: "idx_komkep_berkas_izin")
+  @@map("komkep_berkas")
 }
 
 /// Pengurusan SIP. `selesaiAt` null = berjalan (paling banyak satu per orang).

@@ -18,6 +18,9 @@ export const aktorKomkep = (user: SessionUser, req: NextRequest): AktorKomkep =>
 /** Membaca Excel memakan CPU: batasi per pengguna, jauh di atas pemakaian wajar. */
 const lajuImpor = buatPembatasLaju({ batas: 20, jendelaMs: 60_000 });
 
+/** Memeriksa PDF juga memakan CPU. */
+const lajuUnggah = buatPembatasLaju({ batas: 30, jendelaMs: 60_000 });
+
 /** CSRF: pertahanan berlapis di atas cookie SameSite. */
 function tolakLintasSitus(req: NextRequest): void {
   const publik = asalPublik();
@@ -26,12 +29,14 @@ function tolakLintasSitus(req: NextRequest): void {
   }
 }
 
-/** Permintaan impor: tolak lintas situs lalu batasi laju. */
-export function jagaImpor(req: NextRequest, user: SessionUser): void {
+/** Permintaan berisi berkas: tolak lintas situs lalu batasi laju. */
+const jagaBerkas = (pembatas: typeof lajuImpor) => (req: NextRequest, user: SessionUser): void => {
   tolakLintasSitus(req);
-  const laju = lajuImpor(user.id);
+  const laju = pembatas(user.id);
   if (!laju.izin) throw new TooManyRequestsError(laju.ulangDetik);
-}
+};
+export const jagaImpor = jagaBerkas(lajuImpor);
+export const jagaUnggah = jagaBerkas(lajuUnggah);
 
 /** Batas isi permintaan; formulir terisi penuh pun jauh di bawah ini. */
 const MAKS_BODY = 16 * 1024;

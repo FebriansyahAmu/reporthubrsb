@@ -81,6 +81,28 @@ CREATE TABLE IF NOT EXISTS komkep_izin (
   CONSTRAINT fk_komkep_izin_tenaga FOREIGN KEY (tenaga_id) REFERENCES komkep_tenaga(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Berkas (scan) SIP; isinya di STORAGE_DIR, tabel ini hanya keterangannya. Satu izin
+-- paling banyak satu berkas aktif (izin_aktif, kolom turunan). Diganti atau dihapus =
+-- dihapus_at terisi; baris dan berkasnya tetap disimpan.
+CREATE TABLE IF NOT EXISTS komkep_berkas (
+  id                  VARCHAR(30)  NOT NULL PRIMARY KEY,
+  izin_id             VARCHAR(30)  NOT NULL,
+  nama                VARCHAR(255) NOT NULL,
+  mime                VARCHAR(100) NOT NULL,
+  ukuran              INT          NOT NULL,
+  halaman             SMALLINT     NOT NULL DEFAULT 1,
+  sha256              CHAR(64)     NOT NULL,
+  lokasi              VARCHAR(255) NOT NULL,
+  diunggah_oleh_id    VARCHAR(191) NOT NULL,
+  diunggah_oleh_nama  VARCHAR(191) NOT NULL,
+  dihapus_at          DATETIME(3)  NULL,
+  created_at          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  izin_aktif          VARCHAR(30)  GENERATED ALWAYS AS (IF(dihapus_at IS NULL, izin_id, NULL)) VIRTUAL,
+  UNIQUE KEY uq_komkep_berkas_aktif (izin_aktif),
+  KEY idx_komkep_berkas_izin (izin_id),
+  CONSTRAINT fk_komkep_berkas_izin FOREIGN KEY (izin_id) REFERENCES komkep_izin(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Pengurusan SIP. jenis: BARU | PERPANJANGAN. tahap: BELUM_DIRINCI | IJAZAH | SKP |
 -- AKUN | DIAJUKAN | TERBIT | BATAL. selesai_at NULL = masih berjalan; tenaga_berjalan
 -- (kolom turunan) menjamin satu orang paling banyak satu proses berjalan.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedaIsian, gabungIsian, ISIAN_TENAGA_KOSONG, keTeksTanggal, labelKolom, labelNilai, rapikanKetikanTanggal } from "./komkep.isian";
+import { bedaIsian, gabungIsian, ISIAN_IZIN_KOSONG, ISIAN_TENAGA_KOSONG, keTeksTanggal, labelKolom, labelNilai, rapikanKetikanTanggal } from "./komkep.isian";
 import { kalimatRiwayat } from "./komkep.riwayat";
 import { skemaAlasan, skemaIzinBaru, skemaProsesBaru, skemaTenagaBaru, skemaTenagaUbah, skemaUnitBaru } from "./komkep.schema";
 
@@ -45,6 +45,28 @@ describe("isian tenaga", () => {
 
   it("catatan mempertahankan baris baru, membuang karakter kendali", () => {
     expect(skemaTenagaBaru.parse({ ...ORANG, catatan: " satu  \r\n\u0007 dua \n" }).catatan).toBe("satu\ndua");
+  });
+});
+
+describe("tambah tenaga sekaligus SIP-nya", () => {
+  it("tanpa SIP: semua kolomnya boleh kosong atau tidak dikirim", () => {
+    const kosong = { nomor: "", penerbit: "", terbit: null, sampai: null, adaBerkas: false };
+    expect(skemaTenagaBaru.parse(ORANG)).toMatchObject(kosong);
+    expect(skemaTenagaBaru.parse({ ...ORANG, ...ISIAN_IZIN_KOSONG })).toMatchObject(kosong);
+  });
+
+  it("satu kolom terisi atau berkas dipilih: nomor dan tanggal akhir wajib", () => {
+    for (const isi of [{ adaBerkas: true }, { penerbit: "DPMPTSP" }, { terbit: "05/01/2026" }]) {
+      expect(Object.keys(galat(skemaTenagaBaru, { ...ORANG, ...isi })).sort()).toEqual(["nomor", "sampai"]);
+    }
+    expect(galat(skemaTenagaBaru, { ...ORANG, nomor: "1/A" })).toHaveProperty("sampai");
+    expect(galat(skemaTenagaBaru, { ...ORANG, nomor: " .- ", sampai: "05/01/2031" })).toEqual({ nomor: "Nomor wajib diisi." });
+  });
+
+  it("aturan tanggalnya sama dengan mencatat SIP", () => {
+    const sip = { nomor: "1/A", terbit: "05/01/2026", sampai: "05/01/2031", adaBerkas: true };
+    expect(skemaTenagaBaru.parse({ ...ORANG, ...sip })).toMatchObject({ nomor: "1/A", terbit: "2026-01-05", sampai: "2031-01-05" });
+    expect(galat(skemaTenagaBaru, { ...ORANG, ...sip, sampai: "05/01/2026" })).toEqual({ sampai: "Harus setelah tanggal terbit." });
   });
 });
 
@@ -133,6 +155,10 @@ describe("riwayat", () => {
     expect(kalimatRiwayat("PROSES_MULAI", { isi: { jenis: "BARU", tahap: "SKP" } }).keterangan).toBe("SIP baru, tahap: Pengumpulan SKP");
     expect(kalimatRiwayat("HAPUS", { alasan: "salah masuk" }).keterangan).toBe("Alasan: salah masuk");
     expect(kalimatRiwayat("IZIN_HAPUS", { jenis: "SIP", isi: { nomor: "1/A" }, alasan: "kembar" }).keterangan).toBe("Nomor 1/A. Alasan: kembar");
+    expect(kalimatRiwayat("BERKAS_HAPUS", { isi: { nomor: "1/A", berkas: "scan.pdf" }, alasan: "salah orang" })).toMatchObject({
+      aksi: "Berkas SIP dihapus",
+      keterangan: "Nomor 1/A, berkas scan.pdf. Alasan: salah orang",
+    });
     expect(kalimatRiwayat("IMPOR", { baris: 7 }).keterangan).toBe("Baris 7 di berkas");
   });
 

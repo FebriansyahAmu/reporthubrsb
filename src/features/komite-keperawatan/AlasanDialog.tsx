@@ -21,7 +21,8 @@ export function AlasanDialog({
   /** Kata kerja tombolnya. */
   label: string;
   url: string;
-  versi: number;
+  /** Tanpa versi: yang dihapus tidak bisa berubah isi (berkas). */
+  versi?: number;
   onSelesai: () => void;
   onTutup: () => void;
 }) {
@@ -29,7 +30,7 @@ export function AlasanDialog({
     awal: { alasan: "" },
     versi,
     kirim: async ({ alasan }, v) => {
-      await apiPost(url, { alasan, versi: v });
+      await apiPost(url, versi === undefined ? { alasan } : { alasan, versi: v });
       onSelesai();
     },
   });

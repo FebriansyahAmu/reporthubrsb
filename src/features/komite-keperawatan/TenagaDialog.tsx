@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { UserPen, UserPlus } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import { useToast } from "@/components/ui/Toast";
-import { apiPatch, apiPost } from "@/lib/api-client";
+import { apiPatch, apiPost, pesanGalat } from "@/lib/api-client";
 import {
   JENIS_KELAMIN,
   KEPEGAWAIAN,
@@ -14,26 +14,31 @@ import {
   STATUS_KERJA,
 } from "@/server/modules/komite-keperawatan/komkep.constants";
 import {
+  ISIAN_IZIN_KOSONG,
   ISIAN_TENAGA_KOSONG,
   keTeksTanggal,
   labelNilai,
   type IsianTenaga,
+  type IsianTenagaBaru,
 } from "@/server/modules/komite-keperawatan/komkep.isian";
 import { normalNip, uraiNip } from "@/server/modules/komite-keperawatan/komkep.nip";
 import type { DetailTenaga, PilihanUnit } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
+import { KolomBerkas } from "./berkas/KolomBerkas";
+import { denganBerkas, useBerkas } from "./berkas/useBerkas";
 import { PATH_TENAGA } from "./daftar/saring";
 import { DialogIsian } from "./isian/DialogIsian";
 import { Kelompok, KolomParagraf, KolomPilih, KolomRadio, KolomTanggal, KolomTeks, KotakCentang } from "./isian/Kolom";
+import { KolomIzin } from "./isian/KolomIzin";
 import { fokuskan, useIsian } from "./isian/useIsian";
 import type { GrupOpsi } from "./Pilih";
-import { SisaWajib, TenagaSamping } from "./TenagaSamping";
+import { bagianTenaga, SisaWajib, TenagaSamping } from "./TenagaSamping";
 import { tanggalPanjang } from "./tampilan";
 
 const API = "/api/komite-keperawatan/tenaga";
 
 type Senama = { nama: string; nip: string | null; unit: string | null; dihapus: boolean };
 
-/** Tombol + formulir tambah orang; setelah tersimpan langsung ke halaman orangnya untuk mengisi STR dan SIP. */
+/** Tombol + formulir tambah orang (SIP dan berkasnya boleh ikut); setelah tersimpan langsung ke halaman orangnya. */
 export function TambahTenaga({ unit, hariIni, utama = true }: { unit: PilihanUnit[]; hariIni: string; utama?: boolean }) {
   const [buka, setBuka] = useState(false);
   return (
@@ -68,8 +73,11 @@ export function TenagaDialog({
   const [di, setDi] = useState("");
   const namaUnit = (id: string) => unit.find((u) => u.id === id)?.nama ?? "";
 
-  const f = useIsian<IsianTenaga>({
-    awal: lama?.isian ?? ISIAN_TENAGA_KOSONG,
+  const berkas = useBerkas();
+
+  // Kolom SIP hanya ada saat menambah. Untuk orang yang sudah tercatat, SIP diurus di halaman detailnya.
+  const f = useIsian<IsianTenagaBaru>({
+    awal: lama ? (lama.isian as IsianTenagaBaru) : { ...ISIAN_TENAGA_KOSONG, ...ISIAN_IZIN_KOSONG },
     versi: lama?.versi,
     teksNilai: (kolom, v) => (kolom.startsWith("unit") ? namaUnit(v) : labelNilai(kolom, v)),
     kirim: async (nilai, versi) => {
@@ -79,8 +87,20 @@ export function TenagaDialog({
         router.refresh();
         onTutup();
       } else {
-        const { id } = await apiPost<{ id: string }>(API, { ...nilai, orangBerbeda });
-        toast.success("Data ditambahkan", "Lanjutkan dengan mencatat STR dan SIP-nya.");
+        const { id, izinId } = await apiPost<{ id: string; izinId: string | null }>(API, {
+          ...nilai,
+          adaBerkas: berkas.pilihan !== null,
+          orangBerbeda,
+        });
+        toast.success("Data ditambahkan", `Lanjutkan dengan mencatat STR${izinId ? "" : " dan SIP"}-nya.`);
+        // Orangnya sudah tersimpan: gagal mengunggah tidak membuatnya ditambahkan dua kali.
+        if (izinId && berkas.pilihan) {
+          try {
+            await berkas.unggah(`${API}/${id}`, izinId);
+          } catch (e) {
+            toast.error("Berkas SIP belum terunggah", `${pesanGalat(e)} Data dan SIP-nya sudah tersimpan; unggah lagi di halaman ini.`);
+          }
+        }
         // Sudah tersimpan: dialog tidak menunggu halaman berikutnya selesai dimuat.
         onTutup();
         router.push(`${PATH_TENAGA}/${id}`);
@@ -93,6 +113,8 @@ export function TenagaDialog({
     },
   });
   const { nilai } = f;
+  const sipDiisi = !lama && (berkas.pilihan !== null || (["nomor", "penerbit", "terbit", "sampai"] as const).some((k) => nilai[k].trim()));
+  const bagian = bagianTenaga(lama ? null : { sipDiisi });
 
   const ubahNama: typeof f.ubah = (kolom, v) => {
     setSenama(null);
@@ -119,15 +141,15 @@ export function TenagaDialog({
 
   return (
     <DialogIsian
-      f={f}
+      f={denganBerkas(f, berkas)}
       judul={lama ? "Ubah data tenaga" : "Tambah tenaga"}
       ikon={lama ? UserPen : UserPlus}
-      keterangan={lama ? undefined : "STR dan SIP dicatat setelah orangnya tersimpan."}
+      keterangan={lama ? undefined : "SIP boleh diisi sekarang atau menyusul. STR dicatat setelah orangnya tersimpan."}
       labelSimpan={lama ? "Simpan" : "Tambah"}
       fokus={fokus ?? (lama ? undefined : "nama")}
       kunci
-      samping={<TenagaSamping f={f} unit={namaUnit(nilai.unitId)} di={di} onBagian={keBagian} />}
-      info={<SisaWajib nilai={nilai} />}
+      samping={<TenagaSamping f={f} bagian={bagian} unit={namaUnit(nilai.unitId)} di={di} onBagian={keBagian} />}
+      info={<SisaWajib nilai={nilai} bagian={bagian} />}
       onTutup={onTutup}
       className="sm:max-w-[min(64rem,calc(100%-2rem))]"
     >
@@ -197,6 +219,13 @@ export function TenagaDialog({
           <KolomPilih f={f} kolom="unitRangkapId" kosong="Tidak merangkap" grup={grupUnit} />
           <KolomParagraf f={f} kolom="catatan" className="@lg:col-span-2" />
         </Kelompok>
+
+        {!lama && (
+          <Kelompok judul="SIP" keterangan="Boleh menyusul">
+            <KolomIzin f={f} jenis="SIP" hariIni={hariIni} wajib={sipDiisi} />
+            <KolomBerkas b={berkas} terkunci={f.sibuk} className="@lg:col-span-full" />
+          </Kelompok>
+        )}
       </div>
     </DialogIsian>
   );
