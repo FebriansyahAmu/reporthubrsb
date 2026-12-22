@@ -76,6 +76,13 @@ export type SasaranPasien = {
    * pendaftaran rawat inap). Sasaran berbatas `ruangan` selalu begitu.
    */
   readonly ketat?: boolean;
+  /**
+   * Jenis kunjungan yang sudah boleh diisi SEJAK PENDAFTARAN, sebelum ruangan
+   * tujuan menerima pasien di SIMGOS (belum ada baris `kunjungan`). Tanpa ini
+   * pasien baru muncul setelah diterima. NOPEN-nya sama sebelum & sesudah
+   * diterima, jadi isian yang dimulai admisi berlanjut tanpa disalin.
+   */
+  readonly sejakDaftar?: readonly JenisKunjungan[];
 };
 
 /** Kecocokan sasaran wajib dicek server (berbatas ruangan / `ketat`), bukan hanya penyaring daftar. */
@@ -87,6 +94,12 @@ export type RuangSasaran = { readonly id: string; readonly nama: string };
 export type SaringLeg = { readonly jenis: readonly number[]; readonly ruangan?: readonly string[] };
 export const saringLeg = (s: SasaranPasien): SaringLeg =>
   s.ruangan ? { jenis: s.jenis, ruangan: s.ruangan.map((r) => r.id) } : { jenis: s.jenis };
+
+/** Penyaring pendaftaran yang menunggu diterima; null = form ini menunggu pasien diterima dulu. */
+export const saringMenunggu = (s: SasaranPasien): SaringLeg | null => {
+  const jenis = (s.sejakDaftar ?? []).filter((j) => s.jenis.includes(j));
+  return jenis.length > 0 ? { ...saringLeg(s), jenis } : null;
+};
 
 /** Leg kunjungan satu episode (jenis & ID ruangan) — penentu kecocokan sasaran. */
 export type LegEpisode = { readonly jenis: number; readonly ruanganId: string };
@@ -205,6 +218,8 @@ export type RingkasanIsianForm = {
 const SASARAN_TRIASE: SasaranPasien = { jenis: [2], jendelaJam: 24 };
 /** Dokumen admisi IGD yang berlanjut ke rawat inap; jendela 7 hari = bawaan daftar lama. */
 const SASARAN_ADMISI_IGD_RI: SasaranPasien = { jenis: [2, 3], jendelaJam: 24 * 7 };
+/** RM.21 & RM.03: admisi mengisi begitu pasien didaftarkan ke IGD, tanpa menunggu IGD menerima. */
+const SASARAN_SEJAK_DAFTAR_IGD: SasaranPasien = { ...SASARAN_ADMISI_IGD_RI, sejakDaftar: [2] };
 
 /*
  * Kolom isi otomatis per form. Kolom tanpa data di SIMGOS (penanggung jawab,
@@ -398,7 +413,7 @@ const edukasi: DefinisiForm<z.output<typeof edukasiFormSchema>> = {
   kategori: "edukasi",
   cakupan: "EPISODE",
   berulang: false,
-  sasaran: SASARAN_ADMISI_IGD_RI,
+  sasaran: SASARAN_SEJAK_DAFTAR_IGD,
   berlanjut: "igd-ri",
   wajibUntuk: [2],
   kertas: { ukuran: "F4", orientasi: "lanskap" },
@@ -448,7 +463,7 @@ const consent: DefinisiForm<z.output<typeof consentFormSchema>> = {
   kategori: "administrasi-persetujuan",
   cakupan: "EPISODE",
   berulang: false,
-  sasaran: SASARAN_ADMISI_IGD_RI,
+  sasaran: SASARAN_SEJAK_DAFTAR_IGD,
   berlanjut: "igd-ri",
   wajibUntuk: [2],
   kertas: { ukuran: "A4", orientasi: "potret" },

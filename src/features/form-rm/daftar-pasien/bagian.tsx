@@ -1,3 +1,4 @@
+import { Hourglass } from "lucide-react";
 import { Badge } from "@/components/shadcn/badge";
 import { cn } from "@/lib/cn";
 import { layananDariJenis, TITIK_LAYANAN } from "@/features/form-rm/layanan";
@@ -27,7 +28,18 @@ export function BadgeLayanan({ jenis }: { jenis: JenisKunjungan }) {
   );
 }
 
-export function BadgeDirawat({ dirawat }: { dirawat: boolean }) {
+/** Sudah didaftarkan, belum diterima ruangan tujuan di SIMRS. */
+export function BadgeMenunggu() {
+  return (
+    <Badge variant="warning" title="Sudah didaftarkan, belum diterima ruangan tujuan di SIMRS">
+      <Hourglass aria-hidden />
+      Menunggu diterima
+    </Badge>
+  );
+}
+
+export function BadgeDirawat({ dirawat, menunggu }: { dirawat: boolean; menunggu: boolean }) {
+  if (menunggu) return <BadgeMenunggu />;
   return (
     <Badge variant={dirawat ? "success" : "secondary"}>
       <span className={cn("size-1.5 rounded-full", dirawat ? "bg-success" : "bg-fg-subtle")} aria-hidden />

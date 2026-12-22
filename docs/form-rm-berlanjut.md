@@ -11,6 +11,7 @@ Rancangan lengkap, penilaian keamanan OWASP, dan hasil uji ada di [PRD_Form_RM_B
 1. Pasien IGD yang dirawat inap mendapat **NOPEN baru** di SIMGOS. Aplikasi menautkan episode rawat inap itu ke episode IGD asal:
    - ada **SPRI** dari IGD → tertaut otomatis saat petugas RI membuka form;
    - tanpa SPRI, ada pendaftaran IGD pasien yang sama **≤ 24 jam** sebelumnya → petugas RI wajib memilih **Lanjutkan isian IGD** atau **Isi terpisah**.
+   RM.03 dan RM.21 sudah bisa diisi admisi **sejak pasien didaftarkan ke IGD**, sebelum IGD menerimanya (tanda **Menunggu diterima**; [PRD Form RM Terpadu §16](./PRD_Form_RM_Terpadu.md)).
 2. Ketiga form disimpan **satu isian per perawatan** (di episode IGD). Petugas IGD dan RI membuka dokumen yang sama.
 3. Simpan bersifat **per kolom**: kolom berbeda yang diubah bersamaan digabung otomatis; kolom yang sama memunculkan pilihan **Pakai milik saya / Pakai milik <nama>**.
 4. Perubahan petugas lain tampil di layar **kurang dari 1 detik** lewat satu koneksi **SSE** per tab yang sedang terlihat, beserta "Juga membuka: …".

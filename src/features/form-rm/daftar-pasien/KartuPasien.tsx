@@ -46,7 +46,7 @@ export function KartuPasien({ p, kunci }: { p: FormRmPatient; kunci: string }) {
             {p.umur && `, ${p.umur}`}
           </CardDescription>
           <CardAction>
-            <BadgeDirawat dirawat={p.dirawat} />
+            <BadgeDirawat dirawat={p.dirawat} menunggu={p.menunggu} />
           </CardAction>
         </CardHeader>
 
@@ -67,7 +67,7 @@ export function KartuPasien({ p, kunci }: { p: FormRmPatient; kunci: string }) {
             <div className="flex items-start gap-2 text-muted-foreground">
               <dt className="mt-0.5">
                 <Clock className="size-3.5 text-fg-subtle" aria-hidden />
-                <span className="sr-only">Masuk</span>
+                <span className="sr-only">{p.menunggu ? "Terdaftar" : "Masuk"}</span>
               </dt>
               <dd className="tabular-nums">{formatDateTime(p.masuk)}</dd>
             </div>

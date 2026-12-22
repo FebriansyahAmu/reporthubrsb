@@ -41,6 +41,11 @@ export type EpisodeSasaran = {
   keluar: string | null;
   /** Masih ada leg sasaran yang belum keluar. */
   dirawat: boolean;
+  /**
+   * Sudah didaftarkan tetapi belum diterima ruangan tujuan (belum ada kunjungan):
+   * `ruang` = ruang tujuan, `masuk` = waktu pendaftaran.
+   */
+  menunggu: boolean;
 };
 
 /** Satu episode di daftar per pasien, beserta kelengkapan form RM-nya (reporthub). */

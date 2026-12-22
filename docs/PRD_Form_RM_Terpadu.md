@@ -1523,6 +1523,26 @@ API: `POST /api/form-rm/pasien/[nopen]/berkas`, `GET /api/form-rm/berkas/[id]` (
 
 **Rilis:** jalankan `docker compose run --rm migrate scripts/db/migrate-form-rm.mjs` sebelum aplikasi baru dinyalakan (menambah satu tabel dan kolom `form_rm_lampiran.judul`). Cadangan folder `storage` kini juga memuat berkas pasien.
 
+### RM.03 & RM.21 sejak pendaftaran (22 Des 2026)
+
+Admisi mengisi RM.03 dan RM.21 begitu pasien didaftarkan ke IGD, tanpa menunggu IGD menerima order. Ini tambahan: pasien yang sudah diterima tetap dibaca dari `kunjungan` seperti semula.
+
+| Keadaan di SIMGOS | `pendaftaran.STATUS` | `tujuan_pasien.STATUS` | Leg `kunjungan` | Tampil |
+|---|---|---|---|---|
+| Terdaftar, belum diterima | 1 | 1 | tidak ada | Ya, bertanda **Menunggu diterima** |
+| Diterima | 1 | 2 | ada | Ya, sebagai kunjungan biasa |
+| Penerimaan dibatalkan | 1 | 1 (dikembalikan trigger) | batal | Ya, kembali menunggu |
+| Tujuan dibatalkan | 1 | 0 | tidak ada | Tidak |
+| Pendaftaran dibatalkan | 0 | 0 | tidak ada | Tidak |
+
+- **Pengaturan:** `sasaran.sejakDaftar: [2]` di registri. Form tanpa kolom ini (termasuk RM.01) tidak berubah. Pendaftaran rawat inap yang belum diterima bangsal belum termasuk.
+- **Tidak ada duplikat:** isian terikat NOPEN, dan NOPEN tidak berubah saat pasien diterima. Query mensyaratkan belum ada leg layanan, lalu `gabungMenunggu` membuang NOPEN yang sudah ada di daftar kunjungan.
+- **Ruang & waktu** sebelum diterima: ruang tujuan dan waktu pendaftaran (`queryFormRmHeader`), juga untuk isi otomatis RM.03.
+- **Jangkauan:** pemilih pasien (7 hari terakhir), daftar per pasien (rentang tanggal), dan pencarian (90 hari terakhir).
+- **Halaman pasien** yang menunggu hanya menampilkan RM.03, RM.21, dan form yang sudah punya isian. Kelengkapannya menghitung kedua form itu; form wajib lain ikut dihitung setelah pasien diterima.
+- **Pendaftaran dibatalkan setelah isian dibuat:** isian tidak dihapus dan tetap ada di Riwayat Pengisian. Pendaftaran ulang mendapat NOPEN baru, jadi formulirnya diisi lagi.
+- SIMGOS hanya dibaca. Tidak ada migrasi database.
+
 ## 17. Sumber
 
 - Kode: `src/server/modules/form-rm/*`, `src/features/form-rm/*` (termasuk `isian/`), `src/app/(dashboard)/form-rm/*`, `src/app/print/form-rm/*`, `src/app/api/form-rm/*`, `prisma/app/schema.prisma` (model `FormRm*`), `src/server/lib/request.ts`.

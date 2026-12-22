@@ -9,7 +9,7 @@ import { JejakFormRm } from "@/features/form-rm/JejakFormRm";
 import { KATEGORI_FORM, MODUL_AKSES_FORM_RM } from "@/features/form-rm/kategori";
 import { layananDariJenis, layananDariParam, TITIK_LAYANAN } from "@/features/form-rm/layanan";
 import type { RuanganPemilih } from "@/features/form-rm/PemilihPasien";
-import { definisiForm, JENIS_KUNJUNGAN, labelSasaran, type SasaranPasien } from "@/features/form-rm/registry";
+import { definisiForm, JENIS_KUNJUNGAN, labelSasaran, saringMenunggu, type SasaranPasien } from "@/features/form-rm/registry";
 import { uraiFilterRiwayat } from "@/features/form-rm/riwayat";
 import { tabDetailDariParam } from "@/features/form-rm/tab-detail";
 import { TabDetailForm } from "@/features/form-rm/TabDetailForm";
@@ -27,7 +27,8 @@ export const dynamic = "force-dynamic";
 
 const jendela = (jam: number) => (jam > 24 && jam % 24 === 0 ? `${jam / 24} hari` : `${jam} jam`);
 const keteranganAktif = (s: SasaranPasien) =>
-  `${labelSasaran(s)} yang masuk ${jendela(s.jendelaJam)} terakhir atau masih dilayani`;
+  `${labelSasaran(s)} yang masuk ${jendela(s.jendelaJam)} terakhir atau masih dilayani` +
+  (saringMenunggu(s) ? `, termasuk pendaftaran ${daftarDan((s.sejakDaftar ?? []).map((j) => layananDariJenis(j)?.label ?? ""))} yang belum diterima ruangan` : "");
 const daftarDan = (s: readonly string[]) => (s.length > 1 ? `${s.slice(0, -1).join(", ")} & ${s[s.length - 1]}` : s.join(""));
 const satu = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
