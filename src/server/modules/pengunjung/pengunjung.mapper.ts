@@ -1,6 +1,6 @@
 import "server-only";
 import type { PengunjungListRow, PengunjungSummaryRow } from "./pengunjung.dal";
-import type { JenisLayanan, PengunjungItem, PengunjungSummary } from "./pengunjung.types";
+import type { JenisLayanan, PengunjungItem, PengunjungSummary, RataHarian } from "./pengunjung.types";
 
 export function num(v: number | bigint | string | null | undefined): number {
   if (v == null) return 0;
@@ -35,7 +35,11 @@ export function mapPengunjung(row: PengunjungListRow, jenis: JenisLayanan): Peng
   };
 }
 
-export function readSummary(row: PengunjungSummaryRow, jenis: JenisLayanan): PengunjungSummary {
+export function readSummary(
+  row: PengunjungSummaryRow,
+  jenis: JenisLayanan,
+  hitungRata: (total: number) => RataHarian,
+): PengunjungSummary {
   const total = num(row.total);
   const baru = num(row.baru);
   const igdRajal = jenis === 2 ? num(row.rajal) : null;
@@ -47,5 +51,6 @@ export function readSummary(row: PengunjungSummaryRow, jenis: JenisLayanan): Pen
     pr: num(row.pr),
     igdRajal,
     igdRanap: igdRajal === null ? null : total - igdRajal,
+    rataHarian: hitungRata(total),
   };
 }

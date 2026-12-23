@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { RotateCcw } from "lucide-react";
+import { Card as KartuAngka } from "@/components/shadcn/card";
 import { Card } from "@/components/ui/Card";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/Field";
@@ -213,12 +214,12 @@ export function StatTile({
   accent?: boolean;
 }) {
   return (
-    <Card className="p-4">
+    <KartuAngka className="gap-0 p-4 shadow-xs">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-fg-muted">{label}</p>
         <span
           className={cn(
-            "flex size-7 items-center justify-center rounded-[var(--radius-md)]",
+            "flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-md)]",
             accent ? "bg-brand-soft text-brand" : "bg-surface-2 text-fg-muted",
           )}
         >
@@ -229,7 +230,7 @@ export function StatTile({
         {loading ? <span className="text-fg-subtle">—</span> : value}
       </p>
       {hint && !loading && <p className="mt-0.5 truncate text-[11px] text-fg-subtle">{hint}</p>}
-    </Card>
+    </KartuAngka>
   );
 }
 
@@ -253,7 +254,7 @@ export function SplitTile({
   const total = a + b;
   const aPct = total > 0 ? (a / total) * 100 : 50;
   return (
-    <Card className="p-4">
+    <KartuAngka className="gap-0 p-4 shadow-xs">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-fg-muted">{label}</p>
         {Icon && (
@@ -285,7 +286,7 @@ export function SplitTile({
           </div>
         </>
       )}
-    </Card>
+    </KartuAngka>
   );
 }
 

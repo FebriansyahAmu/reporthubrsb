@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, ArrowRightLeft, Clock, FileSpreadsheet, RefreshCw, UserPlus, Users } from "lucide-react";
+import { AlertCircle, ArrowRightLeft, CalendarDays, Clock, FileSpreadsheet, RefreshCw, UserPlus, Users } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -57,6 +57,7 @@ export function PengunjungDaftar({ filter }: { filter: FilterValues }) {
 
   const items = result?.data ?? [];
   const summary = result?.summary ?? null;
+  const rata = summary?.rataHarian ?? null;
   const meta = result?.meta ?? null;
   const updatedAt = result?.updatedAt ?? null;
   const isIgd = jenis === 2;
@@ -128,7 +129,7 @@ export function PengunjungDaftar({ filter }: { filter: FilterValues }) {
       )}
 
       {/* Ringkasan */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatTile
           icon={Users}
           label="Total kunjungan"
@@ -138,12 +139,21 @@ export function PengunjungDaftar({ filter }: { filter: FilterValues }) {
           accent
         />
         <StatTile
+          icon={CalendarDays}
+          label="Rata-rata kunjungan per hari"
+          value={rata?.nilai != null ? formatNumber(rata.nilai) : "—"}
+          hint={rata ? (rata.hari > 0 ? `dibagi ${formatNumber(rata.hari)} ${rata.dasar === "buka" ? "hari buka poliklinik" : "hari"}` : "belum ada hari yang dihitung") : ""}
+          loading={loading}
+        />
+        <StatTile
           icon={UserPlus}
           label="Pasien baru"
           value={summary ? formatNumber(summary.baru) : "—"}
           hint={summary && summary.total > 0 ? `${Math.round((summary.baru / summary.total) * 100)}% dari total` : ""}
           loading={loading}
         />
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SplitTile
           label="Komposisi L / P"
           aLabel="L"

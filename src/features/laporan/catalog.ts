@@ -61,7 +61,7 @@ export const LAPORAN_CATALOG: ReportGroup[] = [
       {
         title: "Pengunjung Per Pasien",
         description:
-          "Daftar kunjungan per pasien (RJ/IGD/RI) per ruangan — IGD dibedakan rawat jalan vs lanjut rawat inap. Ekspor Excel.",
+          "Daftar kunjungan per pasien (RJ/IGD/RI) per ruangan — IGD dibedakan rawat jalan vs lanjut rawat inap, dengan rata-rata kunjungan per hari. Ekspor Excel.",
         icon: ClipboardList,
         status: "tersedia",
         href: "/laporan/pengunjung",

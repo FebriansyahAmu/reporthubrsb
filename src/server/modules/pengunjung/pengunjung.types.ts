@@ -46,6 +46,15 @@ export type PengunjungItem = {
   tindakLanjut: "rajal" | "ranap" | null;
 };
 
+/** Rata-rata kunjungan per hari beserta pembaginya. */
+export type RataHarian = {
+  /** Kunjungan ÷ hari, 2 desimal; null bila belum ada hari yang bisa dibagi. */
+  nilai: number | null;
+  hari: number;
+  /** "buka" = hari yang ada kunjungan rawat jalannya; "kalender" = semua hari (IGD & rawat inap). */
+  dasar: "buka" | "kalender";
+};
+
 export type PengunjungSummary = {
   total: number;
   baru: number;
@@ -56,6 +65,7 @@ export type PengunjungSummary = {
   igdRajal: number | null;
   /** IGD saja: jumlah "IGD → Rawat Inap". */
   igdRanap: number | null;
+  rataHarian: RataHarian;
 };
 
 export type PengunjungMeta = { page: number; pageSize: number; total: number; totalPages: number };

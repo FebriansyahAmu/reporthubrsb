@@ -56,8 +56,10 @@ export async function buildPengunjungExcel(
       : []),
   ].join("   ·   ");
 
+  const rata = summary.rataHarian;
   const statParts = [
     `Total kunjungan: ${idNum.format(summary.total)}`,
+    `Rata-rata kunjungan per hari: ${rata.nilai == null ? "-" : idNum.format(rata.nilai)} (${idNum.format(rata.hari)} hari${rata.dasar === "buka" ? " buka" : ""})`,
     `Baru: ${idNum.format(summary.baru)}`,
     `Lama: ${idNum.format(summary.lama)}`,
     `L/P: ${idNum.format(summary.lk)} / ${idNum.format(summary.pr)}`,
