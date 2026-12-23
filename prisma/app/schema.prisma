@@ -549,6 +549,24 @@ model Rl311Peta {
   @@map("rl311_peta")
 }
 
+/// Jumlah tempat tidur rawat inap RL 1.2 & RL 3.1 per ruang, berlaku mulai awal
+/// bulan `berlakuMulai` sampai baris berikutnya. `jumlah` null = kembali ikut SIMGOS.
+model Rl31TempatTidur {
+  ruanganId      String   @map("ruangan_id") @db.VarChar(10)
+  berlakuMulai   DateTime @map("berlaku_mulai") @db.Date
+  jumlah         Int?     @db.SmallInt
+  /// Dasar penetapan, mis. nomor SK Direktur.
+  keterangan     String?  @db.VarChar(191)
+  ruanganNama    String   @map("ruangan_nama") @db.VarChar(191)
+  diubahOlehId   String?  @map("diubah_oleh_id") @db.VarChar(191)
+  diubahOlehNama String?  @map("diubah_oleh_nama") @db.VarChar(191)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@id([ruanganId, berlakuMulai])
+  @@map("rl31_tempat_tidur")
+}
+
 // ============================================================================
 // MODUL BCKH (Buku Catatan Kegiatan Harian) — catatan kinerja harian pegawai
 // (READ-WRITE). Tabel `bckh_*`, tanpa FK ke `users` (catatan tetap ada walau

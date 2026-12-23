@@ -11,7 +11,7 @@ import { batasRl311, bisaGeser, gantiModeRl311, geserRl311, TAHUN_AWAL, type Mod
 
 type Opsi = { value: string; label: string };
 
-function PilihKecil({ label, value, items, onChange, className }: { label: string; value: string; items: Opsi[]; onChange: (v: string) => void; className?: string }) {
+export function PilihKecil({ label, value, items, onChange, className }: { label: string; value: string; items: Opsi[]; onChange: (v: string) => void; className?: string }) {
   return (
     <Select value={value} items={items} onValueChange={(v) => v != null && onChange(String(v))}>
       <SelectTrigger size="sm" aria-label={label} className={`bg-background pointer-coarse:data-[size=sm]:h-11 ${className ?? ""}`}>
@@ -53,7 +53,7 @@ export function PemilihPeriodeRl311({ nilai, onChange, hariIni }: { nilai: Pilih
             { value: "bulan", label: "Bulanan" },
           ]}
         />
-        <div className="flex items-center gap-1">
+        <div className="flex w-full items-center gap-1 sm:w-auto">
           <Button
             variant="outline"
             size="icon-sm"
@@ -66,14 +66,14 @@ export function PemilihPeriodeRl311({ nilai, onChange, hariIni }: { nilai: Pilih
             <ChevronLeft aria-hidden />
           </Button>
           {nilai.mode === "bulan" && (
-            <PilihKecil label="Bulan" value={String(nilai.bulan)} items={bulanOps} onChange={(v) => onChange({ ...nilai, bulan: Number(v) })} className="w-32" />
+            <PilihKecil label="Bulan" value={String(nilai.bulan)} items={bulanOps} onChange={(v) => onChange({ ...nilai, bulan: Number(v) })} className="w-auto min-w-0 flex-1 sm:w-32 sm:flex-none" />
           )}
           <PilihKecil
             label="Tahun"
             value={String(nilai.tahun)}
             items={tahunOps}
             onChange={(v) => onChange(batasRl311({ ...nilai, tahun: Number(v) }, hariIni))}
-            className="w-22"
+            className="w-20 sm:w-22"
           />
           <Button
             variant="outline"
