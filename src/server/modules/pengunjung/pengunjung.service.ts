@@ -1,12 +1,15 @@
 import "server-only";
+import { tanggalHariIniWita } from "@/lib/format";
 import {
   queryDpjpGlobal,
   queryDpjpStats,
+  queryHariBuka,
   queryPengunjungRows,
   queryPengunjungSummary,
   queryRuanganOptions,
 } from "./pengunjung.dal";
 import { bagi, mapDpjp, num } from "./pengunjung.dpjp";
+import { rataHarian } from "./pengunjung.harian";
 import { mapPengunjung, readSummary } from "./pengunjung.mapper";
 import type { PengunjungQuery } from "./pengunjung.schema";
 import type {
@@ -36,17 +39,24 @@ function toFilter(input: PengunjungQuery, page: number, pageSize: number): Pengu
   };
 }
 
+/** Ringkasan seluruh baris cocok filter + rata-rata per hari; dipakai layar dan export. */
+async function bacaRingkasan(f: PengunjungFilter): Promise<PengunjungSummary> {
+  const [row, hariBuka] = await Promise.all([queryPengunjungSummary(f), f.jenis === 1 ? queryHariBuka(f) : 0]);
+  return readSummary(row, f.jenis, (total) =>
+    rataHarian({ total, jenis: f.jenis, from: f.from, to: f.to, hariBuka, hariIni: tanggalHariIniWita() }),
+  );
+}
+
 /**
  * "Laporan Pengunjung Per Pasien" — daftar kunjungan berpaginasi + ringkasan.
  * Read-only SIMGOS (port dari SP `LaporanPengunjungPerpasien`).
  */
 export async function getPengunjung(input: PengunjungQuery): Promise<PengunjungResult> {
   const filter = toFilter(input, input.page, input.pageSize);
-  const [summaryRow, rows] = await Promise.all([
-    queryPengunjungSummary(filter),
+  const [summary, rows] = await Promise.all([
+    bacaRingkasan(filter),
     queryPengunjungRows(filter, filter.pageSize, (filter.page - 1) * filter.pageSize),
   ]);
-  const summary = readSummary(summaryRow, filter.jenis);
   const data = rows.map((r) => mapPengunjung(r, filter.jenis));
   const totalPages = Math.max(1, Math.ceil(summary.total / filter.pageSize));
   return {
@@ -71,13 +81,13 @@ export type PengunjungExport = {
 /** Seluruh baris cocok filter (cap {@link EXPORT_CAP}) + ringkasan, untuk export. */
 export async function getPengunjungExport(input: PengunjungQuery): Promise<PengunjungExport> {
   const filter = toFilter(input, 1, EXPORT_CAP);
-  const [summaryRow, rows] = await Promise.all([
-    queryPengunjungSummary(filter),
+  const [summary, rows] = await Promise.all([
+    bacaRingkasan(filter),
     queryPengunjungRows(filter, EXPORT_CAP, 0),
   ]);
   return {
     data: rows.map((r) => mapPengunjung(r, filter.jenis)),
-    summary: readSummary(summaryRow, filter.jenis),
+    summary,
     filter,
   };
 }

@@ -117,6 +117,17 @@ export async function queryPengunjungSummary(f: PengunjungFilter): Promise<Pengu
   return rows[0] ?? { total: 0, baru: 0, lk: 0, pr: 0 };
 }
 
+/**
+ * Hari buka rawat jalan pada periode: tanggal berbeda dengan ≥1 kunjungan di ruangan
+ * yang disaring. Saringan cara bayar sengaja DIABAIKAN: poliklinik tetap buka pada hari
+ * tanpa pasien dari cara bayar itu, jadi harinya tetap ikut membagi. Read-only.
+ */
+export async function queryHariBuka(f: PengunjungFilter): Promise<number> {
+  const sql = `SELECT COUNT(DISTINCT DATE(tk.MASUK)) hari ${coreFromWhere({ ...f, caraBayar: 0 })}`;
+  const rows = await getSimgos().$queryRawUnsafe<{ hari: number | bigint | null }[]>(sql, ...params(f));
+  return Number(rows[0]?.hari ?? 0);
+}
+
 export type DpjpStatRow = {
   nip: string | null;
   dokter: string | null;
