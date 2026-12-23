@@ -567,6 +567,22 @@ model Rl31TempatTidur {
   @@map("rl31_tempat_tidur")
 }
 
+/// Cara bayar SIMGOS (master.referensi JENIS 10) → baris RL 3.19 (docs/laporan-rl319.md).
+/// `penjaminId` 0 = pendaftaran tanpa cara bayar. `rlId` null = tidak dilaporkan;
+/// tanpa baris = pemetaan bawaan dari nama cara bayar.
+model Rl319PenjaminPeta {
+  penjaminId     Int      @id @map("penjamin_id") @db.SmallInt
+  rlId           Int?     @map("rl_id")
+  /// Snapshot nama cara bayar saat dipetakan (jejak tetap terbaca).
+  penjaminNama   String   @map("penjamin_nama") @db.VarChar(191)
+  diubahOlehId   String?  @map("diubah_oleh_id") @db.VarChar(191)
+  diubahOlehNama String?  @map("diubah_oleh_nama") @db.VarChar(191)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("rl319_penjamin_peta")
+}
+
 // ============================================================================
 // MODUL BCKH (Buku Catatan Kegiatan Harian) — catatan kinerja harian pegawai
 // (READ-WRITE). Tabel `bckh_*`, tanpa FK ke `users` (catatan tetap ada walau
