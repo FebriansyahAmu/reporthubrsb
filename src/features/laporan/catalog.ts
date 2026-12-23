@@ -3,6 +3,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BedDouble,
+  ChartLine,
+  ChartNoAxesCombined,
   ClipboardList,
   CreditCard,
   FileBarChart,
@@ -119,6 +121,22 @@ export const LAPORAN_CATALOG: ReportGroup[] = [
         icon: TrendingUp,
         status: "tersedia",
         href: "/laporan/penyakit",
+      },
+      {
+        title: "RL 1.2 — Indikator Pelayanan",
+        description:
+          "BOR, LOS, BTO, TOI, NDR, GDR, dan rata-rata kunjungan per hari rumah sakit untuk tiga tahun terakhir, dengan tren per bulan dan dasar hitung per ruang. Ekspor Excel/PDF.",
+        icon: ChartNoAxesCombined,
+        status: "tersedia",
+        href: "/laporan/rl12",
+      },
+      {
+        title: "RL 3.1 — Indikator Pelayanan Rawat Inap",
+        description:
+          "BOR, ALOS, BTO, TOI, NDR, GDR per kelompok ruang: Non Intensif, ICU, NICU, PICU, Intensif lainnya (SIRS 6, bulanan). Jumlah tempat tidur bisa ditetapkan per ruang menurut SK. Ekspor Excel/PDF.",
+        icon: ChartLine,
+        status: "tersedia",
+        href: "/laporan/rl31",
       },
       {
         title: "RL 3.2 — Rawat Inap",

@@ -30,6 +30,9 @@ describe("katalog modul RBAC", () => {
     expect(moduleKeyForApiPath("/api/laporan/rl38/pemetaan")).toBe("laporan.pemetaan-rl");
     expect(moduleKeyForApiPath("/api/laporan/rl311/pemetaan")).toBe("laporan.pemetaan-rl");
     expect(moduleKeyForApiPath("/api/laporan/rl311")).toBe("laporan");
+    expect(moduleKeyForApiPath("/api/laporan/rl31/tempat-tidur")).toBe("laporan.pemetaan-rl");
+    expect(moduleKeyForApiPath("/api/laporan/rl31/export")).toBe("laporan");
+    expect(moduleKeyForApiPath("/api/laporan/rl12")).toBe("laporan");
     expect(moduleKeyForApiPath("/api/laporan/rl38")).toBe("laporan");
     expect(moduleKeyForApiPath("/api/laporan/rl38/export")).toBe("laporan");
     expect(isValidModuleAction("laporan.pemetaan-rl", "update")).toBe(true);

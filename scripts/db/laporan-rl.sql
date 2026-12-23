@@ -91,3 +91,23 @@ CREATE TABLE IF NOT EXISTS rl311_peta (
   updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (sumber, kode)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Jumlah tempat tidur rawat inap untuk RL 1.2 & RL 3.1 (docs/laporan-rl12-rl31.md),
+-- per ruang (master.ruangan.ID) dan per bulan mulai berlaku. SP SIMGOS menghitung
+-- SEMUA bed di master (termasuk kamar operasi, boarding, titip IGD) sehingga BOR
+-- terlalu rendah. berlaku_mulai selalu tanggal 1: juknis memakai alokasi awal bulan
+-- (SK Direktur). Nilai berlaku sampai baris berikutnya, jadi laporan lama tidak
+-- berubah. jumlah NULL = mulai bulan itu kembali ikut SIMGOS; tanpa baris = ikut
+-- SIMGOS. Perubahan tercatat di audit_log.
+CREATE TABLE IF NOT EXISTS rl31_tempat_tidur (
+  ruangan_id        VARCHAR(10)  NOT NULL,
+  berlaku_mulai     DATE         NOT NULL,
+  jumlah            SMALLINT     NULL,
+  keterangan        VARCHAR(191) NULL,
+  ruangan_nama      VARCHAR(191) NOT NULL,
+  diubah_oleh_id    VARCHAR(191) NULL,
+  diubah_oleh_nama  VARCHAR(191) NULL,
+  created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (ruangan_id, berlaku_mulai)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
