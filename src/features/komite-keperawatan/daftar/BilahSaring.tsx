@@ -1,15 +1,17 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { ListFilter, Search, X } from "lucide-react";
+import { useId, useState } from "react";
+import { ArrowDownUp, ListFilter, Search, X } from "lucide-react";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/shadcn/input-group";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { cn } from "@/lib/cn";
 import { KEPEGAWAIAN, PROFESI, TEMUAN_DATA } from "@/server/modules/komite-keperawatan/komkep.constants";
-import { opsiDari, Pilih } from "../Pilih";
+import { opsiDari } from "../Pilih";
+import { PilSaring } from "./PilSaring";
 import { RentangBerakhir } from "./RentangBerakhir";
-import { PERLU_TINDAKAN, TANPA_UNIT, type OpsiUnit, type SaringTenaga } from "./saring";
+import { ARAH, PERLU_TINDAKAN, TANPA_UNIT, URUTAN, type Arah, type OpsiUnit, type SaringTenaga, type Urutan } from "./saring";
 
 const OPSI_PROFESI = [{ opsi: opsiDari(PROFESI) }];
 const OPSI_KEPEGAWAIAN = [{ opsi: opsiDari(KEPEGAWAIAN) }];
@@ -17,10 +19,12 @@ const OPSI_PERHATIAN = [
   { label: "Perizinan", opsi: opsiDari(PERLU_TINDAKAN) },
   { label: "Kelengkapan data", opsi: Object.entries(TEMUAN_DATA).map(([value, t]) => ({ value, label: t.label })) },
 ];
+const OPSI_URUTAN = (Object.keys(URUTAN) as Urutan[]).flatMap((u) => ARAH.map((a) => ({ value: `${u}-${a}`, label: URUTAN[u][a] })));
 
 /**
  * Cari + saringan daftar tenaga; langsung berlaku. Wadah sempit: saringan dilipat di
- * balik satu tombol supaya daftarnya tetap terlihat tanpa menggulir jauh.
+ * balik satu tombol supaya daftarnya tetap terlihat, dan urutan dipilih di sini karena
+ * kepala kolom tabelnya tidak tampil.
  */
 export function BilahSaring({
   cari,
@@ -29,8 +33,10 @@ export function BilahSaring({
   adaTanpaUnit,
   hariIni,
   tahun,
+  tersaring,
   onCari,
   onUbah,
+  onAturUlang,
 }: {
   cari: string;
   saring: SaringTenaga;
@@ -38,16 +44,19 @@ export function BilahSaring({
   adaTanpaUnit: boolean;
   hariIni: string;
   tahun: string[];
+  /** Ada kata kunci atau saringan, termasuk status. */
+  tersaring: boolean;
   onCari: (v: string) => void;
   onUbah: (v: Partial<SaringTenaga>) => void;
+  onAturUlang: () => void;
 }) {
-  const idPanel = useId();
+  const id = useId();
   const [buka, setBuka] = useState(false);
   const terpasang = [saring.unit, saring.profesi, saring.kepegawaian, saring.dari || saring.sampai, saring.perhatian].filter(Boolean).length;
 
   return (
-    <div className="flex flex-wrap items-end gap-2" role="search" aria-label="Saring tenaga">
-      <InputGroup className="min-w-0 flex-1 basis-40 bg-background pointer-coarse:h-11 @5xl:basis-56">
+    <div className="flex flex-wrap items-start gap-x-1.5 gap-y-2 p-3 @md:gap-x-2" role="search" aria-label="Saring tenaga">
+      <InputGroup className="min-w-0 flex-1 basis-full bg-background pointer-coarse:h-11 @md:basis-52 @3xl:max-w-64">
         <InputGroupAddon>
           <Search aria-hidden />
         </InputGroupAddon>
@@ -73,9 +82,10 @@ export function BilahSaring({
 
       <Button
         variant="outline"
-        className="pointer-coarse:h-11 @5xl:hidden"
+        size="sm"
+        className="pointer-coarse:h-11 @max-3xl:@md:my-0.5 @3xl:hidden"
         aria-expanded={buka}
-        aria-controls={idPanel}
+        aria-controls={`${id}-panel`}
         onClick={() => setBuka((b) => !b)}
       >
         <ListFilter data-icon="inline-start" aria-hidden />
@@ -89,85 +99,78 @@ export function BilahSaring({
       </Button>
 
       <div
-        id={idPanel}
-        className={cn(
-          "w-full grid-cols-1 gap-2.5 @sm:grid-cols-2 @2xl:grid-cols-3",
-          buka ? "grid" : "hidden",
-          "@5xl:flex @5xl:w-auto @5xl:gap-2",
-        )}
+        id={`${id}-panel`}
+        className={cn("w-full flex-wrap items-center gap-1.5", buka ? "flex" : "hidden", "@3xl:flex @3xl:min-h-8 @3xl:w-auto @3xl:flex-1")}
       >
-        <Kolom label="Unit" className="@5xl:w-40">
-          {(id) => (
-            <Pilih
-              sorot aria-labelledby={id}
-              kosong="Semua unit"
-              value={saring.unit}
-              onChange={(unit) => onUbah({ unit })}
-              grup={[
-                ...opsiUnit.map((g) => ({ label: g.opsi.length > 1 ? g.kelompok : undefined, opsi: g.opsi })),
-                ...(adaTanpaUnit ? [{ opsi: [{ value: TANPA_UNIT, label: "Belum ditempatkan" }] }] : []),
-              ]}
-            />
-          )}
-        </Kolom>
-        <Kolom label="Profesi" className="@5xl:w-28">
-          {(id) => (
-            <Pilih
-              sorot aria-labelledby={id}
-              kosong="Semua"
-              value={saring.profesi}
-              onChange={(v) => onUbah({ profesi: v as SaringTenaga["profesi"] })}
-              grup={OPSI_PROFESI}
-            />
-          )}
-        </Kolom>
-        <Kolom label="Kepegawaian" className="@5xl:w-32">
-          {(id) => (
-            <Pilih
-              sorot aria-labelledby={id}
-              kosong="Semua"
-              value={saring.kepegawaian}
-              onChange={(v) => onUbah({ kepegawaian: v as SaringTenaga["kepegawaian"] })}
-              grup={OPSI_KEPEGAWAIAN}
-            />
-          )}
-        </Kolom>
-        <Kolom label="SIP berakhir" className="@5xl:w-40">
-          {() => (
-            <RentangBerakhir
-              dari={saring.dari}
-              sampai={saring.sampai}
-              hariIni={hariIni}
-              tahun={tahun}
-              onChange={(dari, sampai) => onUbah({ dari, sampai })}
-              className="w-full"
-            />
-          )}
-        </Kolom>
-        <Kolom label="Perlu perhatian" className="@5xl:w-40">
-          {(id) => (
-            <Pilih
-              sorot aria-labelledby={id}
-              kosong="Tidak disaring"
-              value={saring.perhatian}
-              onChange={(v) => onUbah({ perhatian: v as SaringTenaga["perhatian"] })}
-              grup={OPSI_PERHATIAN}
-            />
-          )}
-        </Kolom>
+        <PilSaring
+          label="Unit"
+          kosong="Semua unit"
+          value={saring.unit}
+          onChange={(unit) => onUbah({ unit })}
+          grup={[
+            ...opsiUnit.map((g) => ({ label: g.opsi.length > 1 ? g.kelompok : undefined, opsi: g.opsi })),
+            ...(adaTanpaUnit ? [{ opsi: [{ value: TANPA_UNIT, label: "Belum ditempatkan" }] }] : []),
+          ]}
+        />
+        <PilSaring
+          label="Profesi"
+          kosong="Semua profesi"
+          value={saring.profesi}
+          onChange={(v) => onUbah({ profesi: v as SaringTenaga["profesi"] })}
+          grup={OPSI_PROFESI}
+        />
+        <PilSaring
+          label="Kepegawaian"
+          kosong="Semua kepegawaian"
+          value={saring.kepegawaian}
+          onChange={(v) => onUbah({ kepegawaian: v as SaringTenaga["kepegawaian"] })}
+          grup={OPSI_KEPEGAWAIAN}
+        />
+        <RentangBerakhir
+          dari={saring.dari}
+          sampai={saring.sampai}
+          hariIni={hariIni}
+          tahun={tahun}
+          onChange={(dari, sampai) => onUbah({ dari, sampai })}
+        />
+        <PilSaring
+          label="Perlu perhatian"
+          kosong="Tidak disaring"
+          value={saring.perhatian}
+          onChange={(v) => onUbah({ perhatian: v as SaringTenaga["perhatian"] })}
+          grup={OPSI_PERHATIAN}
+        />
       </div>
-    </div>
-  );
-}
 
-function Kolom({ label, className, children }: { label: string; className?: string; children: (idLabel: string) => ReactNode }) {
-  const id = useId();
-  return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span id={id} className="text-xs text-muted-foreground">
-        {label}
-      </span>
-      {children(id)}
+      <Select
+        value={`${saring.urut}-${saring.arah}`}
+        items={OPSI_URUTAN}
+        onValueChange={(v) => {
+          if (!v) return;
+          const [urut, arah] = v.split("-") as [Urutan, Arah];
+          onUbah({ urut, arah });
+        }}
+      >
+        <SelectTrigger size="sm" aria-label="Urutkan" className="bg-background text-[0.8rem] pointer-coarse:data-[size=sm]:h-11 @max-3xl:@md:my-0.5 @3xl:hidden">
+          <ArrowDownUp className="size-3.5 text-muted-foreground" aria-hidden />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false} align="start" className="tema-netral w-auto">
+          <SelectGroup>
+            {OPSI_URUTAN.map((o) => (
+              <SelectItem key={o.value} value={o.value} className="pointer-coarse:py-2.5">
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      {tersaring && (
+        <Button variant="ghost" size="sm" className="px-2 text-primary hover:text-primary pointer-coarse:h-11 @md:my-0.5" onClick={onAturUlang}>
+          Atur ulang
+        </Button>
+      )}
     </div>
   );
 }

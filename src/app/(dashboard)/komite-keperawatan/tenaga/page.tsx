@@ -29,7 +29,7 @@ export default async function DaftarTenagaPage() {
   const ada = data.baris.length > 0;
 
   return (
-    <FadeIn className="space-y-5">
+    <FadeIn className="tema-netral space-y-5">
       <PageHeader
         title="Daftar Tenaga"
         description={`Perawat dan bidan, dengan status SIP per ${tanggalPanjang(data.hariIni)}.`}

@@ -28,6 +28,25 @@
   --success-ink: color-mix(in oklab, var(--success), var(--fg) 40%);
   --warning-ink: color-mix(in oklab, var(--warning), var(--fg) 40%);
   --danger-ink: color-mix(in oklab, var(--danger), var(--fg) 40%);
+  --teal-ink: color-mix(in oklab, var(--teal), var(--fg) 40%);
+
+  /* Aksen hangat pengimbang teal, untuk pembeda kategori (mis. bidan). Bukan status. */
+  --plum-soft: #f5e8f1;
+  --plum-ink: #74345f;
+}
+
+/* Nuansa netral: permukaan abu, aksi teal, sehingga warna status yang menonjol dan halaman
+   tidak serba biru. Pasang di pembungkus halaman; isi yang dirender di portal (Select,
+   Popover) berada di luar pembungkusnya, jadi kelasnya dipasang di sana juga. */
+.tema-netral {
+  --primary: var(--teal);
+  --ring: var(--teal);
+  --secondary: #f1f3f4;
+  --muted: #f4f5f6;
+  --accent: #f1f3f4;
+  --muted-foreground: #54626d;
+  --border: #e4e7e9;
+  --input: #d5dade;
 }
 
 @theme inline {
@@ -51,6 +70,9 @@
   --color-success-ink: var(--success-ink);
   --color-warning-ink: var(--warning-ink);
   --color-danger-ink: var(--danger-ink);
+  --color-teal-ink: var(--teal-ink);
+  --color-plum-soft: var(--plum-soft);
+  --color-plum-ink: var(--plum-ink);
 }
 
 /* Radius token Maritime (14/20 px) terlalu bulat untuk kontrol shadcn yang tinggi
@@ -96,5 +118,49 @@
 @custom-variant data-vertical {
   &:where([data-orientation="vertical"]) {
     @slot;
+  }
+}
+
+/* Baris yang bisa digulir mendatar (mis. tab): tepinya memudar hanya di sisi yang masih
+   berisi. Tanpa dukungan scroll-driven animation, bilah gulirnya tetap tampil. */
+@property --pudar-awal {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --pudar-akhir {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .gulir-pudar {
+    --pudar: 2.5rem;
+    scrollbar-width: none;
+    scroll-padding-inline: var(--pudar);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / min(var(--pudar-awal), var(--pudar)) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--pudar-akhir) 100% no-repeat no-clip;
+    /* Lamanya diabaikan garis waktu gulir, tetapi harus bukan nol: tanpa ditulis, Next mengisinya 0s. */
+    animation:
+      pudar-awal 1ms linear both,
+      pudar-akhir 1ms linear both;
+    animation-timeline: scroll(self inline);
+    /* Rentang awal sengaja lewat 1px dari ujung: animasi yang selesai ditahan Chrome, sehingga
+       pudarnya tertinggal saat wadah melebar dan tidak perlu digulir lagi. */
+    animation-range:
+      0 calc(100% + 1px),
+      calc(100% - var(--pudar)) 100%;
+  }
+}
+@keyframes pudar-awal {
+  to {
+    --pudar-awal: 100rem;
+  }
+}
+@keyframes pudar-akhir {
+  from {
+    --pudar-akhir: var(--pudar);
   }
 }

@@ -21,6 +21,7 @@ const badgeVariants = cva(
         // Tambahan RS BOLTIM: status (selalu beserta ikon/teks, bukan warna saja).
         success: "bg-success-soft text-success-ink",
         warning: "bg-warning-soft text-warning-ink",
+        info: "bg-brand-soft text-foreground",
         danger: "bg-danger-soft text-danger-ink",
       },
     },

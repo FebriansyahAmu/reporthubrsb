@@ -28,8 +28,14 @@ export const PERLU_TINDAKAN = {
 } as const;
 export type Perhatian = keyof typeof PERLU_TINDAKAN | TemuanData;
 
-export const URUTAN = { nama: "Nama A–Z", berakhir: "SIP paling dekat berakhir", unit: "Unit" } as const;
+export const URUTAN = {
+  nama: { naik: "Nama A–Z", turun: "Nama Z–A" },
+  berakhir: { naik: "SIP paling dekat berakhir", turun: "SIP paling lama berlaku" },
+  unit: { naik: "Unit", turun: "Unit, dari belakang" },
+} as const;
 export type Urutan = keyof typeof URUTAN;
+export const ARAH = ["naik", "turun"] as const;
+export type Arah = (typeof ARAH)[number];
 
 export type SaringTenaga = {
   status: StatusKredensial | "";
@@ -42,6 +48,7 @@ export type SaringTenaga = {
   sampai: string;
   perhatian: Perhatian | "";
   urut: Urutan;
+  arah: Arah;
   hal: number;
 };
 
@@ -54,6 +61,7 @@ export const SARING_BAWAAN: SaringTenaga = {
   sampai: "",
   perhatian: "",
   urut: "nama",
+  arah: "naik",
   hal: 1,
 };
 
@@ -82,6 +90,7 @@ export function uraiSaring(s: Sumber, unitSah: ReadonlySet<string>): SaringTenag
     sampai: tanggal("sampai"),
     perhatian: salahSatu(s.get("perhatian"), SEMUA_PERHATIAN),
     urut: salahSatu(s.get("urut"), kunci(URUTAN)) || "nama",
+    arah: salahSatu(s.get("arah"), ARAH) || "naik",
     hal: Number.isInteger(hal) && hal >= 1 && hal <= 10_000 ? hal : 1,
   };
 }
@@ -155,12 +164,16 @@ export function saringTenaga(
   for (const k of DAFTAR_STATUS) jumlah[k] = cocok.filter((b) => b.status === k).length;
 
   const hasil = s.status ? cocok.filter((b) => b.status === s.status) : cocok;
-  // sort() stabil: di dalam nilai yang sama, urutan nama terjaga.
-  if (s.urut === "berakhir") {
-    hasil.sort((a, b) => (a.sip?.sampai ?? "9999").localeCompare(b.sip?.sampai ?? "9999"));
-  } else if (s.urut === "unit") {
-    const posisi = (b: BarisTenaga) => (b.unit ? (urutanUnit.get(b.unit.id) ?? 998) : 999);
-    hasil.sort((a, b) => posisi(a) - posisi(b));
+  // sort() stabil: di dalam nilai yang sama, urutan nama terjaga. Yang tidak punya nilainya
+  // (tanpa SIP, tanpa unit) selalu di belakang, ke mana pun arahnya.
+  const kali = s.arah === "turun" ? -1 : 1;
+  if (s.urut === "nama") {
+    if (kali < 0) hasil.reverse();
+  } else if (s.urut === "berakhir") {
+    hasil.sort((a, b) => (a.sip && b.sip ? kali * a.sip.sampai.localeCompare(b.sip.sampai) : Number(!a.sip) - Number(!b.sip)));
+  } else {
+    const posisi = (u: UnitRingkas) => urutanUnit.get(u.id) ?? 998;
+    hasil.sort((a, b) => (a.unit && b.unit ? kali * (posisi(a.unit) - posisi(b.unit)) : Number(!a.unit) - Number(!b.unit)));
   }
   return { baris: hasil, jumlah, merangkap: hasil.filter((b) => hanyaMerangkap(b, s.unit)).length };
 }
@@ -197,3 +210,11 @@ export function pintasanBerakhir(hariIni: string, tahun: readonly string[]): { l
 
 export const tahunBerakhir = (baris: readonly BarisTenaga[]): string[] =>
   [...new Set(baris.flatMap((b) => (b.sip ? [b.sip.sampai.slice(0, 4)] : [])))].sort();
+
+/** Nomor halaman yang ditampilkan: pertama, terakhir, dan sekitar halaman aktif; `null` = lompatan. */
+export function deretHalaman(hal: number, jumlah: number): (number | null)[] {
+  if (jumlah <= 7) return Array.from({ length: jumlah }, (_, i) => i + 1);
+  if (hal <= 4) return [1, 2, 3, 4, 5, null, jumlah];
+  if (hal >= jumlah - 3) return [1, null, jumlah - 4, jumlah - 3, jumlah - 2, jumlah - 1, jumlah];
+  return [1, null, hal - 1, hal, hal + 1, null, jumlah];
+}

@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, SearchX, X } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
-import { Card } from "@/components/shadcn/card";
+import { Card, CardFooter } from "@/components/shadcn/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/shadcn/empty";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
+import { Tabs, TabsContent } from "@/components/shadcn/tabs";
 import { useDebounce } from "@/lib/useDebounce";
 import type { DaftarTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { BilahSaring } from "./BilahSaring";
+import { Halaman } from "./Halaman";
 import { ingatanDaftar } from "./ingatan";
-import { PilihanStatus } from "./PilihanStatus";
 import { TabelTenaga } from "./TabelTenaga";
+import { SEMUA, TabStatus, type PilihanStatus } from "./TabStatus";
 import {
   keQuery,
   PER_HALAMAN,
@@ -20,6 +21,7 @@ import {
   susunOpsiUnit,
   tahunBerakhir,
   TANPA_UNIT,
+  tautanDaftar,
   uraiSaring,
   URUTAN,
   type SaringTenaga,
@@ -47,7 +49,7 @@ export function DaftarTenagaView({ data }: { data: DaftarTenaga }) {
   const sp = useSearchParams();
   const saring = uraiSaring(sp, tetap.unitSah);
   const [cari, setCari] = useState(() => ingatanDaftar.cari);
-  const ringkasan = useRef<HTMLParagraphElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   const query = keQuery(saring);
   useEffect(() => {
@@ -68,118 +70,90 @@ export function DaftarTenagaView({ data }: { data: DaftarTenaga }) {
   };
   const aturUlang = () => {
     setCari("");
-    tulis({ urut: saring.urut });
+    tulis({ urut: saring.urut, arah: saring.arah });
   };
+  const gantiUrut = (urut: Urutan) => ubah({ urut, arah: urut === saring.urut && saring.arah === "naik" ? "turun" : "naik" });
 
   const { baris: hasil, jumlah, merangkap } = saringTenaga(baris, saring, cari, tetap.urutanUnit);
   const jumlahHalaman = Math.max(1, Math.ceil(hasil.length / PER_HALAMAN));
   const hal = Math.min(saring.hal, jumlahHalaman);
   const awal = (hal - 1) * PER_HALAMAN;
   const tampil = hasil.slice(awal, awal + PER_HALAMAN);
-  const tersaring = cari.trim() !== "" || keQuery({ ...saring, urut: "nama", hal: 1 }) !== "";
+  const tersaring = cari.trim() !== "" || keQuery({ ...saring, urut: "nama", arah: "naik", hal: 1 }) !== "";
 
   const kalimat =
     hasil.length === 0
       ? "Tidak ada yang cocok"
       : `${jumlahHalaman > 1 ? `${awal + 1}–${awal + tampil.length} dari ` : ""}${hasil.length} orang${merangkap > 0 ? `, termasuk ${merangkap} yang merangkap` : ""}`;
   // Pembaca layar mendengar hasil akhirnya saja, bukan setiap huruf yang diketik.
-  const pengumuman = useDebounce(`${kalimat}. Urutan: ${URUTAN[saring.urut]}.`, 700);
+  const pengumuman = useDebounce(`${kalimat}. Urutan: ${URUTAN[saring.urut][saring.arah]}.`, 700);
 
-  const pindahHalaman = (h: number) => {
+  const pindahHalaman = (e: MouseEvent, h: number) => {
+    // Ctrl/⌘-klik tetap membuka tab baru.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
     ubah({ hal: h });
-    // Fokus ke awal daftar: layar ikut naik dan Tab berikutnya masuk ke baris pertama.
-    ringkasan.current?.focus();
+    // Kembali ke awal daftar; Tab berikutnya masuk ke baris pertama.
+    panel.current?.focus({ preventScroll: true });
+    panel.current?.scrollIntoView({ block: "start" });
   };
 
+  const status: PilihanStatus = saring.status || SEMUA;
   return (
-    <div className="@container space-y-4">
-      <PilihanStatus value={saring.status} jumlah={jumlah} onChange={(status) => ubah({ status })} />
+    <div className="@container">
+      <Card className="gap-0 py-0">
+        <BilahSaring
+          cari={cari}
+          saring={saring}
+          opsiUnit={tetap.opsiUnit}
+          adaTanpaUnit={tetap.adaTanpaUnit}
+          hariIni={hariIni}
+          tahun={tetap.tahun}
+          tersaring={tersaring}
+          onCari={gantiCari}
+          onUbah={ubah}
+          onAturUlang={aturUlang}
+        />
 
-      <BilahSaring
-        cari={cari}
-        saring={saring}
-        opsiUnit={tetap.opsiUnit}
-        adaTanpaUnit={tetap.adaTanpaUnit}
-        hariIni={hariIni}
-        tahun={tetap.tahun}
-        onCari={gantiCari}
-        onUbah={ubah}
-      />
+        <Tabs value={status} onValueChange={(v: PilihanStatus) => ubah({ status: v === SEMUA ? "" : v })} className="gap-0">
+          <TabStatus value={status} jumlah={jumlah} />
+          {/* Berisi tautan, jadi panelnya sendiri tidak menjadi perhentian Tab. */}
+          <TabsContent ref={panel} value={status} tabIndex={-1} className="scroll-mt-30">
+            {tampil.length > 0 ? (
+              <TabelTenaga baris={tampil} kunci={cari} hariIni={hariIni} urut={saring.urut} arah={saring.arah} onUrut={gantiUrut} />
+            ) : (
+              <Empty className="py-12">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <SearchX aria-hidden />
+                  </EmptyMedia>
+                  <EmptyTitle>Tidak ada tenaga yang cocok</EmptyTitle>
+                  <EmptyDescription>
+                    {cari.trim() ? "Periksa ejaan kata kuncinya, atau longgarkan saringannya." : "Longgarkan saringannya untuk melihat lebih banyak orang."}
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={aturUlang}>
+                    Atur ulang saringan
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            )}
+          </TabsContent>
+        </Tabs>
 
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-        <p ref={ringkasan} tabIndex={-1} data-uji="jumlah" className="scroll-mt-24 text-sm tabular-nums text-muted-foreground outline-none">
-          {kalimat}
-        </p>
-        <p role="status" className="sr-only">
-          {pengumuman}
-        </p>
-        {tersaring && (
-          <Button variant="ghost" size="sm" className="text-muted-foreground pointer-coarse:h-11" onClick={aturUlang}>
-            <X data-icon="inline-start" aria-hidden />
-            Atur ulang
-          </Button>
-        )}
-        <div className="ml-auto flex items-center gap-2">
-          <span id="label-urut" className="text-xs text-muted-foreground">
-            Urutkan
-          </span>
-          <Select value={saring.urut} onValueChange={(v) => v && ubah({ urut: v as Urutan })} items={URUTAN}>
-            <SelectTrigger size="sm" aria-labelledby="label-urut" className="bg-background pointer-coarse:data-[size=sm]:h-11">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false} align="end" className="w-auto">
-              <SelectGroup>
-                {Object.entries(URUTAN).map(([value, label]) => (
-                  <SelectItem key={value} value={value} className="pointer-coarse:py-2.5">
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {tampil.length > 0 ? (
-        <TabelTenaga baris={tampil} kunci={cari} hariIni={hariIni} />
-      ) : (
-        <Card>
-          <Empty className="py-10">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <SearchX aria-hidden />
-              </EmptyMedia>
-              <EmptyTitle>Tidak ada tenaga yang cocok</EmptyTitle>
-              <EmptyDescription>
-                {cari.trim() ? "Periksa ejaan kata kuncinya, atau longgarkan saringannya." : "Longgarkan saringannya untuk melihat lebih banyak orang."}
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={aturUlang}>
-                Atur ulang saringan
-              </Button>
-            </EmptyContent>
-          </Empty>
-        </Card>
-      )}
-
-      {jumlahHalaman > 1 && (
-        <nav aria-label="Halaman daftar tenaga" className="flex items-center justify-between gap-3 sm:justify-end">
-          <span className="text-sm tabular-nums text-muted-foreground">
-            Halaman {hal} dari {jumlahHalaman}
-          </span>
-          <div className="flex gap-1.5">
-            <Button variant="outline" size="sm" className="pointer-coarse:h-11" disabled={hal <= 1} onClick={() => pindahHalaman(hal - 1)}>
-              <ChevronLeft data-icon="inline-start" aria-hidden />
-              Sebelumnya
-            </Button>
-            <Button variant="outline" size="sm" className="pointer-coarse:h-11" disabled={hal >= jumlahHalaman} onClick={() => pindahHalaman(hal + 1)}>
-              Berikutnya
-              <ChevronRight data-icon="inline-end" aria-hidden />
-            </Button>
-          </div>
-        </nav>
-      )}
+        <CardFooter className="flex-wrap justify-between gap-x-4 gap-y-2 px-4 py-2">
+          <p data-uji="jumlah" className="min-h-7 content-center text-[13px] tabular-nums text-muted-foreground">
+            {kalimat}
+          </p>
+          <p role="status" className="sr-only">
+            {pengumuman}
+          </p>
+          {jumlahHalaman > 1 && (
+            <Halaman hal={hal} jumlah={jumlahHalaman} tautan={(h) => tautanDaftar({ ...saring, hal: h })} onPindah={pindahHalaman} />
+          )}
+        </CardFooter>
+      </Card>
     </div>
   );
 }

@@ -5,11 +5,11 @@ import type { StatusKredensial } from "@/server/modules/komite-keperawatan/komke
 /** Ikon & warna tiap status kredensialing. Warna selalu ditemani ikon dan teks. */
 export const TAMPILAN_STATUS: Record<
   StatusKredensial,
-  { ikon: LucideIcon; teks: string; isi: string; lencana: "success" | "warning" | "secondary" | "danger" | "outline" }
+  { ikon: LucideIcon; teks: string; isi: string; lencana: "success" | "warning" | "info" | "danger" | "outline" }
 > = {
   AKTIF: { ikon: CircleCheck, teks: "text-success", isi: "bg-success", lencana: "success" },
   SEGERA: { ikon: CalendarClock, teks: "text-warning", isi: "bg-warning", lencana: "warning" },
-  PENGURUSAN: { ikon: Hourglass, teks: "text-primary", isi: "bg-primary", lencana: "secondary" },
+  PENGURUSAN: { ikon: Hourglass, teks: "text-brand", isi: "bg-brand", lencana: "info" },
   KEDALUWARSA: { ikon: CircleX, teks: "text-danger", isi: "bg-danger", lencana: "danger" },
   BELUM_ADA: { ikon: FileQuestion, teks: "text-foreground", isi: "bg-foreground", lencana: "danger" },
   TIDAK_BERTUGAS: { ikon: CircleSlash, teks: "text-muted-foreground", isi: "bg-border-strong", lencana: "outline" },
@@ -60,6 +60,25 @@ export function lama(a: string, b: string): string {
   const bulan = n % 12;
   return [tahun && `${tahun} tahun`, bulan && `${bulan} bulan`].filter(Boolean).join(" ");
 }
+
+/** Bagian masa berlaku yang sudah terpakai, 0–1. Tanpa tanggal terbit → null. */
+export function masaTerpakai(terbit: string | null, sampai: string, hariIni: string): number | null {
+  const masa = terbit ? selisihHari(terbit, sampai) : 0;
+  return terbit && masa > 0 ? Math.min(1, Math.max(0, selisihHari(terbit, hariIni) / masa)) : null;
+}
+
+const GELAR_DEPAN = /^(ns|hj?|dra?|drg|ir|prof)\.?$/i;
+
+/** "Ns. Rina Contoh, S.Kep" → "RC". */
+export const inisial = (nama: string): string =>
+  nama
+    .split(",")[0]
+    .trim()
+    .split(/\s+/)
+    .filter((k) => !GELAR_DEPAN.test(k))
+    .slice(0, 2)
+    .map((k) => k.charAt(0).toUpperCase())
+    .join("");
 
 /** Jarak hari ini ke tanggal berakhir: "16 hari lagi", "Hari terakhir", "Lewat 62 hari". */
 export function sisaWaktu(hariIni: string, sampai: string): string {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { hitungStatus, mulaiPerpanjang, tambahHari } from "@/server/modules/komite-keperawatan/komkep.aturan";
 import type { BarisTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
-import { bulanPenuh, sisaWaktu } from "../tampilan";
+import { bulanPenuh, inisial, masaTerpakai, sisaWaktu } from "../tampilan";
 import {
   cocokCari,
+  deretHalaman,
   keQuery,
   pintasanBerakhir,
   SARING_BAWAAN,
@@ -35,7 +36,7 @@ const orang = (id: string, o: Partial<BarisTenaga> = {}): BarisTenaga => ({
   unit: IGD,
   rangkap: null,
   status: "AKTIF",
-  sip: { nomor: `503/SIP-${id}/2025`, sampai: "2030-01-01" },
+  sip: { nomor: `503/SIP-${id}/2025`, terbit: "2025-01-01", sampai: "2030-01-01" },
   sisaHari: 1000,
   tahap: null,
   melayaniTanpaSip: false,
@@ -44,10 +45,10 @@ const orang = (id: string, o: Partial<BarisTenaga> = {}): BarisTenaga => ({
 });
 
 const A = orang("a", { nip: "199001012015012999" });
-const B = orang("b", { status: "SEGERA", sip: { nomor: "S-B", sampai: "2027-01-10" }, unit: RANAP, profesi: "BIDAN" });
+const B = orang("b", { status: "SEGERA", sip: { nomor: "S-B", terbit: null, sampai: "2027-01-10" }, unit: RANAP, profesi: "BIDAN" });
 const C = orang("c", { status: "PENGURUSAN", sip: null, tahap: "SKP", melayaniTanpaSip: true, unit: RANAP, kepegawaian: "PPPK" });
 const D = orang("d", { status: "BELUM_ADA", sip: null, unit: null, temuan: ["UNIT", "STR"] });
-const E = orang("e", { rangkap: ICU, sip: { nomor: "S-E", sampai: "2027-03-01" } });
+const E = orang("e", { rangkap: ICU, sip: { nomor: "S-E", terbit: null, sampai: "2027-03-01" } });
 const F = orang("f", { status: "TIDAK_BERTUGAS", sip: null, unit: null, statusKerja: "TUGAS_BELAJAR" });
 const SEMUA = [A, B, C, D, E, F];
 
@@ -100,6 +101,13 @@ describe("saringan daftar tenaga", () => {
     expect(SEMUA.map((b) => b.id).join("")).toBe("abcdef");
   });
 
+  it("arah turun membalik urutan; yang tanpa SIP atau tanpa unit tetap di belakang", () => {
+    expect(id({ arah: "turun" })).toBe("fedcba");
+    expect(id({ urut: "berakhir", arah: "turun" })).toBe("aebcdf");
+    expect(id({ urut: "unit", arah: "turun" })).toBe("bcaedf");
+    expect(SEMUA.map((b) => b.id).join("")).toBe("abcdef");
+  });
+
   it("cari: semua kata, huruf besar/kecil bebas, NIP berspasi, nomor SIP", () => {
     expect(id({}, "  md.kep CONTOH b ")).toBe("b");
     expect(id({}, "19900101 201501")).toBe("a");
@@ -124,6 +132,7 @@ describe("saringan di alamat halaman", () => {
       sampai: "2027-12-31",
       perhatian: "BELUM_DIURUS",
       urut: "berakhir",
+      arah: "turun",
       hal: 2,
     };
     expect(urai(keQuery(s))).toEqual(s);
@@ -133,7 +142,7 @@ describe("saringan di alamat halaman", () => {
   });
 
   it("nilai rusak atau tidak dikenal jatuh ke bawaan", () => {
-    expect(urai("status=x&profesi=toString&unit=hapus&kepegawaian=&dari=2027-02-30&sampai=1&perhatian=__proto__&urut=z&hal=-1")).toEqual(SARING_BAWAAN);
+    expect(urai("status=x&profesi=toString&unit=hapus&kepegawaian=&dari=2027-02-30&sampai=1&perhatian=__proto__&urut=z&arah=naik2&hal=-1")).toEqual(SARING_BAWAAN);
     expect(urai("hal=1.5").hal).toBe(1);
   });
 });
@@ -161,6 +170,16 @@ describe("pilihan saringan", () => {
   });
 });
 
+describe("nomor halaman", () => {
+  it.each([
+    [1, 1, [1]],
+    [3, 7, [1, 2, 3, 4, 5, 6, 7]],
+    [4, 9, [1, 2, 3, 4, 5, null, 9]],
+    [5, 9, [1, null, 4, 5, 6, null, 9]],
+    [6, 9, [1, null, 5, 6, 7, 8, 9]],
+  ])("halaman %i dari %i", (hal, jumlah, deret) => expect(deretHalaman(hal, jumlah)).toEqual(deret));
+});
+
 describe("waktu yang dibaca pengguna", () => {
   it.each([
     ["2026-12-17", "Hari terakhir"],
@@ -174,6 +193,20 @@ describe("waktu yang dibaca pengguna", () => {
     ["2026-10-16", "Lewat 2 bulan"],
     ["2025-10-16", "Lewat 1 tahun 2 bulan"],
   ])("berakhir %s → %s", (sampai, teks) => expect(sisaWaktu("2026-12-17", sampai)).toBe(teks));
+
+  it("masa terpakai: 0 saat terbit, 1 saat berakhir dan sesudahnya, null tanpa tanggal terbit", () => {
+    expect(masaTerpakai("2026-01-01", "2026-01-11", "2026-01-06")).toBe(0.5);
+    expect(masaTerpakai("2026-01-01", "2026-01-11", "2025-12-01")).toBe(0);
+    expect(masaTerpakai("2026-01-01", "2026-01-11", "2027-01-01")).toBe(1);
+    expect(masaTerpakai(null, "2026-01-11", "2026-01-01")).toBeNull();
+    expect(masaTerpakai("2026-01-11", "2026-01-11", "2026-01-11")).toBeNull();
+  });
+
+  it("inisial tanpa gelar", () => {
+    expect(inisial("Ns. Rina contoh Karangan, S.Kep")).toBe("RC");
+    expect(inisial("M. Contoh")).toBe("MC");
+    expect(inisial("SULASTRI")).toBe("S");
+  });
 
   it("bulan penuh mengikuti akhir bulan yang dijepit", () => {
     expect(bulanPenuh("2026-08-31", "2027-02-28")).toBe(6);

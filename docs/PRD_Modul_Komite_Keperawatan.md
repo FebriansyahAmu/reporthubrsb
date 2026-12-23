@@ -258,11 +258,15 @@ Tabel baru di `reporthub`, dibuat dengan `CREATE TABLE IF NOT EXISTS` (`scripts/
 
 ### 8.2 Daftar tenaga (`/komite-keperawatan/tenaga`)
 
-- Pilihan status di atas tabel lengkap dengan jumlahnya: Semua, Aktif, Segera berakhir, Dalam pengurusan, Kedaluwarsa, Belum ada SIP, Tidak bertugas. Jumlahnya mengikuti saringan lain yang sedang dipakai.
+- Satu kartu: cari dan saring, tab status, tabel, lalu nomor halaman (didesain ulang 23 Des 2026, seluruhnya komponen shadcn).
+- Tab status di atas tabel lengkap dengan jumlahnya: Semua, Aktif, Segera berakhir, Dalam pengurusan, Kedaluwarsa, Belum ada SIP, Tidak bertugas. Jumlahnya mengikuti saringan lain yang sedang dipakai. Bila tidak muat, baris tab digeser ke samping.
+- Tiap saringan adalah tombol kecil yang menyebut nilainya saat terpasang, dengan tombol × untuk melepas satu saringan saja; "Atur ulang" melepas semuanya.
+- Kepala kolom Nama, Unit, dan Masa SIP mengurutkan; klik kedua membalik arahnya (`urut`, `arah` di alamat). Yang belum punya SIP atau unit selalu di belakang.
 - Pencarian nama/NIP/nomor SIP; saringan unit (satu unit atau satu kelompok), profesi, kepegawaian, SIP berakhir (3/6/12 bulan ke depan, sudah lewat, per tahun, atau tanggal sendiri), dan "Perlu perhatian" (melayani tanpa SIP berlaku, perlu diurus, sedang diurus, data yang perlu dilengkapi).
 - Orang yang merangkap ikut tampil di unit rangkapannya, dan jumlahnya disebut ("termasuk 1 yang merangkap") karena dashboard menghitungnya sekali di unit utama.
 - Saringan tersimpan di alamat halaman, sehingga bisa dibagikan dan tidak hilang saat kembali dari detail. **Kata kunci pencarian tidak ikut di alamat**, karena isinya nama atau NIP (§9); kata kunci hanya diingat selama halaman tidak dimuat ulang.
-- Kolom: nama dan jabatan, unit, SIP dan sisa waktunya, status. Di layar sempit tabel berubah menjadi kartu tanpa gulir ke samping, dan seluruh kartu bisa diketuk.
+- Kolom: nama dan jabatan, unit, masa SIP, status. Bilah masa SIP terisi sesuai bagian masa berlaku yang sudah terpakai (terbit sampai berakhir, searah dengan garis waktu di detail): makin penuh makin dekat habis. Di layar sempit tabel berubah menjadi blok bertumpuk tanpa gulir ke samping, dan seluruh bloknya bisa diketuk.
+- Warna: permukaan netral dan aksi teal (`tema-netral` di `src/app/shadcn.css`); lingkaran inisial teal untuk perawat dan plum untuk bidan; hijau, kuning, dan merah hanya untuk status. "Aktif" sengaja dibuat tenang supaya yang perlu ditindak menonjol.
 - Tombol **Tambah tenaga** dan **Impor Excel** ada di halaman ini; di dashboard, impor hanya tampil selama belum ada data. Formulir tambah punya bagian SIP beserta berkasnya yang boleh menyusul; begitu salah satunya diisi atau berkas dipilih, nomor dan tanggal akhir SIP wajib. Setelah tersimpan, halaman orangnya langsung terbuka untuk melengkapi sisanya.
 - **Data terhapus** (`/komite-keperawatan/tenaga/terhapus`): siapa yang menghapus, kapan, alasannya, dan tombol memulihkan. Tautannya tampil di bawah daftar bila ada isinya.
 

@@ -1,145 +1,236 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, CircleAlert } from "lucide-react";
-import { buttonVariants } from "@/components/shadcn/button";
-import { Card } from "@/components/shadcn/card";
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, CircleAlert } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/shadcn/avatar";
+import { Button, buttonVariants } from "@/components/shadcn/button";
+import { Progress } from "@/components/shadcn/progress";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { Sorot } from "@/features/form-rm/daftar-pasien/bagian";
 import { cn } from "@/lib/cn";
-import { STATUS_KERJA, TAHAP_PROSES } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { PROFESI, STATUS_KERJA, TAHAP_PROSES, type Profesi, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { BarisTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { LencanaStatus, TandaTanpaSip } from "../bagian";
-import { sisaWaktu, tanggalPendek } from "../tampilan";
-import { PATH_TENAGA } from "./saring";
+import { inisial, masaTerpakai, sisaWaktu, tanggalPendek } from "../tampilan";
+import { PATH_TENAGA, type Arah, type Urutan } from "./saring";
 
-/** Sel di susunan bertumpuk: label kolom disisipkan lewat `data-label`. */
+/** Lingkaran inisial dibedakan menurut profesi; profesinya juga tertulis. */
+const WARNA_PROFESI: Record<Profesi, string> = {
+  PERAWAT: "bg-teal-soft text-teal-ink",
+  BIDAN: "bg-plum-soft text-plum-ink",
+};
+
+/** Bilah masa SIP. "Aktif" sengaja pudar: yang perlu ditindak harus lebih menonjol. */
+const WARNA_MASA: Record<StatusKredensial, string> = {
+  AKTIF: "text-success/45",
+  SEGERA: "text-warning",
+  PENGURUSAN: "text-danger",
+  KEDALUWARSA: "text-danger",
+  BELUM_ADA: "text-danger",
+  TIDAK_BERTUGAS: "text-muted-foreground/40",
+};
+
+/** Sel di susunan bertumpuk: label kolom disisipkan lewat `data-label`, sejajar dengan nama. */
 const SEL = cn(
-  "py-2.5 align-top whitespace-normal",
-  "@max-2xl:flex @max-2xl:items-start @max-2xl:gap-3 @max-2xl:px-0 @max-2xl:py-1",
-  "@max-2xl:before:w-16 @max-2xl:before:shrink-0 @max-2xl:before:text-[13px] @max-2xl:before:text-muted-foreground @max-2xl:before:content-[attr(data-label)]",
+  "py-2.5 whitespace-normal",
+  "@max-3xl:flex @max-3xl:items-baseline @max-3xl:gap-3 @max-3xl:py-1 @max-3xl:pr-0 @max-3xl:pl-11",
+  "@max-3xl:before:w-10 @max-3xl:before:shrink-0 @max-3xl:before:text-xs @max-3xl:before:text-muted-foreground @max-3xl:before:content-[attr(data-label)]",
 );
-/** Isi dua baris pada tabel; sebaris di susunan bertumpuk. */
-const DUA_BARIS = "min-w-0 @max-2xl:flex @max-2xl:flex-wrap @max-2xl:items-baseline @max-2xl:gap-x-2";
-const KEPALA = "text-xs text-muted-foreground";
 
 /**
- * Tabel tenaga. Wadah < 42rem → tiap orang menjadi blok bertumpuk berlabel, sehingga
- * tidak pernah perlu digeser mendatar, dan seluruh bloknya bisa diketuk.
+ * Tabel tenaga. Wadah < 48rem → tiap orang menjadi blok berlabel (dua kolom mulai 36rem),
+ * sehingga tidak pernah perlu digeser mendatar, dan seluruh bloknya bisa diketuk.
  */
-export function TabelTenaga({ baris, kunci, hariIni }: { baris: BarisTenaga[]; kunci: string; hariIni: string }) {
+export function TabelTenaga({
+  baris,
+  kunci,
+  hariIni,
+  urut,
+  arah,
+  onUrut,
+}: {
+  baris: BarisTenaga[];
+  kunci: string;
+  hariIni: string;
+  urut: Urutan;
+  arah: Arah;
+  onUrut: (kolom: Urutan) => void;
+}) {
+  const kepala = { urut, arah, onUrut };
   return (
-    <Card className="@container gap-0 py-0">
-      <Table className="@max-2xl:block">
-        <TableCaption className="sr-only">Tenaga keperawatan, unit, masa berlaku SIP, dan status kredensialingnya</TableCaption>
-        <TableHeader className="bg-muted/50 @max-2xl:hidden">
-          <TableRow className="hover:bg-transparent">
-            <TableHead scope="col" className={cn(KEPALA, "w-[34%] pl-4")}>Nama</TableHead>
-            <TableHead scope="col" className={cn(KEPALA, "w-[17%]")}>Unit</TableHead>
-            <TableHead scope="col" className={cn(KEPALA, "w-[22%]")}>SIP</TableHead>
-            <TableHead scope="col" className={KEPALA}>Status</TableHead>
-            <TableHead scope="col" className="w-px pr-4">
-              <span className="sr-only">Detail</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody className="@max-2xl:block">
-          {baris.map((b) => (
-            <Baris key={b.id} b={b} kunci={kunci} hariIni={hariIni} />
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
+    <Table className="@max-3xl:block @3xl:table-fixed">
+      <TableCaption className="sr-only">Tenaga keperawatan, unit, masa berlaku SIP, dan status kredensialingnya</TableCaption>
+      <TableHeader className="@max-3xl:hidden">
+        <TableRow className="bg-muted/60 hover:bg-muted/60">
+          <KepalaUrut {...kepala} kolom="nama" label="Nama" className="pl-4" />
+          <KepalaUrut {...kepala} kolom="unit" label="Unit" className="w-[16%]" />
+          <KepalaUrut {...kepala} kolom="berakhir" label="Masa SIP" className="w-[23%]" />
+          <TableHead scope="col" className="h-9 w-40 text-xs text-muted-foreground">
+            Status
+          </TableHead>
+          <TableHead scope="col" className="h-9 w-22 pr-4">
+            <span className="sr-only">Detail</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody className="@max-3xl:block">
+        {baris.map((b) => (
+          <Baris key={b.id} b={b} kunci={kunci} hariIni={hariIni} />
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function KepalaUrut({
+  kolom,
+  label,
+  urut,
+  arah,
+  onUrut,
+  className,
+}: {
+  kolom: Urutan;
+  label: string;
+  urut: Urutan;
+  arah: Arah;
+  onUrut: (kolom: Urutan) => void;
+  className?: string;
+}) {
+  const aktif = urut === kolom;
+  const Ikon = !aktif ? ChevronsUpDown : arah === "naik" ? ArrowUp : ArrowDown;
+  return (
+    <TableHead scope="col" aria-sort={aktif ? (arah === "naik" ? "ascending" : "descending") : undefined} className={cn("h-9", className)}>
+      <Button
+        variant="ghost"
+        size="xs"
+        aria-description="Klik untuk mengurutkan"
+        className={cn("-ml-2 pointer-coarse:h-11", !aktif && "text-muted-foreground")}
+        onClick={() => onUrut(kolom)}
+      >
+        {label}
+        <Ikon data-icon="inline-end" className={aktif ? "text-primary" : "opacity-60"} aria-hidden />
+      </Button>
+    </TableHead>
   );
 }
 
 function Baris({ b, kunci, hariIni }: { b: BarisTenaga; kunci: string; hariIni: string }) {
   const href = `${PATH_TENAGA}/${b.id}`;
   return (
-    <TableRow data-tenaga={b.id} className="@max-2xl:relative @max-2xl:block @max-2xl:py-3 @max-2xl:pr-10 @max-2xl:pl-4">
-      <TableHead
-        scope="row"
-        className="h-auto py-2.5 pl-4 align-top whitespace-normal @max-2xl:block @max-2xl:px-0 @max-2xl:pt-0 @max-2xl:pb-1.5"
-      >
-        <Link
-          href={href}
-          prefetch={false}
-          className={cn(
-            "rounded-sm font-semibold wrap-break-word outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring",
-            // Hanya di susunan bertumpuk: di sana <tr> adalah blok biasa, jadi `relative`-nya pasti berlaku.
-            "@max-2xl:after:absolute @max-2xl:after:inset-0",
-          )}
-        >
-          <Sorot teks={b.nama} kunci={kunci} />
-        </Link>
-        <ChevronRight className="absolute top-1/2 right-3 hidden size-4 -translate-y-1/2 text-fg-subtle @max-2xl:block" aria-hidden />
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] font-normal text-muted-foreground">
-          {b.jabatan && <span>{b.jabatan}</span>}
-          <span className="tabular-nums">
-            {b.nip ? (
-              <>
-                NIP <Sorot teks={b.nip} kunci={kunci} />
-              </>
-            ) : (
-              "Tanpa NIP"
-            )}
-          </span>
-          {b.temuan.includes("NIP") && (
-            <span className="inline-flex items-center gap-1 text-warning-ink">
-              <CircleAlert className="size-3.5 text-warning" aria-hidden />
-              NIP perlu diperbaiki
-            </span>
-          )}
-        </span>
-      </TableHead>
-      <TableCell data-label="Unit" className={SEL}>
-        <div className={DUA_BARIS}>
-          <p className={cn("wrap-break-word", !b.unit && "text-muted-foreground")}>{b.unit?.nama ?? "Belum ditempatkan"}</p>
-          {b.rangkap && <p className="text-[13px] text-muted-foreground">Merangkap {b.rangkap.nama}</p>}
-        </div>
-      </TableCell>
-      <TableCell data-label="SIP" className={SEL}>
-        <div className={DUA_BARIS}>
-          {b.sip ? (
-            <>
-              <p className="tabular-nums">{tanggalPendek(b.sip.sampai)}</p>
-              <p
-                className={cn(
-                  "text-[13px] tabular-nums",
-                  b.sip.sampai < hariIni ? "text-danger-ink" : b.status === "SEGERA" ? "text-warning-ink" : "text-muted-foreground",
+    <TableRow data-tenaga={b.id} className="group/baris hover:bg-muted/60 @max-3xl:relative @max-3xl:block @max-3xl:py-3 @max-3xl:pr-9 @max-3xl:pl-4 @xl:@max-3xl:grid @xl:@max-3xl:grid-flow-col @xl:@max-3xl:grid-cols-[minmax(0,1fr)_17rem] @xl:@max-3xl:grid-rows-[auto_1fr] @xl:@max-3xl:gap-x-4">
+      <TableHead scope="row" className="h-auto py-2.5 pl-4 font-normal whitespace-normal @max-3xl:block @max-3xl:px-0 @max-3xl:pt-0 @max-3xl:pb-1">
+        <div className="flex items-center gap-3 @max-3xl:items-start">
+          <Avatar aria-hidden>
+            <AvatarFallback className={cn("text-xs font-medium", WARNA_PROFESI[b.profesi])}>{inisial(b.nama)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <Link
+              href={href}
+              prefetch={false}
+              className={cn(
+                "rounded-sm font-medium wrap-break-word underline-offset-3 outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+                // Hanya di susunan bertumpuk: di sana <tr> adalah blok biasa, jadi `relative`-nya pasti berlaku.
+                "@max-3xl:after:absolute @max-3xl:after:inset-0",
+              )}
+            >
+              <Sorot teks={b.nama} kunci={kunci} />
+            </Link>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+              <span>{b.jabatan || PROFESI[b.profesi]}</span>
+              <span className="tabular-nums">
+                {b.nip ? (
+                  <>
+                    NIP <Sorot teks={b.nip} kunci={kunci} />
+                  </>
+                ) : (
+                  "Tanpa NIP"
                 )}
-              >
-                {sisaWaktu(hariIni, b.sip.sampai)}
-              </p>
-            </>
-          ) : (
-            <p className="text-muted-foreground">Belum ada</p>
-          )}
+              </span>
+              {b.temuan.includes("NIP") && (
+                <span className="inline-flex items-center gap-1 text-warning-ink">
+                  <CircleAlert className="size-3.5 text-warning" aria-hidden />
+                  NIP perlu diperbaiki
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="absolute top-1/2 right-3 hidden size-4 -translate-y-1/2 text-fg-subtle @max-3xl:block" aria-hidden />
+      </TableHead>
+
+      <TableCell data-label="Unit" className={SEL}>
+        <div className="min-w-0 @max-3xl:flex @max-3xl:flex-wrap @max-3xl:items-baseline @max-3xl:gap-x-2">
+          <p className={cn("wrap-break-word", !b.unit && "text-muted-foreground")}>{b.unit?.nama ?? "Belum ditempatkan"}</p>
+          {b.rangkap && <p className="text-xs text-muted-foreground">Merangkap {b.rangkap.nama}</p>}
         </div>
       </TableCell>
-      <TableCell data-label="Status" className={SEL}>
-        <div className="min-w-0 space-y-1">
-          <LencanaStatus status={b.status} />
-          {b.status === "TIDAK_BERTUGAS" && <p className="text-[13px] text-muted-foreground">{STATUS_KERJA[b.statusKerja]}</p>}
+
+      <TableCell data-label="SIP" className={cn(SEL, "@xl:@max-3xl:pl-0")}>
+        {b.sip ? <MasaSip b={b} sip={b.sip} hariIni={hariIni} /> : <p className="text-muted-foreground">Belum ada</p>}
+      </TableCell>
+
+      <TableCell data-label="Status" className={cn(SEL, "@xl:@max-3xl:pl-0")}>
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          {/* "Aktif" adalah keadaan biasa: dibuat tenang supaya yang perlu ditindak lebih menonjol. */}
+          <LencanaStatus
+            status={b.status}
+            className={cn(b.status === "AKTIF" && "border-border bg-background text-foreground [&>svg]:text-success")}
+          />
+          {b.status === "TIDAK_BERTUGAS" && <p className="text-xs text-muted-foreground">{STATUS_KERJA[b.statusKerja]}</p>}
           {b.tahap && b.tahap !== "BELUM_DIRINCI" ? (
-            <p className="text-[13px] text-muted-foreground">Diurus: {TAHAP_PROSES[b.tahap]}</p>
+            <p className="text-xs text-muted-foreground">Diurus: {TAHAP_PROSES[b.tahap]}</p>
           ) : (
             // "Dalam pengurusan" sudah mengatakannya.
-            b.tahap && b.status !== "PENGURUSAN" && <p className="text-[13px] text-muted-foreground">Sedang diurus</p>
+            b.tahap && b.status !== "PENGURUSAN" && <p className="text-xs text-muted-foreground">Sedang diurus</p>
           )}
           {b.melayaniTanpaSip && <TandaTanpaSip />}
         </div>
       </TableCell>
-      <TableCell className="py-2.5 pr-4 text-right align-top @max-2xl:hidden">
+
+      <TableCell className="py-2.5 pr-4 text-right @max-3xl:hidden">
         <Link
           href={href}
           prefetch={false}
           data-slot="button"
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "pointer-coarse:h-11 pointer-coarse:px-4")}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "xs" }),
+            "group-hover/baris:border-primary/40 group-hover/baris:text-primary hover:bg-teal-soft hover:text-primary pointer-coarse:h-11 pointer-coarse:px-3",
+          )}
         >
           Detail
           <span className="sr-only"> {b.nama}</span>
-          <ArrowRight data-icon="inline-end" aria-hidden />
+          <ChevronRight data-icon="inline-end" aria-hidden />
         </Link>
       </TableCell>
     </TableRow>
+  );
+}
+
+/** Tanggal berakhir, sisa waktunya, dan bagian masa berlaku yang sudah terpakai (penuh = habis). */
+function MasaSip({ b, sip, hariIni }: { b: BarisTenaga; sip: NonNullable<BarisTenaga["sip"]>; hariIni: string }) {
+  const lewat = sip.sampai < hariIni;
+  const terpakai = masaTerpakai(sip.terbit, sip.sampai, hariIni);
+  return (
+    <div className="w-full max-w-60 min-w-0">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="tabular-nums">{tanggalPendek(sip.sampai)}</span>
+        <span
+          className={cn(
+            "text-xs tabular-nums",
+            lewat ? "font-medium text-danger-ink" : b.status === "SEGERA" ? "font-medium text-warning-ink" : "text-muted-foreground",
+          )}
+        >
+          {sisaWaktu(hariIni, sip.sampai)}
+        </span>
+      </p>
+      {terpakai !== null && (
+        <Progress
+          value={terpakai}
+          max={1}
+          aria-hidden
+          data-uji="masa"
+          className={cn("mt-1.5 h-1", WARNA_MASA[b.status])}
+        />
+      )}
+    </div>
   );
 }
