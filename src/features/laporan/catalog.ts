@@ -23,6 +23,7 @@ import {
   Trophy,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -169,6 +170,14 @@ export const LAPORAN_CATALOG: ReportGroup[] = [
         icon: Smile,
         status: "tersedia",
         href: "/laporan/rl311",
+      },
+      {
+        title: "RL 3.19 — Cara Bayar",
+        description:
+          "Rekap pasien menurut cara pembayaran (SIRS 6, tahunan): membayar sendiri, JKN, asuransi lain, keringanan, dan gratis — pasien rawat inap keluar, lama dirawat, serta pasien rawat jalan. Ekspor Excel/PDF.",
+        icon: Wallet,
+        status: "tersedia",
+        href: "/laporan/rl319",
       },
       {
         title: "RL 4.1 — Morbiditas Rawat Inap",

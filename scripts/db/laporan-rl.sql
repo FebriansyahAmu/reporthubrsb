@@ -111,3 +111,19 @@ CREATE TABLE IF NOT EXISTS rl31_tempat_tidur (
   updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (ruangan_id, berlaku_mulai)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pemetaan cara bayar SIMGOS (master.referensi.ID, JENIS 10) → baris RL 3.19 SIRS 6
+-- "Cara Bayar" (master.refrl.ID, 1-9). Pengganti master.rl319_penjamin_revisi di
+-- SIMGOS yang KOSONG sehingga SP LaporanRL319Revisi selalu nol
+-- (docs/laporan-rl319.md). penjamin_id 0 = pendaftaran tanpa cara bayar. rl_id NULL =
+-- sengaja tidak dilaporkan; tanpa baris = pemetaan bawaan dari nama. Perubahan
+-- tercatat di audit_log.
+CREATE TABLE IF NOT EXISTS rl319_penjamin_peta (
+  penjamin_id       SMALLINT     NOT NULL PRIMARY KEY,
+  rl_id             INT          NULL,
+  penjamin_nama     VARCHAR(191) NOT NULL,
+  diubah_oleh_id    VARCHAR(191) NULL,
+  diubah_oleh_nama  VARCHAR(191) NULL,
+  created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

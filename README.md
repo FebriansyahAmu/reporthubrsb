@@ -94,7 +94,7 @@ diulang.
 | Inventarisasi Barang | `docker compose run --rm migrate` | `node scripts/db/migrate-inventaris-all.mjs` |
 | Form RM | `docker compose run --rm migrate scripts/db/migrate-form-rm.mjs` | `node scripts/db/migrate-form-rm.mjs` |
 | BCKH | `docker compose run --rm migrate scripts/db/migrate-bckh.mjs` | `node scripts/db/migrate-bckh.mjs` |
-| Laporan RL (1.2, 3.1, 3.2, 3.5, 3.8, 3.11) | `docker compose run --rm migrate scripts/db/migrate-laporan-rl.mjs` | `node scripts/db/migrate-laporan-rl.mjs` |
+| Laporan RL (1.2, 3.1, 3.2, 3.5, 3.8, 3.11, 3.19) | `docker compose run --rm migrate scripts/db/migrate-laporan-rl.mjs` | `node scripts/db/migrate-laporan-rl.mjs` |
 | Komite Keperawatan | `docker compose run --rm migrate scripts/db/migrate-komite-keperawatan.mjs` | `node scripts/db/migrate-komite-keperawatan.mjs` |
 | Verifikasi Klaim BPJS | `docker compose run --rm migrate scripts/db/migrate-verifikasi-klaim.mjs` | `node scripts/db/migrate-verifikasi-klaim.mjs` |
 | Rekap Klaim BPJS | `docker compose run --rm migrate scripts/db/migrate-rekap-klaim.mjs` | `node scripts/db/migrate-rekap-klaim.mjs` |
