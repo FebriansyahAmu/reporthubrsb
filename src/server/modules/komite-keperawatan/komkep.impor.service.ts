@@ -1,5 +1,4 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
 import { Prisma } from "@/generated/app/client";
 import { getAppDb } from "@/server/db/app.client";
 import { writeAudit } from "@/server/lib/audit";
@@ -9,11 +8,11 @@ import { bacaImpor } from "./komkep.excel";
 import { periksaBaris, type HasilBaris, type TenagaImpor } from "./komkep.impor";
 import type { AktorKomkep } from "./komkep.jaga";
 import { antrekanPenambahan } from "./komkep.kunci";
+import { simpanPosisiAkhirTahun } from "./komkep.posisi";
+import { idBaru } from "./komkep.transaksi";
 
 export type RingkasImpor = { baris: number; baru: number; ada: number; galat: number; perluDicek: number };
 export type PratinjauImpor = { ringkas: RingkasImpor; baris: Omit<HasilBaris, "data">[] };
-
-const idBaru = () => randomBytes(12).toString("hex");
 
 const hitung = (h: readonly HasilBaris[]): RingkasImpor => ({
   baris: h.length,
@@ -45,6 +44,7 @@ export async function pratinjauImpor(buf: Buffer): Promise<PratinjauImpor> {
 export async function simpanImpor(buf: Buffer, aktor: AktorKomkep): Promise<RingkasImpor> {
   const baris = await baca(buf);
   let ringkas: RingkasImpor;
+  await simpanPosisiAkhirTahun();
   try {
     ringkas = await getAppDb().$transaction(
       async (tx) => {

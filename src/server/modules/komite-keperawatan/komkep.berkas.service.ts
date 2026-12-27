@@ -6,7 +6,7 @@ import { bacaBerkas, hapusBerkas, sha256, simpanBerkas } from "@/server/lib/stor
 import { EKSTENSI, periksaLampiran, sanitasiNama } from "@/server/modules/verifikasi-klaim/paket.berkas";
 import type { AktorKomkep } from "./komkep.jaga";
 import { kunciTenaga } from "./komkep.kunci";
-import { idBaru, jalankan, type Tx } from "./komkep.ubah.service";
+import { idBaru, jalankan, type Tx } from "./komkep.transaksi";
 
 /**
  * Berkas (scan) SIP. Isinya di STORAGE_DIR, keterangannya di `komkep_berkas`. Satu SIP
@@ -69,7 +69,20 @@ export async function unggahBerkasSip(
     terpakai = hasil.berubah;
     return hasil;
   } finally {
-    if (!terpakai) await hapusBerkas(lokasi).catch(() => {});
+    if (!terpakai) await buangBilaBatal(lokasi, () => getAppDb().komkepBerkas.count({ where: { id } }));
+  }
+}
+
+/**
+ * Berkas dari unggahan yang gagal. Dibuang hanya bila barisnya pasti tidak ada: sambungan bisa
+ * putus saat menunggu jawaban COMMIT, padahal barisnya sudah tersimpan.
+ */
+export async function buangBilaBatal(lokasi: string, hitungBaris: () => Promise<number>): Promise<void> {
+  try {
+    if ((await hitungBaris()) === 0) await hapusBerkas(lokasi);
+  } catch (e) {
+    // Lebih baik ada berkas tanpa baris daripada baris tanpa berkas.
+    console.error(`[komkep.berkas] berkas unggahan yang gagal belum dibersihkan: ${lokasi}`, e);
   }
 }
 

@@ -33,6 +33,13 @@
   /* Aksen hangat pengimbang teal, untuk pembeda kategori (mis. bidan). Bukan status. */
   --plum-soft: #f5e8f1;
   --plum-ink: #74345f;
+
+  /* Subkomite di Program Kerja: identitas, bukan status, dan selalu bersama namanya.
+     Tiga warnanya tervalidasi terbedakan juga oleh buta warna (ΔE ≥ 9,7 antarpasangan). */
+  --subkomite-umum: #465a6b;
+  --subkomite-kredensial: #12988a;
+  --subkomite-mutu: #3a63c8;
+  --subkomite-etik: #8a2f74;
 }
 
 /* Nuansa netral: permukaan abu, aksi teal, sehingga warna status yang menonjol dan halaman
@@ -47,6 +54,7 @@
   --muted-foreground: #54626d;
   --border: #e4e7e9;
   --input: #d5dade;
+  --brand-soft-fg: var(--teal-ink);
 }
 
 @theme inline {

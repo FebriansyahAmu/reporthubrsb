@@ -1,11 +1,7 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
 import type { z } from "zod";
-import { Prisma } from "@/generated/app/client";
-import { getAppDb } from "@/server/db/app.client";
-import { writeAudit } from "@/server/lib/audit";
-import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from "@/server/lib/errors";
-import type { AksiLog, JenisIzin } from "./komkep.constants";
+import { BusinessRuleError, ConflictError, NotFoundError } from "@/server/lib/errors";
+import type { JenisIzin } from "./komkep.constants";
 import { keDate, keIso } from "./komkep.dal";
 import { kunciNama, namaLengkap } from "./komkep.impor";
 import { bedaIsian, isianIzin, isianProses, isianTenaga } from "./komkep.isian";
@@ -24,6 +20,7 @@ import type {
   skemaTenagaUbah,
   skemaUnitUbah,
 } from "./komkep.schema";
+import { idBaru, jalankan, naik, pastikanVersi, salahIsi, type PencatatTenaga, type Tx } from "./komkep.transaksi";
 
 /**
  * Semua perubahan data tenaga, izin, pengurusan, dan unit. Setiap perubahan dan baris
@@ -32,53 +29,9 @@ import type {
  * (`gabungIsian`) tanpa menghapus isiannya.
  */
 
-export type Tx = Prisma.TransactionClient;
-type Catatan = { tenagaId: string | null; aksi: AksiLog; rincian?: Prisma.InputJsonObject };
-type Pencatat = (c: Catatan) => Promise<void>;
 type Alasan = z.output<typeof skemaAlasan>;
 
-export const idBaru = () => randomBytes(12).toString("hex");
 const tanggal = (iso: string | null) => (iso ? keDate(iso) : null);
-
-const salahIsi = (kolom: string, pesan: string) => new ValidationError({ formErrors: [], fieldErrors: { [kolom]: [pesan] } });
-
-/** Formulir dibuka dari versi yang sudah lama → 409. `kini` = isian terbaru, untuk digabungkan di layar. */
-function pastikanVersi(lama: { versi: number }, versi: number, kini?: Record<string, string>) {
-  if (lama.versi === versi) return;
-  throw new ConflictError(
-    kini ? "Data ini baru saja diubah orang lain." : "Data ini baru saja diubah orang lain. Tutup, lalu periksa lagi sebelum melanjutkan.",
-    { kini, versi: lama.versi },
-  );
-}
-
-const naik = { versi: { increment: 1 } };
-
-/** Satu transaksi berisi perubahan dan baris riwayatnya (`catat`). */
-export async function jalankan<T>(aktor: AktorKomkep, kerja: (tx: Tx, catat: Pencatat) => Promise<T>): Promise<T> {
-  const tercatat: Catatan[] = [];
-  let hasil: T;
-  try {
-    hasil = await getAppDb().$transaction(
-      (tx) =>
-        kerja(tx, async (c) => {
-          await tx.komkepLog.create({ data: { ...c, aktorId: aktor.id, aktorNama: aktor.nama } });
-          tercatat.push(c);
-        }),
-      { maxWait: 10_000, timeout: 15_000 },
-    );
-  } catch (e) {
-    // P2002 = indeks unik (NIP, nomor izin, satu pengurusan berjalan); P2034 = saling mengunci.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && (e.code === "P2002" || e.code === "P2034")) {
-      throw new ConflictError("Data yang sama baru saja disimpan orang lain. Muat ulang halaman, lalu periksa lagi.");
-    }
-    throw e;
-  }
-  // Tanpa nama, NIP, atau isi perubahan: audit_log dibaca lebih banyak orang.
-  for (const c of tercatat) {
-    await writeAudit({ actorId: aktor.id, actorName: aktor.nama, action: `komkep.${c.aksi.toLowerCase()}`, targetId: c.tenagaId, ip: aktor.ip });
-  }
-  return hasil;
-}
 
 /* ------------------------------------------------------------------ tenaga */
 
@@ -206,7 +159,7 @@ const kolomIzin = (d: NilaiIzin) => ({
   berlakuSampai: tanggal(d.sampai),
 });
 
-async function catatIzin(tx: Tx, catat: Pencatat, tenagaId: string, d: NilaiIzin, menutupProses = false): Promise<string> {
+async function catatIzin(tx: Tx, catat: PencatatTenaga, tenagaId: string, d: NilaiIzin, menutupProses = false): Promise<string> {
   await periksaNomor(tx, d.jenis, d.nomor);
   const id = idBaru();
   await tx.komkepIzin.create({ data: { id, tenagaId, jenis: d.jenis, ...kolomIzin(d) } });

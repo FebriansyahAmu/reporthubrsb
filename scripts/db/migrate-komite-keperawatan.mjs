@@ -2,7 +2,8 @@
 // Runner DDL Komite Keperawatan → DB aplikasi `reporthub` (RW). BUKAN SIMGOS.
 // Menjalankan scripts/db/komite-keperawatan.sql (idempoten: CREATE TABLE IF NOT
 // EXISTS komkep_*), lalu mengisi unit penempatan bawaan HANYA bila tabel unit
-// masih kosong (unit yang diubah/dihapus pengguna tidak dihidupkan lagi).
+// masih kosong (unit yang diubah/dihapus pengguna tidak dihidupkan lagi), dan jadwal
+// Program Kerja 2026 (Poin M) HANYA bila belum ada program kerja satu tahun pun.
 // Data pegawai TIDAK ada di sini (tidak boleh masuk git) → lewat Impor Excel.
 // Jalankan:
 //   dev (host): node scripts/db/migrate-komite-keperawatan.mjs
@@ -19,7 +20,20 @@ const ROOT = resolve(HERE, "../..");
 const require = createRequire(import.meta.url);
 const mariadb = require("mariadb");
 
-const TABLES = ["komkep_unit", "komkep_tenaga", "komkep_izin", "komkep_berkas", "komkep_proses", "komkep_log"];
+const TABLES = [
+  "komkep_unit",
+  "komkep_tenaga",
+  "komkep_izin",
+  "komkep_berkas",
+  "komkep_proses",
+  "komkep_log",
+  "komkep_proker",
+  "komkep_proker_kegiatan",
+  "komkep_proker_jadwal",
+  "komkep_dokumen",
+  "komkep_kegiatan_log",
+  "komkep_posisi",
+];
 
 /** Unit bawaan: [nama, kelompok rekap, melayani pasien]. Urutan = urutan tampil. */
 const UNIT_BAWAAN = [
@@ -42,6 +56,26 @@ const UNIT_BAWAAN = [
   ["Rekam Medis", "Administrasi", false],
   ["Manajemen", "Manajemen", false],
   ["Bidang Pelayanan", "Manajemen", false],
+];
+
+/**
+ * Program Kerja Komite Keperawatan dan Kebidanan 2026, Poin M: 12 kegiatan, 49 jadwal.
+ * [kelompok, nama, bulan, bersyarat]. Masuk sebagai draf: lembar penetapannya belum ada.
+ */
+const SETIAP_BULAN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const PROKER_2026 = [
+  ["UMUM", "Menyusun rencana kerja masing-masing subkomite", [1]],
+  ["UMUM", "Melaksanakan program kerja masing-masing subkomite", [1]],
+  ["KREDENSIAL", "Memperbarui data staf: ijazah, STR, SIP, seminar, dan pelatihan", [4, 5, 6]],
+  ["KREDENSIAL", "Melaksanakan kredensial dan rekredensial", [7, 8, 11, 12]],
+  ["MUTU", "Menyusun Panduan Praktik Klinik (PPK) masing-masing", [7, 8, 9]],
+  ["MUTU", "Merekomendasikan pengembangan profesional berkelanjutan (pelatihan)", [1, 4, 7, 10]],
+  ["MUTU", "Sosialisasi audit keperawatan dan kebidanan", [8]],
+  ["MUTU", "Monitoring dan evaluasi mutu pelayanan dengan audit keperawatan dan kebidanan", [7, 12]],
+  ["MUTU", "Evaluasi kinerja staf keperawatan dan kebidanan", [3, 6, 9, 12]],
+  ["ETIK", "Pengawasan kode etik keperawatan dan kebidanan", SETIAP_BULAN],
+  ["ETIK", "Evaluasi bila terjadi pelanggaran etik keperawatan dan kebidanan", SETIAP_BULAN, true],
+  ["ETIK", "Menyusun rencana tindak lanjut (RTL) atas temuan masalah atau hambatan", [7, 12]],
 ];
 
 // Env: utamakan process.env (env_file Docker), fallback baca .env dari root.
@@ -109,10 +143,35 @@ try {
     console.log(`\n— Unit penempatan: ${ada} sudah ada, tidak diubah`);
   }
 
+  if (Number((await conn.query("SELECT COUNT(*) n FROM komkep_proker"))[0].n) === 0) {
+    const kegiatan = PROKER_2026.map(([kelompok, nama, bulan, bersyarat = false], i) => ({
+      id: randomBytes(12).toString("hex"), kelompok, nama, bulan, bersyarat, urutan: (i + 1) * 10,
+    }));
+    await conn.beginTransaction();
+    try {
+      await conn.query("INSERT INTO komkep_proker (tahun) VALUES (2026)");
+      await conn.batch(
+        "INSERT INTO komkep_proker_kegiatan (id, tahun, kelompok, urutan, nama, bersyarat) VALUES (?, 2026, ?, ?, ?, ?)",
+        kegiatan.map((k) => [k.id, k.kelompok, k.urutan, k.nama, k.bersyarat ? 1 : 0]),
+      );
+      await conn.batch(
+        "INSERT INTO komkep_proker_jadwal (id, kegiatan_id, bulan) VALUES (?, ?, ?)",
+        kegiatan.flatMap((k) => k.bulan.map((b) => [randomBytes(12).toString("hex"), k.id, b])),
+      );
+      await conn.commit();
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    }
+    console.log(`— Program kerja 2026: ${kegiatan.length} kegiatan, ${kegiatan.reduce((n, k) => n + k.bulan.length, 0)} jadwal ditambahkan`);
+  } else {
+    console.log("— Program kerja: sudah ada, tidak diubah");
+  }
+
   console.log("\n— Ringkasan baris:");
   for (const t of TABLES) {
     const n = (await conn.query(`SELECT COUNT(*) n FROM ${t}`))[0].n;
-    console.log(`  ${t.padEnd(16)} ${Number(n)}`);
+    console.log(`  ${t.padEnd(24)} ${Number(n)}`);
   }
   console.log("\nSelesai.");
 } finally {

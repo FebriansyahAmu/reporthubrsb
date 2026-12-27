@@ -18,30 +18,30 @@ import { normalNip } from "./komkep.nip";
 /** Pemeriksa isian formulir (komkep.isian.ts) → nilai kolom. Pesan tampil di bawah kolomnya. */
 
 // Batas panjang diperiksa di sini karena DB memotong diam-diam (sql_mode tidak strict).
-const teks = (maks: number, judul: string) =>
+export const teks = (maks: number, judul: string) =>
   z
     .string()
     .transform((s) => s.replace(/[\s\p{Cc}]+/gu, " ").trim())
     .pipe(z.string().max(maks, `${judul} paling banyak ${maks} huruf.`));
-const wajib = (maks: number, judul: string) => teks(maks, judul).pipe(z.string().regex(/[\p{L}\p{N}]/u, `${judul} wajib diisi.`));
+export const wajib = (maks: number, judul: string) => teks(maks, judul).pipe(z.string().regex(/[\p{L}\p{N}]/u, `${judul} wajib diisi.`));
 /** Teks bebas: baris baru dipertahankan. */
-const paragraf = (maks: number, judul: string) =>
+export const paragraf = (maks: number, judul: string) =>
   z
     .string()
     .transform((s) => s.replace(/\r\n?/g, "\n").replace(/(?:[^\S\n]|[^\P{Cc}\n])+/gu, " ").replace(/ ?\n ?/g, "\n").trim())
     .pipe(z.string().max(maks, `${judul} paling banyak ${maks} huruf.`));
 
-const kode = <K extends string>(daftar: Record<K, string>, judul: string) =>
+export const kode = <K extends string>(daftar: Record<K, string>, judul: string) =>
   z.enum(Object.keys(daftar) as [K, ...K[]], { error: `Pilih ${judul}.` });
 
 const idOpsional = z
   .string()
   .max(30)
   .transform((s) => s || null);
-const versi = z.number().int().positive();
+export const versi = z.number().int().positive();
 
 /** "05/01/2026" → ISO; kosong → null. */
-const tanggal = z.string().transform((s, ctx) => {
+export const tanggal = z.string().transform((s, ctx) => {
   const t = s.trim();
   if (!t) return null;
   const iso = uraiTanggal(t);

@@ -2,12 +2,13 @@
 
 | | |
 | --- | --- |
-| Versi | 0.6 — 22 Desember 2026 |
+| Versi | 0.7 — 27 Desember 2026 |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Branch | `feat/komite-keperawatan` |
 | Halaman | `/komite-keperawatan` |
 | Data | DB aplikasi `reporthub` (6 tabel `komkep_*`) dan folder penyimpanan berkas. SIMGOS **hanya dibaca**, dan hanya untuk membantu mengisi data pegawai. |
 | Status | **T0–T4 selesai**: tabel, hak akses, aturan status, impor Excel, 122 data awal, daftar dan detail tenaga, pengelolaan data (tambah, ubah, hapus, pulihkan, STR/SIP, pengurusan, unit), serta dashboard analitik dan mode presentasi. Dari T5, **unggah scan SIP selesai**; ekspor dan pengingat berikutnya. |
+| Lanjutan | Program kerja dan dokumen (T7): [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md). Rapat, tindakan disiplin, dan laporan tahunan (T8–T10): [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md) |
 
 Dokumen ini masuk git, jadi **tidak memuat nama, NIP, atau nomor SIP**. Temuan data dirujuk dengan nomor urut pada "Daftar SIP Komite Keperawatan dan Kebidanan".
 
@@ -131,7 +132,7 @@ Karena itu modul ini menyimpan keduanya terpisah (§4).
 **Belum termasuk**
 
 - Kredensial klinis: penilaian mitra bestari, rincian kewenangan klinis, dan surat penugasan klinis. Permenkes 6/2026 Pasal 65 mensyaratkannya, tetapi belum ada data dan formulirnya. Disiapkan sebagai tahap T6.
-- Mutu profesi dan etik/disiplin.
+- Mutu profesi dan pemeriksaan kasus etik. Pencatatan tindakan disiplin yang sudah diputuskan dirancang di [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md).
 - Pencatatan SKP dan integrasi ke Plataran Sehat/SATUSEHAT SDMK.
 - Perubahan apa pun di SIMGOS.
 
@@ -357,6 +358,8 @@ Tiap tahap selesai = `tsc`, ESLint, dan unit test hijau, uji API dan layar lolos
 | **T4** (selesai) | Dashboard analitik dan mode presentasi | Siap untuk rapat |
 | **T5** (sebagian) | Unggah scan SIP (selesai 22 Desember 2026); ekspor Excel/PDF dan pengingat di lonceng notifikasi (belum) | Laporan dan pengingat |
 | **T6** | Kredensial klinis (kewenangan klinis, surat penugasan) | Menunggu formulir resmi |
+| **T7** (selesai dibuat 27 Desember 2026, belum dirilis) | Program kerja tahunan, evaluasi bulanan, dan halaman Dokumen | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md) |
+| **T8–T10** (rancangan) | Rapat, tindakan disiplin, dan laporan tahunan beserta ekspornya | [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md) |
 
 ---
 

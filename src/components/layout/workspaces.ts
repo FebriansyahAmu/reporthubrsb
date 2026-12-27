@@ -3,6 +3,7 @@ import {
   BellRing,
   Boxes,
   CalendarCheck,
+  CalendarRange,
   ClipboardCheck,
   ClipboardList,
   DoorOpen,
@@ -10,6 +11,7 @@ import {
   FileSignature,
   Fingerprint,
   FolderCheck,
+  FolderOpen,
   HeartPulse,
   History,
   Hourglass,
@@ -30,7 +32,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MODUL_AKSES_FORM_RM, MODUL_FORM_RM, MODUL_PERANGKAT_TTD } from "@/features/form-rm/kategori";
-import { MODUL_KOMKEP, MODUL_KOMKEP_PENGATURAN, MODUL_KOMKEP_TENAGA } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { MODUL_KOMKEP, MODUL_KOMKEP_KEGIATAN, MODUL_KOMKEP_PENGATURAN, MODUL_KOMKEP_TENAGA } from "@/server/modules/komite-keperawatan/komkep.constants";
 
 /**
  * TAKSONOMI MODUL (workspace) — struktur navigasi "per modul".
@@ -354,7 +356,7 @@ export const WORKSPACES: Workspace[] = [
     key: "komite-keperawatan",
     label: "Komite Keperawatan",
     icon: HeartPulse,
-    description: "Kredensialing perawat & bidan: SIP, pengurusan & kepatuhan",
+    description: "Kredensialing perawat & bidan, program kerja & dokumen komite",
     items: [
       {
         href: "/komite-keperawatan",
@@ -369,6 +371,20 @@ export const WORKSPACES: Workspace[] = [
         icon: UsersRound,
         description: "Cari & saring perawat dan bidan menurut status kredensialing",
         moduleKey: MODUL_KOMKEP_TENAGA,
+      },
+      {
+        href: "/komite-keperawatan/program-kerja",
+        label: "Program Kerja",
+        icon: CalendarRange,
+        description: "Jadwal kegiatan setahun, pelaksanaan, capaian & evaluasi bulanan",
+        moduleKey: MODUL_KOMKEP_KEGIATAN,
+      },
+      {
+        href: "/komite-keperawatan/dokumen",
+        label: "Dokumen",
+        icon: FolderOpen,
+        description: "SK, surat, laporan, undangan & berkas kegiatan komite",
+        moduleKey: MODUL_KOMKEP_KEGIATAN,
       },
       {
         href: "/komite-keperawatan/pengaturan",

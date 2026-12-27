@@ -8,7 +8,7 @@ import { JENIS_PROSES, type JenisIzin } from "@/server/modules/komite-keperawata
 import { ISIAN_IZIN_KOSONG, isianIzin, type IsianIzin } from "@/server/modules/komite-keperawatan/komkep.isian";
 import type { IzinTenaga, ProsesTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { KolomBerkas } from "../berkas/KolomBerkas";
-import { denganBerkas, useBerkas } from "../berkas/useBerkas";
+import { denganBerkas, kirimBerkasSip, useBerkas } from "../berkas/useBerkas";
 import { DialogIsian } from "../isian/DialogIsian";
 import { KotakCentang } from "../isian/Kolom";
 import { KolomIzin } from "../isian/KolomIzin";
@@ -53,9 +53,10 @@ export function IzinDialog({
         toast.success(`${jenis} dicatat`, menutup && selesai ? "Pengurusannya ditandai selesai." : undefined);
       }
       // SIP-nya sudah tersimpan: gagal mengunggah tidak membuat formulirnya dikirim dua kali.
-      if (izinId && berkas.pilihan) {
+      const idSip = izinId;
+      if (idSip && berkas.pilihan) {
         try {
-          await berkas.unggah(url, izinId);
+          await berkas.unggah((siap, maju) => kirimBerkasSip(url, idSip, siap, maju));
           if (izin) toast.success(izin.berkas ? "Berkas SIP diganti" : "Berkas SIP diunggah");
         } catch (e) {
           toast.error("Berkas SIP belum terunggah", `${pesanGalat(e)} Isian SIP-nya sudah tersimpan; unggah lagi di bagian SIP.`);
@@ -82,7 +83,7 @@ export function IzinDialog({
       className="sm:max-w-lg"
     >
       <KolomIzin f={f} jenis={jenis} hariIni={hariIni} />
-      {jenis === "SIP" && <KolomBerkas b={berkas} tersimpan={izin?.berkas} terkunci={f.sibuk} />}
+      {jenis === "SIP" && <KolomBerkas label="Berkas SIP" b={berkas} tersimpan={izin?.berkas} terkunci={f.sibuk} />}
       {menutup && (
         <KotakCentang
           label="Pengurusan SIP selesai"

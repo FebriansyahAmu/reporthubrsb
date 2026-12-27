@@ -21,7 +21,7 @@ type Pilihan = {
   galat: string | null;
 };
 
-/** Satu berkas yang dipilih di formulir; dikirim setelah SIP-nya tersimpan. */
+/** Satu berkas yang dipilih di formulir. */
 export function useBerkas() {
   const [pilihan, setPilihan] = useState<Pilihan | null>(null);
   const [progres, setProgres] = useState<number | null>(null);
@@ -46,10 +46,15 @@ export function useBerkas() {
       giliran.current++;
       setPilihan(null);
     },
-    async unggah(urlTenaga: string, izinId: string) {
+    /** Kirim yang dipilih; kemajuannya tampil di kolomnya. */
+    async unggah(kirim: (siap: BerkasSiap, onProgres: (bagian: number) => void) => Promise<unknown>) {
       if (!pilihan?.siap) return;
       setProgres(0);
-      await kirimBerkasSip(urlTenaga, izinId, pilihan.siap, setProgres);
+      try {
+        await kirim(pilihan.siap, setProgres);
+      } finally {
+        setProgres(null);
+      }
     },
   };
 }

@@ -3,7 +3,8 @@
 -- BUKAN SIMGOS — modul ini tidak menulis apa pun ke SIMGOS.
 -- Idempoten: hanya CREATE TABLE IF NOT EXISTS komkep_* (tanpa ALTER/DROP).
 -- Runner: scripts/db/migrate-komite-keperawatan.mjs (membaca file INI).
--- Rancangan: docs/PRD_Modul_Komite_Keperawatan.md §6. Model Prisma HARUS sinkron.
+-- Rancangan: docs/PRD_Modul_Komite_Keperawatan.md §6 dan docs/PRD_Komite_Keperawatan_Program_Kerja.md §10.
+-- Model Prisma HARUS sinkron.
 --
 -- sql_mode server ini tidak strict: teks kepanjangan dipotong DIAM-DIAM. Panjang
 -- kolom di sini = batas di komkep.constants.ts (BATAS), dicek sebelum menulis.
@@ -138,4 +139,130 @@ CREATE TABLE IF NOT EXISTS komkep_log (
   aktor_nama  VARCHAR(191) NOT NULL,
   created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY idx_komkep_log_tenaga (tenaga_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- Program kerja & dokumen (docs/PRD_Komite_Keperawatan_Program_Kerja.md §10).
+-- Keadaan jadwal, keterlambatan, dan capaian TIDAK disimpan — dihitung dari
+-- isiannya (komkep.proker.aturan.ts).
+-- ============================================================================
+
+-- Satu program kerja per tahun. ditetapkan_at NULL = draf; sesudah ditetapkan,
+-- perubahan jadwal wajib beralasan.
+CREATE TABLE IF NOT EXISTS komkep_proker (
+  tahun                 SMALLINT     NOT NULL PRIMARY KEY,
+  target_persen         SMALLINT     NOT NULL DEFAULT 80,
+  tanggal_penetapan     DATE         NULL,
+  ditetapkan_at         DATETIME(3)  NULL,
+  ditetapkan_oleh_id    VARCHAR(191) NULL,
+  ditetapkan_oleh_nama  VARCHAR(191) NULL,
+  versi                 INT          NOT NULL DEFAULT 1,
+  created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Kegiatan (Poin M). kelompok: UMUM | KREDENSIAL | MUTU | ETIK. bersyarat = hanya bila
+-- terjadi kasus, jadi boleh "nihil". perlu_laporan = wajib laporan kegiatan.
+CREATE TABLE IF NOT EXISTS komkep_proker_kegiatan (
+  id             VARCHAR(30)  NOT NULL PRIMARY KEY,
+  tahun          SMALLINT     NOT NULL,
+  kelompok       VARCHAR(12)  NOT NULL,
+  urutan         SMALLINT     NOT NULL DEFAULT 0,
+  nama           VARCHAR(300) NOT NULL,
+  keterangan     VARCHAR(500) NOT NULL DEFAULT '',
+  bersyarat      TINYINT(1)   NOT NULL DEFAULT 0,
+  perlu_laporan  TINYINT(1)   NOT NULL DEFAULT 1,
+  versi          INT          NOT NULL DEFAULT 1,
+  dihapus_at     DATETIME(3)  NULL,
+  created_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY idx_komkep_proker_kegiatan_tahun (tahun, urutan),
+  CONSTRAINT fk_komkep_proker_kegiatan_tahun FOREIGN KEY (tahun) REFERENCES komkep_proker(tahun)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Satu baris = satu centang (kegiatan × bulan) beserta pelaksanaannya. mulai terisi =
+-- dilaksanakan. dicatat_at = kapan pelaksanaannya terakhir dicatat. rapat_id = rapat yang
+-- menjalankannya (tanpa FK: tabel rapat menyusul). bulan_aktif (kolom turunan): satu
+-- jadwal aktif per kegiatan per bulan.
+CREATE TABLE IF NOT EXISTS komkep_proker_jadwal (
+  id                  VARCHAR(30)  NOT NULL PRIMARY KEY,
+  kegiatan_id         VARCHAR(30)  NOT NULL,
+  bulan               SMALLINT     NOT NULL,
+  mulai               DATE         NULL,
+  selesai             DATE         NULL,
+  nihil               TINYINT(1)   NOT NULL DEFAULT 0,
+  tidak_dilaksanakan  TINYINT(1)   NOT NULL DEFAULT 0,
+  hasil               VARCHAR(500) NOT NULL DEFAULT '',
+  hambatan            VARCHAR(500) NOT NULL DEFAULT '',
+  dicatat_at          DATETIME(3)  NULL,
+  rapat_id            VARCHAR(30)  NULL,
+  versi               INT          NOT NULL DEFAULT 1,
+  dihapus_at          DATETIME(3)  NULL,
+  created_at          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  bulan_aktif         SMALLINT     GENERATED ALWAYS AS (IF(dihapus_at IS NULL, bulan, NULL)) VIRTUAL,
+  UNIQUE KEY uq_komkep_proker_jadwal_aktif (kegiatan_id, bulan_aktif),
+  KEY idx_komkep_proker_jadwal_rapat (rapat_id),
+  CONSTRAINT fk_komkep_proker_jadwal_kegiatan FOREIGN KEY (kegiatan_id) REFERENCES komkep_proker_kegiatan(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Semua berkas komite; isinya di STORAGE_DIR. jenis: lihat JENIS_DOKUMEN
+-- (komkep.proker.constants.ts). tautan = tempat asalnya: '' (berdiri sendiri) | PROKER |
+-- JADWAL | EVALUASI | RAPAT | DISIPLIN; tautan_id = kuncinya di sana ("2027", ID jadwal,
+-- "2027-08"), tanpa FK karena asalnya beragam. terbatas = hanya untuk pemegang izin
+-- disiplin. tunggal (kolom turunan): satu laporan evaluasi aktif per bulan, satu surat
+-- keputusan aktif per tindakan disiplin.
+CREATE TABLE IF NOT EXISTS komkep_dokumen (
+  id                  VARCHAR(30)  NOT NULL PRIMARY KEY,
+  jenis               VARCHAR(12)  NOT NULL,
+  judul               VARCHAR(200) NOT NULL,
+  nomor               VARCHAR(100) NOT NULL DEFAULT '',
+  tanggal             DATE         NOT NULL,
+  tahun               SMALLINT     NOT NULL,
+  kelompok            VARCHAR(12)  NULL,
+  tautan              VARCHAR(12)  NOT NULL DEFAULT '',
+  tautan_id           VARCHAR(30)  NOT NULL DEFAULT '',
+  terbatas            TINYINT(1)   NOT NULL DEFAULT 0,
+  nama                VARCHAR(255) NOT NULL,
+  mime                VARCHAR(100) NOT NULL,
+  ukuran              INT          NOT NULL,
+  halaman             SMALLINT     NOT NULL DEFAULT 1,
+  sha256              CHAR(64)     NOT NULL,
+  lokasi              VARCHAR(255) NOT NULL,
+  diunggah_oleh_id    VARCHAR(191) NOT NULL,
+  diunggah_oleh_nama  VARCHAR(191) NOT NULL,
+  versi               INT          NOT NULL DEFAULT 1,
+  dihapus_at          DATETIME(3)  NULL,
+  created_at          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  tunggal             VARCHAR(45)  GENERATED ALWAYS AS (IF(dihapus_at IS NULL AND (jenis = 'EVALUASI' OR tautan = 'DISIPLIN'), CONCAT(tautan, ':', tautan_id), NULL)) VIRTUAL,
+  UNIQUE KEY uq_komkep_dokumen_tunggal (tunggal),
+  KEY idx_komkep_dokumen_tahun (tahun, tanggal),
+  KEY idx_komkep_dokumen_tautan (tautan, tautan_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Riwayat program kerja, dokumen, dan kelak rapat (hanya bertambah, tanpa FK). objek:
+-- PROKER | KEGIATAN | JADWAL | EVALUASI | DOKUMEN. terbatas = hanya untuk pemegang izin disiplin.
+CREATE TABLE IF NOT EXISTS komkep_kegiatan_log (
+  id          INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  tahun       SMALLINT     NOT NULL,
+  objek       VARCHAR(12)  NOT NULL,
+  objek_id    VARCHAR(30)  NOT NULL,
+  terbatas    TINYINT(1)   NOT NULL DEFAULT 0,
+  aksi        VARCHAR(24)  NOT NULL,
+  rincian     JSON         NULL,
+  aktor_id    VARCHAR(191) NOT NULL,
+  aktor_nama  VARCHAR(191) NOT NULL,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  KEY idx_komkep_kegiatan_log_objek (objek, objek_id, id),
+  KEY idx_komkep_kegiatan_log_tahun (tahun, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Keadaan tenaga per 31 Desember, untuk laporan tahunan: tabel tenaga hanya menyimpan
+-- keadaan terkini. Ditulis tepat sebelum perubahan pertama di tahun berikutnya
+-- (komkep.posisi.ts). isi = larik per orang TANPA nama dan NIP.
+CREATE TABLE IF NOT EXISTS komkep_posisi (
+  tahun      SMALLINT     NOT NULL PRIMARY KEY,
+  isi        JSON         NOT NULL,
+  dibuat_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
