@@ -28,7 +28,7 @@ export const naik = { versi: { increment: 1 } };
 export const salahIsi = (kolom: string, pesan: string) => new ValidationError({ formErrors: [], fieldErrors: { [kolom]: [pesan] } });
 
 /** Formulir dibuka dari versi yang sudah lama → 409. `kini` = isian terbaru, untuk digabungkan di layar. */
-export function pastikanVersi(lama: { versi: number }, versi: number, kini?: Record<string, string>) {
+export function pastikanVersi(lama: { versi: number }, versi: number, kini?: object) {
   if (lama.versi === versi) return;
   throw new ConflictError(
     kini ? "Data ini baru saja diubah orang lain." : "Data ini baru saja diubah orang lain. Tutup, lalu periksa lagi sebelum melanjutkan.",

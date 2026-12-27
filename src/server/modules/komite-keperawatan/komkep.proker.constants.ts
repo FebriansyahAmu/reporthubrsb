@@ -59,6 +59,7 @@ export const JENIS_PER_TAUTAN = {
   PROKER: ["SK", "PROKER", "SURAT", "LAINNYA"],
   JADWAL: ["UNDANGAN", "HADIR", "MATERI", "FOTO", "LAPORAN", "SK", "SURAT", "NOTULA", "LAINNYA"],
   EVALUASI: ["EVALUASI", "SURAT", "LAINNYA"],
+  RAPAT: ["UNDANGAN", "HADIR", "NOTULA", "MATERI", "FOTO", "LAINNYA"],
 } as const satisfies Record<string, readonly JenisDokumen[]>;
 export type TautanDokumen = keyof typeof JENIS_PER_TAUTAN;
 
@@ -95,10 +96,21 @@ export const AKSI_KEGIATAN = {
   KEGIATAN_UBAH: "Kegiatan diubah",
   KEGIATAN_HAPUS: "Kegiatan dihapus",
   JADWAL_CATAT: "Pelaksanaan dicatat",
+  JADWAL_RAPAT: "Dihubungkan ke rapat",
+  JADWAL_LEPAS: "Hubungan ke rapat dilepas",
   DOKUMEN_UNGGAH: "Dokumen diunggah",
   DOKUMEN_GANTI: "Laporan diganti",
   DOKUMEN_UBAH: "Keterangan dokumen diubah",
   DOKUMEN_HAPUS: "Dokumen dihapus",
   DOKUMEN_PULIHKAN: "Dokumen dipulihkan",
+  RAPAT_BUAT: "Rapat dijadwalkan",
+  RAPAT_UBAH: "Jadwal rapat diubah",
+  RAPAT_BATAL: "Rapat dibatalkan",
+  RAPAT_PESERTA: "Peserta diubah",
+  RAPAT_HASIL: "Hasil rapat disimpan",
+  RAPAT_KEGIATAN: "Hubungan ke program kerja diubah",
+  RAPAT_TETAPKAN: "Notula ditetapkan",
+  RAPAT_BUKA: "Notula dibuka kembali",
+  RAPAT_TINDAK: "Tindak lanjut diperbarui",
 } as const;
 export type AksiKegiatan = keyof typeof AKSI_KEGIATAN;

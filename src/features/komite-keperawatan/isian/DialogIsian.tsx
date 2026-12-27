@@ -20,6 +20,7 @@ export function DialogIsian({
   ikon: Ikon,
   keterangan,
   labelSimpan,
+  labelTutup = "Batal",
   bahaya = false,
   fokus,
   kunci = false,
@@ -34,11 +35,13 @@ export function DialogIsian({
   ikon?: LucideIcon;
   keterangan?: ReactNode;
   labelSimpan: string;
+  /** Formulir yang tetap terbuka setelah disimpan memakai "Tutup". */
+  labelTutup?: string;
   /** Tombol simpannya menghapus atau membatalkan sesuatu. */
   bahaya?: boolean;
   /** Kolom yang langsung difokuskan saat dibuka. */
   fokus?: string;
-  /** Hanya "Batal" yang menutup. Klik di luar dan Esc dijawab dengan getaran dan pesan. */
+  /** Hanya tombol `labelTutup` yang menutup. Klik di luar dan Esc dijawab dengan getaran dan pesan. */
   kunci?: boolean;
   /** Panel kiri; tampil bila dialognya cukup lebar. */
   samping?: ReactNode;
@@ -182,7 +185,7 @@ export function DialogIsian({
               // Pesan dan `info` bergantian di tempat yang sama, jadi tombolnya tidak bergeser.
               <div className="flex min-h-7 w-full min-w-0 items-center @lg/dialog:mr-auto @lg/dialog:w-auto">
                 <p id={`${id}-tertahan`} role="status" data-uji="tertahan" className="font-medium">
-                  {tertahan && "Untuk menutup, klik Batal."}
+                  {tertahan && `Untuk menutup, klik ${labelTutup}.`}
                 </p>
                 {!tertahan && info}
               </div>
@@ -195,7 +198,7 @@ export function DialogIsian({
               disabled={sibuk}
               onClick={tutup}
             >
-              Batal
+              {labelTutup}
             </Button>
             <Button
               type="submit"

@@ -33,12 +33,16 @@ export type KontrolIsian<T extends Teks> = {
  */
 export function useIsian<T extends Teks>({
   awal,
+  saran,
   versi = 0,
   kirim,
   galatLain,
   teksNilai = labelNilai,
 }: {
+  /** Yang tersimpan di server: dasar pembanding bila datanya keburu diubah orang lain. */
   awal: T;
+  /** Isian yang sudah ditebakkan saat dibuka, mis. tanggal hari ini. Dihitung sebagai isian pengguna. */
+  saran?: Partial<T>;
   versi?: number;
   /** Simpan dan urus kelanjutannya (menutup dialog, pindah halaman). */
   kirim: (nilai: T, versi: number) => Promise<void>;
@@ -48,7 +52,9 @@ export function useIsian<T extends Teks>({
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [dasar, setDasar] = useState({ nilai: awal, versi });
-  const [nilai, setNilai] = useState(awal);
+  const [nilai, setNilai] = useState<T>({ ...awal, ...saran });
+  /** Pembanding "ada yang belum disimpan": saran yang belum disentuh bukan isian yang bisa hilang. */
+  const [semula, setSemula] = useState(nilai);
   const [galat, setGalat] = useState<Galat>({});
   const [berubah, setBerubah] = useState<PerubahanKolom[]>([]);
   const [pesan, setPesan] = useState("");
@@ -87,6 +93,7 @@ export function useIsian<T extends Teks>({
       setNilai(hasil.nilai);
       setBerubah(hasil.berubah);
       setDasar({ nilai: rincian.kini, versi: rincian.versi });
+      setSemula(rincian.kini);
       // Mis. dihapus lalu dipulihkan: versinya naik, isinya sama.
       if (hasil.berubah.length === 0) setPesan("Data ini baru saja disimpan orang lain, isinya tetap sama. Simpan sekali lagi.");
       return;
@@ -103,7 +110,7 @@ export function useIsian<T extends Teks>({
     berubah,
     pesan,
     sibuk,
-    kotor: Object.keys(nilai).some((k) => nilai[k] !== dasar.nilai[k]),
+    kotor: Object.keys(nilai).some((k) => nilai[k] !== semula[k]),
     simpan,
     teksNilai,
     ubah: (kolom: keyof T & string, v: string) => {

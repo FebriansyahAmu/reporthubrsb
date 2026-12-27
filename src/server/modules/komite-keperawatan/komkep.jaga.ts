@@ -56,6 +56,8 @@ export const jagaUnggah = jagaBerkas(lajuUnggah);
 
 /** Batas isi permintaan; formulir terisi penuh pun jauh di bawah ini. */
 const MAKS_BODY = 16 * 1024;
+/** Notula satu rapat terisi penuh; jumlah baris dan panjang tiap kolomnya dibatasi lagi oleh skemanya. */
+export const MAKS_BODY_NOTULA = 512 * 1024;
 
 /**
  * Route handler perubahan data: izin → asal permintaan → body JSON terbatas → kerjakan.
@@ -66,12 +68,13 @@ function rute<A, P>(
   aksi: ModuleAction,
   aktorDari: (user: SessionUser, req: NextRequest) => A | Promise<A>,
   kerja: (isi: unknown, aktor: A, params: P) => Promise<unknown>,
+  maksByte = MAKS_BODY,
 ) {
   return async (req: NextRequest, { params }: { params: Promise<P> }): Promise<Response> => {
     try {
       const user = await authorize(modul, aksi);
       tolakLintasSitus(req);
-      const isi = await readJsonTerbatas(req, MAKS_BODY);
+      const isi = await readJsonTerbatas(req, maksByte);
       return tanpaCache(ok((await kerja(isi, await aktorDari(user, req), await params)) ?? null));
     } catch (err) {
       return tanpaCache(fail(err));
@@ -85,17 +88,21 @@ export const ruteUbah = <P = unknown>(
   kerja: (isi: unknown, aktor: AktorKomkep, params: P) => Promise<unknown>,
 ) => rute<AktorKomkep, P>(modul, aksi, aktorKomkep, kerja);
 
-/** Seperti `ruteUbah`, untuk Program Kerja dan Dokumen: pelakunya membawa izin disiplin. */
-export const ruteKegiatan = <P = unknown>(aksi: ModuleAction, kerja: (isi: unknown, aktor: AktorKegiatan, params: P) => Promise<unknown>) =>
-  rute<AktorKegiatan, P>(MODUL_KOMKEP_KEGIATAN, aksi, aktorKegiatan, kerja);
+/** Seperti `ruteUbah`, untuk Program Kerja, Rapat, dan Dokumen: pelakunya membawa izin disiplin. */
+export const ruteKegiatan = <P = unknown>(
+  aksi: ModuleAction,
+  kerja: (isi: unknown, aktor: AktorKegiatan, params: P) => Promise<unknown>,
+  maksByte?: number,
+) => rute<AktorKegiatan, P>(MODUL_KOMKEP_KEGIATAN, aksi, aktorKegiatan, kerja, maksByte);
 
-/** Yang boleh dilakukan pembaca halaman Program Kerja dan Dokumen; tombolnya mengikuti ini. */
+/** Yang boleh dilakukan pembaca halaman Program Kerja, Rapat, dan Dokumen; tombolnya mengikuti ini. */
 export async function bolehKegiatan(user: SessionUser) {
-  const [buat, ubah, hapus, disiplin] = await Promise.all([
+  const [buat, ubah, hapus, cetak, disiplin] = await Promise.all([
     hasModule(user, MODUL_KOMKEP_KEGIATAN, "create"),
     hasModule(user, MODUL_KOMKEP_KEGIATAN, "update"),
     hasModule(user, MODUL_KOMKEP_KEGIATAN, "delete"),
+    hasModule(user, MODUL_KOMKEP_KEGIATAN, "print"),
     aksesDisiplin(user),
   ]);
-  return { boleh: { buat, ubah, hapus, disiplin: disiplin.ubah }, disiplin };
+  return { boleh: { buat, ubah, hapus, cetak, disiplin: disiplin.ubah }, disiplin };
 }

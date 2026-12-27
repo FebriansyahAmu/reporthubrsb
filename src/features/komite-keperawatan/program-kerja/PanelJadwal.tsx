@@ -1,26 +1,28 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, CircleCheck, CircleDashed, ClipboardPen, FilePlus2 } from "lucide-react";
-import { Badge } from "@/components/shadcn/badge";
-import { Button } from "@/components/shadcn/button";
+import Link from "next/link";
+import { ArrowUpRight, ChevronDown, CircleCheck, CircleDashed, ClipboardPen, FilePlus2, LockKeyhole } from "lucide-react";
+import { Button, buttonVariants } from "@/components/shadcn/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { cn } from "@/lib/cn";
 import { keTeksTanggal } from "@/server/modules/komite-keperawatan/komkep.isian";
 import { BULAN_SINGKAT, kegiatanRahasia, NAMA_BULAN } from "@/server/modules/komite-keperawatan/komkep.proker.aturan";
+import { rentangJam } from "@/server/modules/komite-keperawatan/komkep.rapat.aturan";
 import { JENIS_DOKUMEN, KEADAAN_JADWAL, KELENGKAPAN, type JenisDokumen } from "@/server/modules/komite-keperawatan/komkep.proker.constants";
-import type { BerkasTampil, KegiatanTampil } from "@/server/modules/komite-keperawatan/komkep.proker.service";
+import type { BerkasJadwal, JadwalTampil, KegiatanTampil } from "@/server/modules/komite-keperawatan/komkep.proker.service";
 import { DaftarRiwayat } from "../DaftarRiwayat";
+import { BarisBerkas } from "../dokumen/BarisBerkas";
 import { DokumenDialog, type PilihanTerbatas } from "../dokumen/DokumenDialog";
-import { MenuDokumen } from "../dokumen/MenuDokumen";
 import { TombolUnggah } from "../dokumen/TombolUnggah";
 import { useDokumen } from "../dokumen/useDokumen";
-import { tanggalPanjang, tanggalPendek } from "../tampilan";
+import { PATH_RAPAT } from "../rapat/tampilan";
+import { tanggalPanjang } from "../tampilan";
 import { labelKeadaan, LencanaKeadaan, LencanaLaporan, LencanaTerlambat, TandaJadwal, TandaKelompok, Terkunci } from "./bagian";
 import type { JadwalTerpilih } from "./jadwal";
 import { MenuKegiatan } from "./MenuKegiatan";
 import { PelaksanaanDialog } from "./PelaksanaanDialog";
-import { API_PROKER, IKON_DOKUMEN, type BolehKegiatan } from "./tampilan";
+import { API_PROKER, type BolehKegiatan } from "./tampilan";
 
 /** Satu jadwal: keadaannya, catatan pelaksanaan, kelengkapan berkas, dan riwayatnya. */
 export function PanelJadwal({
@@ -143,6 +145,20 @@ function IsiPanel({
         ) : (
           <>
             <Pelaksanaan terpilih={terpilih} onCatat={bolehCatat ? () => setBuka("catat") : undefined} />
+            {j.rapat ? (
+              <RapatJadwal rapat={j.rapat} />
+            ) : (
+              bolehCatat &&
+              j.catatan === "BELUM" && (
+                <p className="px-4 py-3 text-[13px] text-muted-foreground">
+                  Dijalankan lewat rapat? Hubungkan dari halaman{" "}
+                  <Link href={`${PATH_RAPAT}?tahun=${tahun}`} prefetch={false} className={TAUTAN}>
+                    Rapat
+                  </Link>
+                  , lalu tanggal dan berkasnya terisi dari sana.
+                </p>
+              )
+            )}
             <Berkas terpilih={terpilih} hariIni={hariIni} boleh={boleh} onUnggah={() => setBuka("unggah")} />
             <section>
               <Button
@@ -157,7 +173,7 @@ function IsiPanel({
               {/* Kunci ikut versi dan berkasnya: riwayat dimuat ulang setelah ada perubahan. */}
               {riwayat && (
                 <DaftarRiwayat
-                  key={`${j.versi}-${j.berkas.map((b) => `${b.id}.${b.versi}`).join()}`}
+                  key={`${j.versi}-${j.rapat?.id}-${j.berkas.map((b) => `${b.id}.${b.versi}`).join()}`}
                   url={`${API_PROKER}/jadwal/${j.id}/riwayat`}
                   className="mt-2 mr-4 mb-4 ml-5"
                 />
@@ -191,6 +207,39 @@ function IsiPanel({
 
 const pilihanTerbatas = (k: KegiatanTampil, boleh: BolehKegiatan): PilihanTerbatas =>
   kegiatanRahasia(k) ? "SELALU" : boleh.disiplin ? "PILIHAN" : "TIDAK";
+
+const TAUTAN = "rounded-sm text-foreground underline decoration-border-strong underline-offset-4 outline-none hover:text-primary hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Rapat yang menjalankan jadwal ini. Yang terbatas hanya disebut waktunya. */
+function RapatJadwal({ rapat: r }: { rapat: NonNullable<JadwalTampil["rapat"]> }) {
+  return (
+    <Bagian
+      judul="Rapat"
+      aksi={
+        r.id && (
+          <Link
+            href={`${PATH_RAPAT}/${r.id}`}
+            prefetch={false}
+            data-slot="button"
+            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "pointer-coarse:h-11")}
+          >
+            Buka
+            <span className="sr-only"> {r.judul}</span>
+            <ArrowUpRight data-icon="inline-end" aria-hidden />
+          </Link>
+        )
+      }
+    >
+      <p data-uji="rapat-jadwal" className={cn("flex items-center gap-1.5 wrap-anywhere", !r.id && "text-muted-foreground")}>
+        {!r.id && <LockKeyhole className="size-3.5 shrink-0" aria-hidden />}
+        {r.judul ?? "Rapat terbatas"}
+      </p>
+      <p className="text-[13px] text-muted-foreground">
+        {tanggalPanjang(r.tanggal)}, {rentangJam(r)} WITA
+      </p>
+    </Bagian>
+  );
+}
 
 function Pelaksanaan({ terpilih: { kegiatan: k, jadwal: j }, onCatat }: { terpilih: JadwalTerpilih; onCatat?: () => void }) {
   const belum = j.catatan === "BELUM";
@@ -253,9 +302,11 @@ function Berkas({
   const lengkap = KELENGKAPAN.filter(ada).length;
   const lain = j.berkas.filter((b) => !KELENGKAPAN.includes(b.jenis));
 
-  const aksi = (d: BerkasTampil) => {
-    const bisa = kelola && (boleh.disiplin || !d.terbatas);
+  const aksi = (d: BerkasJadwal) => {
+    // Berkas rapat dikelola di rapatnya; di sini hanya dilihat dan diunduh.
+    const bisa = !d.dariRapat && kelola && (boleh.disiplin || !d.terbatas);
     return {
+      catatan: d.dariRapat ? "dari rapat" : undefined,
       onLihat: () => dok.lihat(d),
       onUbah: boleh.ubah && bisa ? () => dok.ubah({ dokumen: { ...d, kelompok: k.kelompok }, asal, terbatas }) : undefined,
       onHapus: boleh.hapus && bisa ? () => dok.hapus(d) : undefined,
@@ -361,45 +412,5 @@ function Berkas({
       )}
       {dok.dialog}
     </Bagian>
-  );
-}
-
-function BarisBerkas({
-  berkas: b,
-  berjenis = false,
-  onLihat,
-  onUbah,
-  onHapus,
-}: {
-  berkas: BerkasTampil;
-  /** Tulis juga jenisnya (di luar daftar kelengkapan). */
-  berjenis?: boolean;
-  onLihat: () => void;
-  onUbah?: () => void;
-  onHapus?: () => void;
-}) {
-  const Ikon = IKON_DOKUMEN[b.jenis];
-  return (
-    <div data-dokumen={b.id} className={cn("flex items-center gap-1", !berjenis && "-mr-1.5 ml-4")}>
-      <Button
-        variant="ghost"
-        className="h-auto min-w-0 flex-1 shrink justify-start gap-2.5 px-2 py-1 text-left font-normal whitespace-normal pointer-coarse:min-h-11"
-        onClick={onLihat}
-      >
-        <Ikon className="text-muted-foreground" aria-hidden />
-        <span className="min-w-0">
-          <span className="line-clamp-2 leading-snug wrap-anywhere">{b.judul}</span>
-          <span className="block text-xs text-muted-foreground">
-            {[berjenis && JENIS_DOKUMEN[b.jenis], b.nomor && `nomor ${b.nomor}`, tanggalPendek(b.tanggal)].filter(Boolean).join(", ")}
-          </span>
-        </span>
-        {b.terbatas && (
-          <Badge variant="secondary" className="ml-auto">
-            Terbatas
-          </Badge>
-        )}
-      </Button>
-      <MenuDokumen dokumen={b} onLihat={onLihat} onUbah={onUbah} onHapus={onHapus} />
-    </div>
   );
 }

@@ -11,7 +11,7 @@ import { buangBilaBatal } from "./komkep.berkas.service";
 import { keDate, keIso } from "./komkep.dal";
 import { bedaIsian } from "./komkep.isian";
 import type { AksesDisiplin, AktorKegiatan } from "./komkep.jaga";
-import { antrekanPenambahan, kunciDokumen, kunciProker } from "./komkep.kunci";
+import { antrekanPenambahan, kunciDokumen, kunciProker, kunciRapat } from "./komkep.kunci";
 import { kegiatanRahasia, NAMA_BULAN } from "./komkep.proker.aturan";
 import {
   BATAS_PROKER,
@@ -25,12 +25,15 @@ import {
 import { isianDokumen } from "./komkep.proker.isian";
 import type { NilaiDokumenBaru, skemaDokumenUbah } from "./komkep.proker.schema";
 import { DOKUMEN_TERLIHAT, keBerkas, type BerkasTampil } from "./komkep.proker.service";
+import { bisaDitetapkan } from "./komkep.rapat.aturan";
+import { kelompokRapat, type Penyelenggara } from "./komkep.rapat.constants";
+import { bolehKelolaRapat, rapatTerbaca } from "./komkep.rapat.service";
 import type { skemaAlasan } from "./komkep.schema";
 import { idBaru, jalankanKegiatan, naik, pastikanVersi, salahIsi, type Tx } from "./komkep.transaksi";
 
 /**
  * Semua berkas komite. Isinya di STORAGE_DIR, keterangannya di `komkep_dokumen`. Satu berkas
- * punya satu asal (kegiatan, evaluasi, program kerja, atau berdiri sendiri) dan tampil di
+ * punya satu asal (kegiatan, rapat, evaluasi, program kerja, atau berdiri sendiri) dan tampil di
  * sana sekaligus di halaman Dokumen. Yang terbatas diperlakukan seperti tidak ada bagi yang
  * tidak berizin disiplin: di daftar, pencarian, jumlah, dan alamat langsungnya.
  */
@@ -48,7 +51,7 @@ type Asal = {
 type AsalBaru = { tautan: TautanDokumen; tautanId: string; tanggal: string; kelompok: KelompokProker | null };
 
 /** Tempat asal dokumen: harus ada, belum dihapus, dan boleh diisi pengunggahnya. */
-async function periksaAsal(db: Pick<Tx, "komkepProkerJadwal">, d: AsalBaru, aktor: AktorKegiatan): Promise<Asal> {
+async function periksaAsal(db: Pick<Tx, "komkepProkerJadwal" | "komkepRapat">, d: AsalBaru, aktor: AktorKegiatan): Promise<Asal> {
   const hariIni = tanggalHariIniWita();
   if (d.tautan === "") {
     const tahun = Number(d.tanggal.slice(0, 4));
@@ -65,6 +68,13 @@ async function periksaAsal(db: Pick<Tx, "komkepProkerJadwal">, d: AsalBaru, akto
       throw new BusinessRuleError("Berkas kegiatan etik dan disiplin hanya bisa diunggah pemegang izin disiplin.");
     }
     return { tahun: j.kegiatan.tahun, kelompok, terbatas: kegiatanRahasia(j.kegiatan) ? "SELALU" : "PILIHAN" };
+  }
+  if (d.tautan === "RAPAT") {
+    const r = await db.komkepRapat.findFirst({ where: { id: d.tautanId, dihapusAt: null } });
+    if (!r || !rapatTerbaca(r, aktor.disiplin)) throw new NotFoundError("Rapat ini tidak ada. Muat ulang halaman.");
+    if (!bolehKelolaRapat(r, aktor.disiplin)) throw new BusinessRuleError("Berkas rapat ini hanya bisa diunggah pemegang izin disiplin.");
+    // Tahun, subkomite, dan tanda terbatasnya selalu mengikuti rapatnya (ubahRapat menyamakannya).
+    return { tahun: r.tanggal.getUTCFullYear(), kelompok: kelompokRapat(r.penyelenggara as Penyelenggara), terbatas: r.terbatas ? "SELALU" : "TIDAK" };
   }
   const cocok = (d.tautan === "PROKER" ? /^(\d{4})$/ : /^(\d{4})-(0[1-9]|1[0-2])$/).exec(d.tautanId);
   if (!cocok) throw new NotFoundError("Tujuan unggahan ini tidak dikenal. Muat ulang halaman.");
@@ -89,12 +99,15 @@ function periksaIsian(d: { jenis: JenisDokumen; tanggal: string; terbatas: boole
 const nilaiTerbatas = (asal: Asal, pilihan: boolean) => asal.terbatas === "SELALU" || (asal.terbatas === "PILIHAN" && pilihan);
 
 /**
- * Perintah pertama tiap transaksi: yang punya asal mengunci program kerjanya, supaya unggahan
- * dan perubahan jadwal tidak saling menyalip; yang berdiri sendiri mengunci barisnya sendiri.
+ * Perintah pertama tiap transaksi: yang punya asal mengunci rapat atau program kerjanya, supaya
+ * unggahan dan perubahan jadwal tidak saling menyalip; yang berdiri sendiri mengunci barisnya
+ * sendiri, atau antre bila barisnya belum ada (supaya berkas yang sama tidak masuk dua kali).
  */
-async function kunciAsal(tx: Tx, d: { tautan: string; tahun: number; id: string }): Promise<void> {
-  if (d.tautan === "") await kunciDokumen(tx, d.id);
-  else await kunciProker(tx, d.tahun);
+async function kunciAsal(tx: Tx, d: { tautan: string; tautanId: string; tahun: number; id?: string }): Promise<void> {
+  if (d.tautan === "RAPAT") await kunciRapat(tx, d.tautanId);
+  else if (d.tautan !== "") await kunciProker(tx, d.tahun);
+  else if (d.id) await kunciDokumen(tx, d.id);
+  else await antrekanPenambahan(tx);
 }
 
 /** Unggah satu dokumen. Laporan evaluasi yang sudah ada diganti; yang lama tetap tersimpan. */
@@ -115,9 +128,7 @@ export async function unggahDokumen(
   try {
     await simpanBerkas(lokasi, berkas.isi);
     const hasil = await jalankanKegiatan(aktor, async (tx, catat) => {
-      // Dokumen lepas belum punya baris untuk dikunci: antre, supaya berkas yang sama tidak masuk dua kali.
-      if (d.tautan === "") await antrekanPenambahan(tx);
-      else await kunciProker(tx, asalAwal.tahun);
+      await kunciAsal(tx, { tautan: d.tautan, tautanId, tahun: asalAwal.tahun });
       const asal = await periksaAsal(tx, d, aktor);
       periksaIsian(d, d.tautan, asal, aktor);
       const setempat = await tx.komkepDokumen.findMany({
@@ -175,9 +186,18 @@ const TIDAK_ADA = "Dokumen ini tidak ada, sudah diganti, atau sudah dihapus. Mua
 
 async function dokumenAktif(db: Pick<Tx, "komkepDokumen">, id: string, disiplin: AksesDisiplin): Promise<KomkepDokumen & { tautan: TautanDokumen }> {
   const d = await db.komkepDokumen.findFirst({ where: { id, ...DOKUMEN_TERLIHAT(disiplin) } });
-  // Tautan rapat dan disiplin dikelola dari halamannya masing-masing (tahap berikutnya).
+  // Surat keputusan disiplin dikelola dari halaman orangnya (tahap berikutnya).
   if (!d || !(d.tautan in JENIS_PER_TAUTAN)) throw new NotFoundError(TIDAK_ADA);
   return { ...d, tautan: d.tautan as TautanDokumen };
+}
+
+/** Notula yang ditetapkan tanpa isian lengkap bertumpu pada pindaiannya: yang terakhir tidak bisa dilepas. */
+async function pastikanNotulaTersisa(tx: Tx, d: KomkepDokumen) {
+  if (d.tautan !== "RAPAT" || d.jenis !== "NOTULA") return;
+  const r = await tx.komkepRapat.findUnique({ where: { id: d.tautanId }, include: { peserta: true, agenda: true } });
+  if (!r?.ditetapkanAt || bisaDitetapkan(r, false)) return;
+  const lain = await tx.komkepDokumen.count({ where: { tautan: "RAPAT", tautanId: d.tautanId, jenis: "NOTULA", dihapusAt: null, id: { not: d.id } } });
+  if (lain === 0) throw new BusinessRuleError("Notula rapat ini ditetapkan dari pindaian ini. Unggah penggantinya dulu, atau buka notulanya.");
 }
 
 /** Mengubah keterangan dokumen; berkasnya sendiri tidak pernah ditimpa. */
@@ -196,6 +216,7 @@ export async function ubahDokumen(id: string, d: z.output<typeof skemaDokumenUba
     const baru = { ...d, kelompok: asal.kelompok, terbatas: nilaiTerbatas(asal, d.terbatas) };
     const beda = bedaIsian(kini, isianDokumen(baru));
     if (!beda) return { berubah: false };
+    if (baru.jenis !== lama.jenis) await pastikanNotulaTersisa(tx, lama);
     await tx.komkepDokumen.update({
       where: { id },
       data: {
@@ -238,6 +259,7 @@ export async function hapusDokumen(id: string, d: z.output<typeof skemaAlasan>, 
     const lama = await dokumenAktif(tx, id, aktor.disiplin);
     pastikanBolehKelola(lama, aktor);
     pastikanVersi(lama, d.versi);
+    await pastikanNotulaTersisa(tx, lama);
     await tx.komkepDokumen.update({ where: { id }, data: { dihapusAt: new Date(), ...naik } });
     await catat({
       tahun: lama.tahun,
@@ -273,8 +295,8 @@ export async function pulihkanDokumen(id: string, aktor: AktorKegiatan): Promise
       }
       if (setempat.length >= BATAS_PROKER.dokumenPerTautan) throw new BusinessRuleError(`Di asalnya sudah ada ${BATAS_PROKER.dokumenPerTautan} berkas.`);
     }
-    await tx.komkepDokumen.update({ where: { id }, data: { dihapusAt: null, kelompok: asal.kelompok, terbatas, ...naik } });
-    await catat({ tahun: lama.tahun, id, aksi: "DOKUMEN_PULIHKAN", terbatas, rincian: { jenis: lama.jenis, judul: lama.judul } });
+    await tx.komkepDokumen.update({ where: { id }, data: { dihapusAt: null, tahun: asal.tahun, kelompok: asal.kelompok, terbatas, ...naik } });
+    await catat({ tahun: asal.tahun, id, aksi: "DOKUMEN_PULIHKAN", terbatas, rincian: { jenis: lama.jenis, judul: lama.judul } });
   });
 }
 
@@ -285,31 +307,37 @@ export type DokumenTampil = BerkasTampil & {
   kelompok: KelompokProker | null;
   tautan: TautanDokumen;
   asal: { label: string; href: string } | null;
-  /** Tanda terbatasnya tidak bisa dilepas (kegiatan rahasia). */
+  /** Tanda terbatasnya tidak bisa dilepas (kegiatan rahasia, rapat terbatas). */
   selaluTerbatas: boolean;
   /** Boleh mengubah dan menghapusnya (selain izin modulnya). */
   bolehKelola: boolean;
 };
 
 async function lengkapi(dokumen: readonly KomkepDokumen[], disiplin: AksesDisiplin): Promise<DokumenTampil[]> {
-  const idJadwal = dokumen.flatMap((d) => (d.tautan === "JADWAL" ? [d.tautanId] : []));
-  const jadwal = new Map(
-    (await getAppDb().komkepProkerJadwal.findMany({ where: { id: { in: idJadwal } }, include: { kegiatan: true } })).map((j) => [j.id, j]),
-  );
+  const id = (tautan: TautanDokumen) => [...new Set(dokumen.flatMap((d) => (d.tautan === tautan ? [d.tautanId] : [])))];
+  const [barisJadwal, barisRapat] = await Promise.all([
+    getAppDb().komkepProkerJadwal.findMany({ where: { id: { in: id("JADWAL") } }, include: { kegiatan: true } }),
+    // Dokumen rapat terbatas ikut terbatas, jadi judul rapat yang terbaca di sini memang boleh dilihat.
+    getAppDb().komkepRapat.findMany({ where: { id: { in: id("RAPAT") }, ...(!disiplin.lihat && { terbatas: false }) }, select: { id: true, judul: true, terbatas: true } }),
+  ]);
+  const jadwal = new Map(barisJadwal.map((j) => [j.id, j]));
+  const rapat = new Map(barisRapat.map((r) => [r.id, r]));
   const halaman = "/komite-keperawatan/program-kerja";
   return dokumen.map((d) => {
-    const j = jadwal.get(d.tautanId);
+    const j = d.tautan === "JADWAL" ? jadwal.get(d.tautanId) : undefined;
+    const r = d.tautan === "RAPAT" ? rapat.get(d.tautanId) : undefined;
     let asal: DokumenTampil["asal"] = null;
     if (d.tautan === "PROKER") asal = { label: `Program kerja ${d.tahun}`, href: `${halaman}?tahun=${d.tahun}` };
     else if (d.tautan === "EVALUASI") {
       asal = { label: `Evaluasi ${NAMA_BULAN[Number(d.tautanId.slice(5)) - 1]} ${d.tahun}`, href: `${halaman}?tahun=${d.tahun}&tab=evaluasi` };
-    } else if (j) asal = { label: `${j.kegiatan.nama}, ${NAMA_BULAN[j.bulan - 1]}`, href: `${halaman}?tahun=${d.tahun}&jadwal=${j.id}` };
+    } else if (r) asal = { label: r.judul, href: `/komite-keperawatan/rapat/${r.id}` };
+    else if (j) asal = { label: `${j.kegiatan.nama}, ${NAMA_BULAN[j.bulan - 1]}`, href: `${halaman}?tahun=${d.tahun}&jadwal=${j.id}` };
     return {
       ...keBerkas(d),
       kelompok: d.kelompok as KelompokProker | null,
       tautan: d.tautan as TautanDokumen,
       asal,
-      selaluTerbatas: j ? kegiatanRahasia(j.kegiatan) : false,
+      selaluTerbatas: j ? kegiatanRahasia(j.kegiatan) : (r?.terbatas ?? false),
       bolehKelola: bolehKelola(d, disiplin),
     };
   });

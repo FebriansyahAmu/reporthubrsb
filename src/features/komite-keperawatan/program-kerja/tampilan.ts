@@ -29,7 +29,7 @@ export const API_PROKER = "/api/komite-keperawatan/program-kerja";
 export const API_DOKUMEN = "/api/komite-keperawatan/dokumen";
 
 /** Izin pembuka halaman; batas per kegiatan dan per dokumen datang bersama datanya. */
-export type BolehKegiatan = { buat: boolean; ubah: boolean; hapus: boolean; disiplin: boolean };
+export type BolehKegiatan = { buat: boolean; ubah: boolean; hapus: boolean; cetak: boolean; disiplin: boolean };
 
 /** Server menolak karena program kerjanya sudah ditetapkan dan alasannya belum ditulis. */
 export const dimintaAlasan = (e: unknown): boolean =>

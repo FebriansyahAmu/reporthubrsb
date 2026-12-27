@@ -145,7 +145,7 @@ export function DokumenDialog({
       )}
       {terbatas === "SELALU" && (
         <p className="rounded-lg bg-muted px-3 py-2 text-[13px]">
-          Dokumen dari kegiatan ini selalu terbatas: hanya terlihat oleh pemegang izin disiplin, termasuk judulnya.
+          Dokumen ini selalu terbatas karena asalnya terbatas: hanya terlihat oleh pemegang izin disiplin, termasuk judulnya.
         </p>
       )}
       {catatan && <p className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning-ink">{catatan}</p>}

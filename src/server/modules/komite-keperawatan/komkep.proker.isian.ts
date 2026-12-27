@@ -5,6 +5,7 @@
 import { keTeksTanggal } from "./komkep.isian";
 import { BULAN_SINGKAT, catatanPelaksanaan, keTeksBulan, uraiBulan, type DataPelaksanaan } from "./komkep.proker.aturan";
 import { AKSI_KEGIATAN, CATATAN_PELAKSANAAN, JENIS_DOKUMEN, KELOMPOK_PROKER, type AksiKegiatan } from "./komkep.proker.constants";
+import { labelKolomRapat, labelNilaiRapat } from "./komkep.rapat.isian";
 import type { PerubahanTercatat } from "./komkep.riwayat";
 
 export const KOLOM_KEGIATAN = {
@@ -77,7 +78,7 @@ export const isianDokumen = (d: NilaiDokumen): IsianDokumen => ({
 /* ----------------------------------------------------------------- riwayat */
 
 const SEMUA_KOLOM: Record<string, string> = { ...KOLOM_KEGIATAN, ...KOLOM_PELAKSANAAN, ...KOLOM_PENETAPAN, ...KOLOM_DOKUMEN };
-export const labelKolomKegiatan = (kolom: string): string => SEMUA_KOLOM[kolom] ?? kolom;
+const labelKolomKegiatan = (kolom: string): string => SEMUA_KOLOM[kolom] ?? kolom;
 
 /** [4, 5, 6] → "Apr, Mei, Jun". */
 export const teksBulan = (bulan: readonly number[]): string => bulan.map((b) => BULAN_SINGKAT[b - 1]).join(", ");
@@ -103,19 +104,24 @@ export function kalimatKegiatan(aksi: string, rincian: unknown): { aksi: string;
   const r: Record<string, unknown> = rincian && typeof rincian === "object" ? { ...rincian } : {};
   const ubah = r.ubah && typeof r.ubah === "object" ? Object.entries(r.ubah) : [];
   const bulan = teks(r.bulan);
+  // Beberapa kolom rapat senama dengan kolom dokumen, tetapi labelnya berbeda.
+  const rapat = aksi.startsWith("RAPAT_");
+  const [label, nilai] = rapat ? [labelKolomRapat, labelNilaiRapat] : [labelKolomKegiatan, labelNilaiKegiatan];
   const keterangan = [
     teks(r.nama),
     teks(r.jenis) && `${labelNilaiKegiatan("jenis", teks(r.jenis))}: ${teks(r.judul)}`,
     bulan && labelNilaiKegiatan("bulan", bulan),
     typeof r.dari === "number" && `Disalin dari ${r.dari}`,
     teks(r.tanggal) && `Tanggal penetapan ${teks(r.tanggal)}`,
+    teks(r.rapat) && `Rapat tanggal ${teks(r.rapat)}`,
+    teks(r.ringkas),
   ].filter(Boolean);
   return {
     aksi: AKSI_KEGIATAN[aksi as AksiKegiatan] ?? aksi,
     keterangan: [keterangan.join(", "), teks(r.alasan) && `Alasan: ${teks(r.alasan)}`].filter(Boolean).join(". "),
     perubahan: ubah.flatMap(([kolom, v]) =>
       Array.isArray(v)
-        ? [{ kolom: labelKolomKegiatan(kolom), lama: labelNilaiKegiatan(kolom, teks(v[0])), baru: labelNilaiKegiatan(kolom, teks(v[1])) }]
+        ? [{ kolom: label(kolom), lama: nilai(kolom, teks(v[0])), baru: nilai(kolom, teks(v[1])) }]
         : [],
     ),
   };

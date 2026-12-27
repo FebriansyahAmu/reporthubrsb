@@ -802,6 +802,8 @@ model KomkepTenaga {
   unitRangkap KomkepUnit?    @relation("KomkepUnitRangkap", fields: [unitRangkapId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_tenaga_rangkap")
   izin        KomkepIzin[]
   proses      KomkepProses[]
+  rapat       KomkepRapatPeserta[]
+  tindak      KomkepRapatTindak[]
 
   @@index([nama], map: "idx_komkep_tenaga_nama")
   @@index([unitId], map: "idx_komkep_tenaga_unit")
@@ -950,7 +952,7 @@ model KomkepProkerJadwal {
   hasil             String    @default("") @db.VarChar(500)
   hambatan          String    @default("") @db.VarChar(500)
   dicatatAt         DateTime? @map("dicatat_at")
-  /// Rapat yang menjalankannya; tabelnya menyusul (T8).
+  /// Rapat yang menjalankannya (`komkep_rapat.id`), tanpa relasi di DB.
   rapatId           String?   @map("rapat_id") @db.VarChar(30)
   versi             Int       @default(1)
   dihapusAt         DateTime? @map("dihapus_at")
@@ -1000,11 +1002,11 @@ model KomkepDokumen {
   @@map("komkep_dokumen")
 }
 
-/// Riwayat program kerja & dokumen (hanya bertambah), sengaja tanpa relasi.
+/// Riwayat program kerja, dokumen & rapat (hanya bertambah), sengaja tanpa relasi.
 model KomkepKegiatanLog {
   id        Int      @id @default(autoincrement())
   tahun     Int      @db.SmallInt
-  /// PROKER | KEGIATAN | JADWAL | EVALUASI | DOKUMEN
+  /// PROKER | KEGIATAN | JADWAL | DOKUMEN | RAPAT
   objek     String   @db.VarChar(12)
   objekId   String   @map("objek_id") @db.VarChar(30)
   terbatas  Boolean  @default(false)
@@ -1026,6 +1028,104 @@ model KomkepPosisi {
   dibuatAt DateTime @default(now()) @map("dibuat_at")
 
   @@map("komkep_posisi")
+}
+
+/// Rapat komite. Keadaannya dihitung (komkep.rapat.aturan.ts). `ditetapkanAt` terisi = notula terkunci.
+model KomkepRapat {
+  id                 String    @id @db.VarChar(30)
+  judul              String    @db.VarChar(200)
+  /// Kode di komkep.rapat.constants.ts.
+  jenis              String    @db.VarChar(12)
+  /// KOMITE | KREDENSIAL | MUTU | ETIK
+  penyelenggara      String    @db.VarChar(12)
+  /// Isinya hanya untuk pemegang izin disiplin.
+  terbatas           Boolean   @default(false)
+  tanggal            DateTime  @db.Date
+  /// "09:00" (WITA)
+  jamMulai           String    @map("jam_mulai") @db.VarChar(5)
+  /// "" = tidak ditentukan.
+  jamSelesai         String    @default("") @map("jam_selesai") @db.VarChar(5)
+  tempat             String    @default("") @db.VarChar(150)
+  pimpinan           String    @default("") @db.VarChar(255)
+  notulis            String    @default("") @db.VarChar(255)
+  ditetapkanAt       DateTime? @map("ditetapkan_at")
+  ditetapkanOlehId   String?   @map("ditetapkan_oleh_id") @db.VarChar(191)
+  ditetapkanOlehNama String?   @map("ditetapkan_oleh_nama") @db.VarChar(191)
+  dibatalkanAt       DateTime? @map("dibatalkan_at")
+  versi              Int       @default(1)
+  dihapusAt          DateTime? @map("dihapus_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  peserta KomkepRapatPeserta[]
+  agenda  KomkepRapatAgenda[]
+  tindak  KomkepRapatTindak[]
+
+  @@index([tanggal, jamMulai], map: "idx_komkep_rapat_tanggal")
+  @@map("komkep_rapat")
+}
+
+/// Undangan & kehadiran. Nama dan jabatan disalin saat diundang. `tenagaId` null = tamu.
+model KomkepRapatPeserta {
+  id        String  @id @db.VarChar(30)
+  rapatId   String  @map("rapat_id") @db.VarChar(30)
+  tenagaId  String? @map("tenaga_id") @db.VarChar(30)
+  nama      String  @db.VarChar(255)
+  jabatan   String  @default("") @db.VarChar(120)
+  /// "" = belum diisi | HADIR | IZIN | TIDAK
+  kehadiran String  @default("") @db.VarChar(8)
+  urutan    Int     @default(0) @db.SmallInt
+
+  rapat  KomkepRapat   @relation(fields: [rapatId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_rapat_peserta_rapat")
+  tenaga KomkepTenaga? @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_rapat_peserta_tenaga")
+
+  @@unique([rapatId, tenagaId], map: "uq_komkep_rapat_peserta")
+  @@index([tenagaId], map: "idx_komkep_rapat_peserta_tenaga")
+  @@map("komkep_rapat_peserta")
+}
+
+/// Butir agenda beserta pembahasan dan keputusannya.
+model KomkepRapatAgenda {
+  id         String @id @db.VarChar(30)
+  rapatId    String @map("rapat_id") @db.VarChar(30)
+  urutan     Int    @default(0) @db.SmallInt
+  pokok      String @db.VarChar(300)
+  pembahasan String @db.Text
+  keputusan  String @db.Text
+
+  rapat  KomkepRapat         @relation(fields: [rapatId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_rapat_agenda_rapat")
+  tindak KomkepRapatTindak[]
+
+  @@index([rapatId, urutan], map: "idx_komkep_rapat_agenda_rapat")
+  @@map("komkep_rapat_agenda")
+}
+
+/// Tindak lanjut rapat. `selesaiTanggal` terisi = selesai; dicatat tanpa membuka notula.
+model KomkepRapatTindak {
+  id             String    @id @db.VarChar(30)
+  rapatId        String    @map("rapat_id") @db.VarChar(30)
+  /// null = di luar butir agenda.
+  agendaId       String?   @map("agenda_id") @db.VarChar(30)
+  urutan         Int       @default(0) @db.SmallInt
+  uraian         String    @db.VarChar(500)
+  pjTenagaId     String?   @map("pj_tenaga_id") @db.VarChar(30)
+  pjNama         String    @map("pj_nama") @db.VarChar(255)
+  target         DateTime  @db.Date
+  selesaiTanggal DateTime? @map("selesai_tanggal") @db.Date
+  catatan        String    @default("") @db.VarChar(500)
+  versi          Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  rapat  KomkepRapat        @relation(fields: [rapatId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_rapat_tindak_rapat")
+  agenda KomkepRapatAgenda? @relation(fields: [agendaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_rapat_tindak_agenda")
+  pj     KomkepTenaga?      @relation(fields: [pjTenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_rapat_tindak_pj")
+
+  @@index([rapatId, urutan], map: "idx_komkep_rapat_tindak_rapat")
+  @@index([agendaId], map: "idx_komkep_rapat_tindak_agenda")
+  @@index([pjTenagaId], map: "idx_komkep_rapat_tindak_pj")
+  @@index([selesaiTanggal, target], map: "idx_komkep_rapat_tindak_target")
+  @@map("komkep_rapat_tindak")
 }
 
 // ============================================================================

@@ -80,6 +80,10 @@ type BarisJadwal = BarisKegiatan["jadwal"][number];
 /** Kelompok menurut urutan tampilnya, lalu urutan di dalam kelompok (urutan sort dipertahankan). */
 const urutKelompok = <T extends { kelompok: string }>(k: readonly T[]) => DAFTAR_KELOMPOK.flatMap((g) => k.filter((x) => x.kelompok === g));
 
+/** Rapat yang menjalankan jadwal; judul dan alamatnya hanya bagi yang boleh membukanya. */
+export type RapatJadwal = { id: string | null; judul: string | null; tanggal: string; jamMulai: string; jamSelesai: string };
+export type BerkasJadwal = BerkasTampil & { /** Diunggah di rapatnya, dikelola dari sana. */ dariRapat: boolean };
+
 function susunJadwal(k: BarisKegiatan, j: BarisJadwal, dokumen: DokumenTahun, disiplin: AksesDisiplin, hariIni: string) {
   const data = { mulai: keIso(j.mulai), selesai: keIso(j.selesai), nihil: j.nihil, tidakDilaksanakan: j.tidakDilaksanakan };
   const keadaan = keadaanJadwal(data, k.tahun, j.bulan, hariIni);
@@ -95,7 +99,8 @@ function susunJadwal(k: BarisKegiatan, j: BarisJadwal, dokumen: DokumenTahun, di
       hambatan: "",
       terlambat: false,
       laporan: null,
-      berkas: [],
+      rapat: null as RapatJadwal | null,
+      berkas: [] as BerkasJadwal[],
       disamarkan: true,
     };
   }
@@ -112,7 +117,11 @@ function susunJadwal(k: BarisKegiatan, j: BarisJadwal, dokumen: DokumenTahun, di
     hambatan: j.hambatan,
     terlambat: keadaan === "SELESAI" && terlambatDilaksanakan(data.mulai, k.tahun, j.bulan),
     laporan: laporanTerbaca ? laporanKegiatan(data, dokumen.berlaporan.has(j.id), hariIni) : null,
-    berkas: dokumen.berkas("JADWAL", j.id),
+    rapat: (j.rapatId && dokumen.rapat.get(j.rapatId)) || null,
+    berkas: [
+      ...dokumen.berkas("JADWAL", j.id).map((b): BerkasJadwal => ({ ...b, dariRapat: false })),
+      ...(j.rapatId ? dokumen.berkas("RAPAT", j.rapatId) : []).map((b): BerkasJadwal => ({ ...b, dariRapat: true })),
+    ],
     disamarkan: false,
   };
 }
@@ -134,17 +143,39 @@ export type KegiatanTampil = {
 };
 
 type DokumenTahun = {
-  /** Berkas yang boleh dilihat pembacanya: ("JADWAL", id), ("EVALUASI", "2027-08"), ("PROKER", "2027"). */
-  berkas: (tautan: "PROKER" | "JADWAL" | "EVALUASI", id: string) => BerkasTampil[];
+  /** Berkas yang boleh dilihat pembacanya: ("JADWAL", id), ("RAPAT", id), ("EVALUASI", "2027-08"), ("PROKER", "2027"). */
+  berkas: (tautan: "PROKER" | "JADWAL" | "EVALUASI" | "RAPAT", id: string) => BerkasTampil[];
   /** Jadwal yang sudah berlaporan, termasuk yang laporannya terbatas. */
   berlaporan: ReadonlySet<string>;
+  /** Rapat yang dirujuk jadwal tahun itu, menurut ID-nya. */
+  rapat: ReadonlyMap<string, RapatJadwal>;
 };
 
-async function bacaDokumenTahun(tahun: number, disiplin: AksesDisiplin): Promise<DokumenTahun> {
-  const semua = await getAppDb().komkepDokumen.findMany({
-    where: { tahun, tautan: { in: ["PROKER", "JADWAL", "EVALUASI"] }, dihapusAt: null },
-    orderBy: [{ tanggal: "asc" }, { createdAt: "asc" }],
-  });
+async function bacaRapatJadwal(id: string[], disiplin: AksesDisiplin): Promise<DokumenTahun["rapat"]> {
+  if (id.length === 0) return new Map();
+  const rapat = await getAppDb().komkepRapat.findMany({ where: { id: { in: id }, dihapusAt: null } });
+  return new Map(
+    rapat.map((r) => {
+      const terbaca = !r.terbatas || disiplin.lihat;
+      return [r.id, { id: terbaca ? r.id : null, judul: terbaca ? r.judul : null, tanggal: keIso(r.tanggal)!, jamMulai: r.jamMulai, jamSelesai: r.jamSelesai }];
+    }),
+  );
+}
+
+async function bacaDokumenTahun(tahun: number, idRapat: string[], disiplin: AksesDisiplin): Promise<DokumenTahun> {
+  const [semua, rapat] = await Promise.all([
+    getAppDb().komkepDokumen.findMany({
+      where: {
+        dihapusAt: null,
+        OR: [
+          { tahun, tautan: { in: ["PROKER", "JADWAL", "EVALUASI"] } },
+          { tautan: "RAPAT", tautanId: { in: idRapat } },
+        ],
+      },
+      orderBy: [{ tanggal: "asc" }, { createdAt: "asc" }],
+    }),
+    bacaRapatJadwal(idRapat, disiplin),
+  ]);
   const peta = Map.groupBy(
     semua.filter((d) => disiplin.lihat || !d.terbatas),
     (d) => `${d.tautan}:${d.tautanId}`,
@@ -152,6 +183,7 @@ async function bacaDokumenTahun(tahun: number, disiplin: AksesDisiplin): Promise
   return {
     berkas: (tautan, id) => (peta.get(`${tautan}:${id}`) ?? []).map(keBerkas),
     berlaporan: new Set(semua.filter((d) => d.tautan === "JADWAL" && d.jenis === "LAPORAN").map((d) => d.tautanId)),
+    rapat,
   };
 }
 
@@ -168,7 +200,8 @@ async function hitungPerubahan(tahun: number, sejak: Date | null): Promise<numbe
 export async function bacaProker(tahun: number, disiplin: AksesDisiplin, hariIni = tanggalHariIniWita()) {
   const p = await bacaBaris(tahun);
   if (!p) return null;
-  const [dokumen, perubahan] = await Promise.all([bacaDokumenTahun(tahun, disiplin), hitungPerubahan(tahun, p.ditetapkanAt)]);
+  const idRapat = p.kegiatan.flatMap((k) => k.jadwal.flatMap((j) => j.rapatId ?? []));
+  const [dokumen, perubahan] = await Promise.all([bacaDokumenTahun(tahun, idRapat, disiplin), hitungPerubahan(tahun, p.ditetapkanAt)]);
   const baris = urutKelompok(p.kegiatan);
   const kegiatan = baris.map(
     (k): KegiatanTampil => ({
@@ -261,9 +294,9 @@ export async function ringkasProker(disiplin: AksesDisiplin): Promise<RingkasPro
 
 /* ----------------------------------------------------------------- riwayat */
 
-const BATAS_RIWAYAT = 200;
+export const BATAS_RIWAYAT = 200;
 
-const keRiwayat = (l: { id: number; aksi: string; rincian: unknown; aktorNama: string; createdAt: Date }) => ({
+export const keRiwayat = (l: { id: number; aksi: string; rincian: unknown; aktorNama: string; createdAt: Date }) => ({
   id: l.id,
   ...kalimatKegiatan(l.aksi, l.rincian),
   oleh: l.aktorNama,
