@@ -480,21 +480,21 @@ export const MODULES: readonly AppModule[] = [
   {
     key: MODUL_KOMKEP_KEGIATAN,
     group: "Komite Keperawatan",
-    label: "Program Kerja & Dokumen",
-    description: "Jadwal kegiatan setahun, pelaksanaannya, evaluasi bulanan, dan semua berkas komite",
+    label: "Program Kerja, Rapat & Dokumen",
+    description: "Jadwal kegiatan setahun dan pelaksanaannya, rapat dan notulanya, evaluasi bulanan, dan semua berkas komite",
     icon: CalendarRange,
     navHref: "/komite-keperawatan/program-kerja",
-    apiPrefixes: ["/api/komite-keperawatan/program-kerja", "/api/komite-keperawatan/dokumen"],
-    actions: ["view", "create", "update", "delete"],
+    apiPrefixes: ["/api/komite-keperawatan/program-kerja", "/api/komite-keperawatan/rapat", "/api/komite-keperawatan/dokumen"],
+    actions: ["view", "create", "update", "delete", "print"],
     order: 89.45,
   },
   {
     key: MODUL_KOMKEP_DISIPLIN,
     group: "Komite Keperawatan",
     label: "Etik & Disiplin (terbatas)",
-    description: "Melihat dan mengelola dokumen terbatas serta rincian kasus etik di Program Kerja & Dokumen",
+    description: "Melihat dan mengelola rapat dan dokumen terbatas serta rincian kasus etik di Program Kerja, Rapat & Dokumen",
     icon: Scale,
-    // Bukan halaman sendiri: menambah isi yang terlihat di Program Kerja dan Dokumen.
+    // Bukan halaman sendiri: menambah isi yang terlihat di Program Kerja, Rapat, dan Dokumen.
     apiPrefixes: [],
     actions: ["view", "update"],
     order: 89.5,

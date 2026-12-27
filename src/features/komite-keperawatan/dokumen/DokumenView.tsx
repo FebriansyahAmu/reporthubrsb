@@ -61,7 +61,7 @@ export function DokumenView({ dokumen, tahun, hariIni, boleh }: { dokumen: Dokum
             </EmptyMedia>
             <EmptyTitle>Belum ada dokumen {tahun}</EmptyTitle>
             <EmptyDescription>
-              SK, surat, dan laporan yang diunggah di sini, di jadwal kegiatan, atau di evaluasi bulanan terkumpul di halaman ini.
+              SK, surat, dan laporan yang diunggah di sini, di jadwal kegiatan, di evaluasi bulanan, atau di rapat terkumpul di halaman ini.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -84,7 +84,7 @@ export function DokumenView({ dokumen, tahun, hariIni, boleh }: { dokumen: Dokum
               maxLength={80}
               onChange={(e) => setCari(e.target.value)}
               placeholder="Judul, nomor, atau kegiatan"
-              aria-label="Cari judul, nomor, atau nama kegiatan"
+              aria-label="Cari judul, nomor, nama kegiatan, atau rapat"
               autoComplete="off"
               spellCheck={false}
             />
@@ -239,7 +239,7 @@ export function UnggahDokumen({ hariIni, disiplin }: { hariIni: string; disiplin
       {buka && (
         <DokumenDialog
           judul="Unggah dokumen"
-          keterangan="Untuk SK, surat, dan dokumen lain di luar kegiatan. Berkas kegiatan diunggah dari jadwalnya di Program Kerja."
+          keterangan="Untuk SK, surat, dan dokumen lain di luar kegiatan. Berkas kegiatan diunggah dari jadwalnya di Program Kerja, dan berkas rapat dari halaman rapatnya."
           asal={{ tautan: "", tautanId: "" }}
           terbatas={disiplin ? "PILIHAN" : "TIDAK"}
           etik={disiplin}

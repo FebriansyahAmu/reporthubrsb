@@ -23,6 +23,21 @@ export async function kunciDokumen(tx: Prisma.TransactionClient, id: string): Pr
   await tx.$queryRaw`SELECT id FROM komkep_dokumen WHERE id = ${id} FOR UPDATE`;
 }
 
+/**
+ * Perubahan atas satu rapat beserta isi dan berkasnya. Mengembalikan tahunnya tanpa membentuk
+ * snapshot, jadi masih boleh disusul `kunciProkerBilaAda`. Urutannya selalu rapat dulu.
+ */
+export async function kunciRapat(tx: Prisma.TransactionClient, id: string): Promise<number> {
+  const ada = await tx.$queryRaw<{ tahun: number }[]>`SELECT YEAR(tanggal) AS tahun FROM komkep_rapat WHERE id = ${id} AND dihapus_at IS NULL FOR UPDATE`;
+  if (ada.length === 0) throw new NotFoundError("Rapat ini tidak ada. Muat ulang halaman.");
+  return Number(ada[0].tahun);
+}
+
+/** Rapat yang mengubah jadwal program kerja; tahunnya boleh belum punya program kerja. */
+export async function kunciProkerBilaAda(tx: Prisma.TransactionClient, tahun: readonly number[]): Promise<void> {
+  for (const t of [...new Set(tahun)].sort((a, b) => a - b)) await tx.$queryRaw`SELECT tahun FROM komkep_proker WHERE tahun = ${t} FOR UPDATE`;
+}
+
 /** Semua perubahan atas satu program kerja: kegiatan, jadwal, pelaksanaan, dan berkasnya. */
 export async function kunciProker(tx: Prisma.TransactionClient, tahun: number) {
   const ada = await tx.$queryRaw<unknown[]>`SELECT tahun FROM komkep_proker WHERE tahun = ${tahun} FOR UPDATE`;

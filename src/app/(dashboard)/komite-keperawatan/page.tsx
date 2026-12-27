@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/shadcn/button";
 import { BelumAdaData } from "@/features/komite-keperawatan/BelumAdaData";
 import { DasborView } from "@/features/komite-keperawatan/dasbor/DasborView";
 import { KartuProker } from "@/features/komite-keperawatan/dasbor/KartuProker";
+import { KartuRapat } from "@/features/komite-keperawatan/dasbor/KartuRapat";
 import { SaringDasbor } from "@/features/komite-keperawatan/dasbor/SaringDasbor";
 import { PATH_TENAGA } from "@/features/komite-keperawatan/daftar/saring";
 import { tanggalPanjang } from "@/features/komite-keperawatan/tampilan";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { MODUL_KOMKEP, MODUL_KOMKEP_KEGIATAN, MODUL_KOMKEP_TENAGA } from "@/server/modules/komite-keperawatan/komkep.constants";
 import { aksesDisiplin } from "@/server/modules/komite-keperawatan/komkep.jaga";
 import { ringkasProker } from "@/server/modules/komite-keperawatan/komkep.proker.service";
+import { ringkasRapat } from "@/server/modules/komite-keperawatan/komkep.rapat.service";
 import { dasborKomkep } from "@/server/modules/komite-keperawatan/komkep.service";
 import { hasModule, requireModule } from "@/server/rbac/guard";
 
@@ -23,8 +25,8 @@ type Cari = Promise<Record<string, string | string[] | undefined>>;
 
 /**
  * Dashboard kredensialing (PRD §8.1). Angka saja; nama di "Paling dekat berakhir"
- * hanya untuk pemegang `komite-keperawatan.tenaga`, dan kartu program kerja untuk pemegang
- * `komite-keperawatan.kegiatan`. Saringan profesi & unit di alamat.
+ * hanya untuk pemegang `komite-keperawatan.tenaga`, dan kartu program kerja serta rapat untuk
+ * pemegang `komite-keperawatan.kegiatan`. Saringan profesi & unit di alamat.
  */
 export default async function KomiteKeperawatanPage({ searchParams }: { searchParams: Cari }) {
   const user = await requireModule(MODUL_KOMKEP);
@@ -34,9 +36,9 @@ export default async function KomiteKeperawatanPage({ searchParams }: { searchPa
     hasModule(user, MODUL_KOMKEP_TENAGA, "create"),
     hasModule(user, MODUL_KOMKEP_KEGIATAN),
   ]);
-  const [d, proker] = await Promise.all([
+  const [d, kegiatan] = await Promise.all([
     dasborKomkep({ get: (k) => (typeof sp[k] === "string" ? sp[k] : null) }, { sertakanNama: bolehDaftar }),
-    bolehKegiatan ? aksesDisiplin(user).then(ringkasProker) : null,
+    bolehKegiatan ? aksesDisiplin(user).then((disiplin) => Promise.all([ringkasProker(disiplin), ringkasRapat(disiplin)])) : null,
   ]);
 
   return (
@@ -57,7 +59,12 @@ export default async function KomiteKeperawatanPage({ searchParams }: { searchPa
           ) : undefined
         }
       />
-      {proker && <KartuProker r={proker} />}
+      {kegiatan && (
+        <>
+          <KartuProker r={kegiatan[0]} />
+          <KartuRapat r={kegiatan[1]} />
+        </>
+      )}
       {d.totalSemua > 0 ? (
         <>
           <SaringDasbor saring={d.saring} opsiUnit={d.opsiUnit} />

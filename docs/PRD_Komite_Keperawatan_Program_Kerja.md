@@ -9,7 +9,7 @@
 | Bahan | Program Kerja Komite Keperawatan dan Kebidanan 2026, terutama Poin M (jadwal) dan Poin N (evaluasi dan pelaporan) |
 | Halaman | `/komite-keperawatan/program-kerja` dan `/komite-keperawatan/dokumen` |
 | Data | Database `reporthub` dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
-| Status | **T7 selesai dibuat dan diuji**, belum dirilis. Bagian yang bergantung pada rapat dan tindakan disiplin menyusul di T8 dan T9. K14–K20 di [§14](#14-keputusan-yang-dibutuhkan) masih memakai usulan. |
+| Status | **T7 selesai dibuat dan diuji**, belum dirilis. Hubungan ke rapat selesai dibuat di T8. Bagian yang bergantung pada tindakan disiplin menyusul di T9. K14–K20 di [§14](#14-keputusan-yang-dibutuhkan) masih memakai usulan. |
 
 Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–13 untuk pengembang.
 
@@ -278,7 +278,7 @@ Capaian menghitung **jadwal kegiatan**, bukan jumlah orang. Evaluasi kinerja tri
 4. Setelah ditetapkan, menambah, memindah, atau menghapus jadwal wajib beralasan. Layar menyebut "3 perubahan sejak ditetapkan" dan bisa dibuka rinciannya. Tahun yang sudah ditetapkan tidak bisa diisi salinan tahun lain.
 5. Jadwal yang sudah punya catatan pelaksanaan, hambatan, atau berkas tidak bisa dihapus. Hambatan bisa ditulis selagi jadwalnya belum dilaksanakan; keadaannya tidak berubah.
 6. Menetapkan tidak menunggu lembar direktur. Selama belum ada, layar menampilkan "Penetapan direktur belum diunggah".
-7. Pelaksanaan bisa dihubungkan ke satu rapat. Tanggalnya terisi dari rapat itu, dan berkas rapat ikut dihitung sehingga tidak diunggah dua kali. Satu rapat boleh melayani beberapa jadwal.
+7. Pelaksanaan bisa dihubungkan ke satu rapat, dari halaman rapatnya. Tanggalnya terisi dari rapat itu setelah rapatnya berlangsung, dan berkas rapat ikut dihitung sehingga tidak diunggah dua kali. Satu rapat boleh melayani beberapa jadwal. Bila rapatnya dipindah, dibatalkan, atau hubungannya dilepas, tanggal yang terisi darinya ikut disesuaikan; tanggal yang dicatat orang tidak diubah. Kegiatan yang hanya berjalan bila terjadi kasus hanya bisa dihubungkan ke rapat terbatas.
 8. RTL dari sebuah kegiatan dicatat sebagai Tindak lanjut pada rapat yang membahasnya, dengan batas bawaan 1 bulan (Poin L).
 9. Isian hasil dan hambatan paling panjang 500 huruf, dengan peringatan agar tidak menulis nama pasien, nama petugas yang diperiksa, atau rincian kasus etik.
 10. Dua orang yang mengubah jadwal yang sama ditangani seperti data tenaga: yang kalah cepat diberi tahu dan isiannya tidak hilang.
@@ -457,7 +457,7 @@ Program Kerja, Rapat, dan Dokumen dikerjakan orang yang sama, jadi memakai satu 
 
 | Modul (`key`) | Aksi | Membuka |
 | --- | --- | --- |
-| `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete | Program Kerja, Rapat, dan Dokumen |
+| `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete, print | Program Kerja, Rapat, dan Dokumen; print = cetak notula dan daftar hadir (T8) |
 | `komite-keperawatan.disiplin` (**baru**, dari PRD Rapat) | view, update. Aksi lainnya ditambah di T9. | Dokumen dan rapat terbatas, tindakan disiplin |
 
 | | Lihat | Catat pelaksanaan dan unggah | Tetapkan dan ubah jadwal | Dokumen terbatas |
@@ -553,11 +553,11 @@ Program kerja didahulukan karena tahun 2027 segera dimulai dan tahap ini tidak m
 | Tahap | Branch | Isi | Bergantung pada |
 | --- | --- | --- | --- |
 | **T7** Program kerja dan dokumen (selesai dibuat) | `feat/komkep-program-kerja` | 5 tabel di §10 dan `komkep_posisi`, izin `.kegiatan` dan `.disiplin` (untuk dokumen terbatas), kedua tab, halaman Dokumen, kartu dashboard, isi proker 2026, penyimpanan posisi akhir tahun | K12 |
-| **T8** Rapat | `feat/komkep-rapat` | PRD Rapat §8, dan hubungan rapat ke jadwal proker | T7, K10 |
+| **T8** Rapat (selesai dibuat) | `feat/komkep-rapat` | PRD Rapat §8, dan hubungan rapat ke jadwal proker | T7, K10 |
 | **T9** Disiplin | `feat/komkep-disiplin` | PRD Rapat §7 | T7, K5, K6 |
 | **T10** Laporan tahunan | `feat/komkep-laporan` | PRD Rapat §6, termasuk bagian Program kerja | T7–T9, K11 |
 
-- Pada T7, tombol hubungkan ke rapat belum ada. Undangan, daftar hadir, dan berkas lain diunggah langsung di panel jadwal.
+- Hubungan ke rapat ada sejak T8 dan diatur dari halaman rapat. Undangan, daftar hadir, dan berkas lain tetap bisa diunggah langsung di panel jadwal.
 - Kartu dashboard: kegiatan bulan ini, yang terlewat, yang perlu laporan, dan laporan evaluasi yang belum ada.
 - **Saat rilis T7:** jalankan `migrate-komite-keperawatan.mjs` (membuat tabel sekaligus mengisi proker 2026 sebagai draf), lalu berikan izin `.kegiatan` dan `.disiplin` ke peran yang disepakati di §9. Pastikan folder berkas ikut dicadangkan.
 

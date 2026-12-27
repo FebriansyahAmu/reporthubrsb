@@ -359,7 +359,8 @@ Tiap tahap selesai = `tsc`, ESLint, dan unit test hijau, uji API dan layar lolos
 | **T5** (sebagian) | Unggah scan SIP (selesai 22 Desember 2026); ekspor Excel/PDF dan pengingat di lonceng notifikasi (belum) | Laporan dan pengingat |
 | **T6** | Kredensial klinis (kewenangan klinis, surat penugasan) | Menunggu formulir resmi |
 | **T7** (selesai dibuat 27 Desember 2026, belum dirilis) | Program kerja tahunan, evaluasi bulanan, dan halaman Dokumen | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md) |
-| **T8–T10** (rancangan) | Rapat, tindakan disiplin, dan laporan tahunan beserta ekspornya | [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md) |
+| **T8** (selesai dibuat 27 Desember 2026, belum dirilis) | Rapat: jadwal, peserta, hasil, tindak lanjut, dokumen, cetak notula dan daftar hadir, hubungan ke program kerja | [PRD Rapat §8](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#8-fitur-3-rapat) |
+| **T9–T10** (rancangan) | Tindakan disiplin, dan laporan tahunan beserta ekspornya | [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md) |
 
 ---
 

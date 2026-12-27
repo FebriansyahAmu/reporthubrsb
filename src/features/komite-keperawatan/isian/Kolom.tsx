@@ -99,8 +99,10 @@ export function Kolom<T extends Teks>({
 export function KolomTeks<T extends Teks>({
   saran,
   inputMode,
+  maxLength,
+  autoFocus,
   ...kolom
-}: DasarKolom<T> & { saran?: readonly string[] } & Pick<ComponentProps<"input">, "inputMode">) {
+}: DasarKolom<T> & { saran?: readonly string[] } & Pick<ComponentProps<"input">, "inputMode" | "maxLength" | "autoFocus">) {
   const { f, kolom: k, wajib } = kolom;
   const idSaran = useId();
   return (
@@ -114,6 +116,8 @@ export function KolomTeks<T extends Teks>({
             onChange={(e) => f.ubah(k, e.target.value)}
             required={wajib}
             inputMode={inputMode}
+            maxLength={maxLength}
+            autoFocus={autoFocus}
             list={saran && idSaran}
             // Data orang lain: jangan ditawari isian milik pemakai komputer ini.
             autoComplete="off"
@@ -133,12 +137,27 @@ export function KolomTeks<T extends Teks>({
   );
 }
 
-export function KolomParagraf<T extends Teks>(kolom: DasarKolom<T>) {
+export function KolomParagraf<T extends Teks>({
+  rows = 2,
+  maxLength,
+  autoFocus,
+  ...kolom
+}: DasarKolom<T> & Pick<ComponentProps<"textarea">, "rows" | "maxLength" | "autoFocus">) {
   const { f, kolom: k, wajib } = kolom;
   return (
     <Kolom {...kolom}>
       {(a) => (
-        <Textarea {...a} name={k} value={f.nilai[k]} onChange={(e) => f.ubah(k, e.target.value)} required={wajib} rows={2} className="max-h-60" />
+        <Textarea
+          {...a}
+          name={k}
+          value={f.nilai[k]}
+          onChange={(e) => f.ubah(k, e.target.value)}
+          required={wajib}
+          rows={rows}
+          maxLength={maxLength}
+          autoFocus={autoFocus}
+          className={cn("max-h-60", rows === 1 && "min-h-9")}
+        />
       )}
     </Kolom>
   );

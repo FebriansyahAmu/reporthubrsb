@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ClipboardPen } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { apiPatch } from "@/lib/api-client";
+import { keTeksTanggal } from "@/server/modules/komite-keperawatan/komkep.isian";
 import { NAMA_BULAN } from "@/server/modules/komite-keperawatan/komkep.proker.aturan";
 import { BATAS_LAPORAN_HARI, CATATAN_PELAKSANAAN } from "@/server/modules/komite-keperawatan/komkep.proker.constants";
 import { isianPelaksanaan, KOLOM_PELAKSANAAN, labelNilaiKegiatan, type IsianPelaksanaan } from "@/server/modules/komite-keperawatan/komkep.proker.isian";
@@ -34,11 +35,10 @@ export function PelaksanaanDialog({
   const router = useRouter();
   const baru = jadwal.catatan === "BELUM";
   const bulan = NAMA_BULAN[jadwal.bulan - 1];
+  const { rapat } = jadwal;
   const f = useIsian<IsianPelaksanaan>({
-    awal: {
-      ...isianPelaksanaan({ ...jadwal, nihil: jadwal.catatan === "NIHIL", tidakDilaksanakan: jadwal.catatan === "TIDAK" }),
-      ...(baru && { catatan: "SELESAI" }),
-    },
+    awal: isianPelaksanaan({ ...jadwal, nihil: jadwal.catatan === "NIHIL", tidakDilaksanakan: jadwal.catatan === "TIDAK" }),
+    saran: baru ? { catatan: "SELESAI", ...(rapat && rapat.tanggal <= hariIni && { mulai: keTeksTanggal(rapat.tanggal) }) } : undefined,
     versi: jadwal.versi,
     teksNilai: labelNilaiKegiatan,
     kirim: async (nilai, versi) => {
@@ -56,9 +56,10 @@ export function PelaksanaanDialog({
   const { catatan } = f.nilai;
   const opsi = {
     SELESAI: CATATAN_PELAKSANAAN.SELESAI,
-    ...(kegiatan.bersyarat && { NIHIL: CATATAN_PELAKSANAAN.NIHIL }),
+    // Yang dijalankan lewat rapat tidak bisa nihil; hubungannya dilepas dulu di halaman rapatnya.
+    ...(kegiatan.bersyarat && !rapat && { NIHIL: CATATAN_PELAKSANAAN.NIHIL }),
     BELUM: CATATAN_PELAKSANAAN.BELUM,
-    TIDAK: CATATAN_PELAKSANAAN.TIDAK,
+    ...(!rapat && { TIDAK: CATATAN_PELAKSANAAN.TIDAK }),
   };
   // Tanggal pelaksanaan harus di tahun program kerjanya dan tidak setelah hari ini.
   const batas = { dari: `${tahun}-01-01`, sampai: hariIni < `${tahun}-12-31` ? hariIni : `${tahun}-12-31` };

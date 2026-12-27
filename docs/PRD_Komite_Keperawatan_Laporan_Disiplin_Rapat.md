@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| Versi | 0.2 (draf untuk disetujui), 27 Desember 2026. Diselaraskan dengan PRD Program Kerja: menu, izin, tabel, dan urutan tahap. |
+| Versi | 0.3, 27 Desember 2026. Bagian Rapat (§8) disesuaikan dengan yang selesai dibuat. Versi 0.2 diselaraskan dengan PRD Program Kerja. |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Induk | [PRD Modul Komite Keperawatan](PRD_Modul_Komite_Keperawatan.md). Dokumen ini menambah tahap T8, T9, dan T10. |
 | Pasangan | [PRD Program Kerja dan Dokumen](PRD_Komite_Keperawatan_Program_Kerja.md), tahap T7 |
 | Halaman | `/komite-keperawatan/laporan`, `/komite-keperawatan/rapat`, dan tambahan di `/komite-keperawatan/tenaga` |
 | Data | Database `reporthub` (7 tabel baru `komkep_*` di sini, 5 lainnya di PRD Program Kerja) dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
-| Status | Belum dikerjakan. Menunggu keputusan K12, lalu K5 dan K6 sebelum tahap disiplin, di [§14](#14-keputusan-yang-dibutuhkan). |
+| Status | **T8 Rapat selesai dibuat dan diuji**, belum dirilis; K10 memakai usulan. T9 menunggu keputusan K5 dan K6 di [§14](#14-keputusan-yang-dibutuhkan). T10 belum dikerjakan. |
 
 Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–13 untuk pengembang.
 
@@ -419,15 +419,17 @@ Dashboard mendapat satu kartu: rapat terdekat, rapat yang perlu hasil, dan tinda
 
 1. **Jenis rapat** (K10): Rutin, Pleno, Program kerja, Evaluasi tahunan, Khusus. **Penyelenggara**: Komite, Subkomite Kredensial, Subkomite Mutu Profesi, atau Subkomite Etik dan Disiplin.
 2. Jadwal berulang membuat rapat yang berdiri sendiri, paling banyak 12 sekali buat. Mengubah atau membatalkan satu rapat tidak mengubah yang lain.
-3. Memindahkan tanggal atau membatalkan rapat wajib beralasan. Tanggal lama tersimpan di riwayat.
+3. Memindahkan tanggal atau membatalkan rapat wajib beralasan. Tanggal lama tersimpan di riwayat. Rapat yang sudah berisi hasil tidak bisa dipindah ke setelah hari ini, dan tidak bisa dipindah melewati target atau tanggal selesai tindak lanjutnya.
 4. Peserta dipilih dari daftar tenaga atau diketik (nama dan jabatan) untuk tamu. Nama dan jabatannya disalin ke rapat, sehingga notula lama tidak berubah bila orangnya pindah.
-5. **Notula bisa ditetapkan** bila notulis dan kehadiran sudah diisi dan setiap butir agenda punya pembahasan, **atau** bila pindaian notula bertanda tangan sudah diunggah.
-6. Setelah ditetapkan, notula dan kehadiran terkunci. Membukanya kembali wajib beralasan dan tercatat. Dokumen dan perkembangan tindak lanjut tetap bisa ditambah tanpa membuka notula.
+5. **Notula bisa ditetapkan** bila notulis dan kehadiran sudah diisi dan setiap butir agenda punya pembahasan, **atau** bila pindaian notula bertanda tangan sudah diunggah. Pindaian yang menjadi satu-satunya dasar penetapan tidak bisa dihapus sebelum ada penggantinya.
+6. Setelah ditetapkan, notula dan kehadiran terkunci. Membukanya kembali wajib beralasan dan tercatat. Dokumen dan perkembangan tindak lanjut tetap bisa ditambah tanpa membuka notula. Setiap penetapan menyimpan salinan isinya di riwayat.
 7. Kuorum hanya keterangan, tidak menghalangi penyimpanan. Usulan batasnya lebih dari separuh peserta diundang (K10).
-8. Tindak lanjut wajib punya uraian, penanggung jawab, dan target. Targetnya terisi 1 bulan sejak rapat, sesuai Poin L program kerja, dan bisa diubah. Keadaannya dihitung: Selesai, Terlambat, atau Berjalan.
+8. Tindak lanjut wajib punya uraian, penanggung jawab, dan target. Targetnya terisi 1 bulan sejak rapat, sesuai Poin L program kerja, dan bisa diubah. Keadaannya dihitung: Selesai, Terlambat, atau Berjalan. Yang sudah ditandai selesai atau bercatatan tidak bisa dibuang dari notula.
 9. **Dokumen**: PDF, JPG, atau PNG sampai 10 MB, paling banyak 20 per rapat. Jenisnya Undangan, Daftar hadir, Notula bertanda tangan, Materi, Foto, atau Lainnya. Berkas Word dan PowerPoint disimpan dulu sebagai PDF supaya bisa dibuka langsung di aplikasi.
 10. Tahun dokumen mengikuti **tanggal rapat**, bukan tanggal unggah. Rapat yang menjalankan kegiatan program kerja bisa dihubungkan ke jadwalnya, dan dokumennya ikut dihitung di sana.
-11. **Rapat terbatas** untuk pembahasan etik dan disiplin: isi, peserta, dan dokumennya hanya bisa dibuka pemegang izin disiplin. Orang lain hanya melihat "Rapat terbatas" beserta tanggal dan jamnya, juga di tab Tindak lanjut, dashboard, dan laporan. Dokumennya tidak muncul sama sekali di halaman Dokumen. Rapat Subkomite Etik dan Disiplin otomatis bertanda terbatas, dan tandanya bisa dilepas pemegang izin disiplin.
+11. **Rapat terbatas** untuk pembahasan etik dan disiplin: isi, peserta, dan dokumennya hanya bisa dibuka pemegang izin disiplin. Orang lain hanya melihat "Rapat terbatas" beserta tanggal dan jamnya di daftar rapat, dashboard, dan laporan. Tindak lanjut dan dokumennya tidak muncul sama sekali, begitu juga rapat terbatas yang dibatalkan. Saat daftarnya disaring menurut jenis atau penyelenggara, rapat terbatas ikut disembunyikan supaya saringan tidak membocorkan isinya. Rapat Subkomite Etik dan Disiplin otomatis bertanda terbatas, dan tandanya bisa dilepas pemegang izin disiplin.
+12. **Dua orang boleh mengisi hasil bersamaan**, misalnya satu menandai kehadiran dan satu mengetik pembahasan. Perubahan yang tidak bertabrakan digabungkan sendiri saat disimpan. Bila keduanya mengisi kolom yang sama, aplikasi menampilkan kedua isian dan yang menyimpan belakangan memilih. Baris yang dibuang seseorang tetapi baru diisi orang lain dikembalikan dan diberi tahu.
+13. **Notula dan daftar hadir** dicetak sebagai PDF ber-kop dengan ruang tanda tangan. Notula yang belum ditetapkan bertanda draf. Setiap pencetakan tercatat di `audit_log`.
 
 ---
 
@@ -512,7 +514,10 @@ src/server/modules/komite-keperawatan/
   komkep.disiplin.aturan.ts    keadaan tindakan, kolom, saringan  (murni, diuji unit)
   komkep.disiplin.service.ts   catat, ubah, cabut, hapus, pulihkan
   komkep.rapat.aturan.ts       keadaan rapat, kuorum, tindak lanjut (murni, diuji unit)
-  komkep.rapat.service.ts      jadwal, hasil, penetapan
+  komkep.rapat.isian.ts        isian formulir, gabungan dua orang (murni, diuji unit)
+  komkep.rapat.service.ts      baca, dengan penyamaran rapat terbatas
+  komkep.rapat.ubah.service.ts jadwal, peserta, hasil, penetapan, hubungan ke program kerja
+  komkep.rapat.pdf.ts, komkep.rapat.cetak.ts   notula dan daftar hadir
   komkep.dokumen.service.ts    unggah dan baca berkas (dibuat di T7, dipakai bersama)
   komkep.laporan.ts            angka laporan (murni, diuji unit)
   komkep.laporan.dokumen.ts    isi bersama Excel dan PDF
@@ -528,7 +533,9 @@ src/server/modules/komite-keperawatan/
 | `POST /disiplin/[id]/hapus`, `/pulihkan` | `.disiplin` delete |
 | `POST /disiplin/[id]/berkas`, `GET /disiplin/berkas/[id]` | `.disiplin` update, view |
 | `POST /rapat`, `PATCH /rapat/[id]`, `POST /rapat/[id]/batal` | `.kegiatan` create, update, update |
-| `PATCH /rapat/[id]/hasil`, `POST /rapat/[id]/tetapkan`, `/buka` | `.kegiatan` update |
+| `PATCH /rapat/[id]/peserta`, `/hasil`, `/kegiatan` (hubungan ke program kerja) | `.kegiatan` update |
+| `POST /rapat/[id]/tetapkan`, `/buka` | `.kegiatan` update |
+| `GET /rapat/[id]/riwayat` | `.kegiatan` view |
 | `PATCH /rapat/tindak/[id]` | `.kegiatan` update |
 | `POST /dokumen`, `GET /dokumen/[id]` (dari PRD Program Kerja) | `.kegiatan` create, view |
 | `GET /rapat/[id]/cetak?jenis=notula\|hadir` | `.kegiatan` print |
@@ -552,7 +559,7 @@ Tiap tahap dikerjakan di branch sendiri dan berhenti untuk diperiksa sebelum lan
 | Tahap | Branch | Isi | Bergantung pada |
 | --- | --- | --- | --- |
 | **T7** Program kerja dan dokumen | `feat/komkep-program-kerja` | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md), izin, dan penyimpanan posisi akhir tahun (§6.3) | K12 |
-| **T8** Rapat | `feat/komkep-rapat` | Jadwal, peserta, hasil, tindak lanjut, dokumen, hubungan ke program kerja, cetak notula dan daftar hadir, kartu dashboard | T7, K10 |
+| **T8** Rapat (selesai dibuat) | `feat/komkep-rapat` | Jadwal, peserta, hasil, tindak lanjut, dokumen, hubungan ke program kerja, cetak notula dan daftar hadir, kartu dashboard | T7, K10 |
 | **T9** Disiplin | `feat/komkep-disiplin` | Catatan dan surat keputusan, kolom dan saringan, hubungan dengan SIP | T7, K5, K6 |
 | **T10** Laporan | `feat/komkep-laporan` | Halaman laporan, Excel, PDF, penandatangan | T7–T9, K11 |
 

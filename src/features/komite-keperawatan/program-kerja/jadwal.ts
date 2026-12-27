@@ -1,8 +1,8 @@
 import type { JadwalTampil, KegiatanTampil, ProkerTampil } from "@/server/modules/komite-keperawatan/komkep.proker.service";
 
-/** Sudah punya catatan atau berkas: bulannya tidak bisa dilepas (server memeriksanya lagi). */
+/** Sudah punya catatan, berkas, atau rapat: bulannya tidak bisa dilepas (server memeriksanya lagi). */
 export const berisi = (j: JadwalTampil): boolean =>
-  j.keadaan === "SELESAI" || j.keadaan === "NIHIL" || j.keadaan === "TIDAK" || j.hasil !== "" || j.hambatan !== "" || j.berkas.length > 0;
+  j.keadaan === "SELESAI" || j.keadaan === "NIHIL" || j.keadaan === "TIDAK" || j.hasil !== "" || j.hambatan !== "" || j.berkas.length > 0 || j.rapat !== null;
 
 export type JadwalTerpilih = { kegiatan: KegiatanTampil; jadwal: JadwalTampil };
 export function cariJadwal(data: ProkerTampil, id: string): JadwalTerpilih | null {

@@ -162,7 +162,7 @@ export async function tambahKegiatan(d: NilaiKegiatanBaru, aktor: AktorKegiatan)
   });
 }
 
-/** Kegiatan beserta jadwal aktifnya, dan jadwal mana yang sudah punya catatan atau berkas. */
+/** Kegiatan beserta jadwal aktifnya, dan jadwal mana yang sudah punya catatan, rapat, atau berkas. */
 async function kegiatanTerkunci(tx: Tx, where: { id: string } | { id: { in: string[] }; tahun: number }) {
   const kegiatan = await tx.komkepProkerKegiatan.findMany({
     where: { ...where, dihapusAt: null },
@@ -176,13 +176,13 @@ async function kegiatanTerkunci(tx: Tx, where: { id: string } | { id: { in: stri
   return kegiatan.map((k) => ({
     ...k,
     terisi: k.jadwal.filter(
-      (j) => j.hasil || j.hambatan || berberkas.has(j.id) || catatanPelaksanaan({ ...j, mulai: keIso(j.mulai), selesai: null }) !== "BELUM",
+      (j) => j.hasil || j.hambatan || j.rapatId || berberkas.has(j.id) || catatanPelaksanaan({ ...j, mulai: keIso(j.mulai), selesai: null }) !== "BELUM",
     ),
   }));
 }
 type KegiatanTerkunci = Awaited<ReturnType<typeof kegiatanTerkunci>>[number];
 
-const TERISI = "sudah punya catatan pelaksanaan atau berkas";
+const TERISI = "sudah punya catatan pelaksanaan, rapat, atau berkas";
 
 /** Menyamakan bulan satu kegiatan. Jadwal yang sudah berisi tidak bisa dihilangkan. */
 async function gantiBulan(tx: Tx, k: KegiatanTerkunci, bulan: readonly number[], kolomGalat: string) {
@@ -312,6 +312,9 @@ export async function catatPelaksanaan(id: string, d: NilaiPelaksanaan, aktor: A
     };
     const beda = bedaIsian(kini, isianPelaksanaan(baru));
     if (!beda) return { berubah: false };
+    if (lama.rapatId && (baru.nihil || baru.tidakDilaksanakan)) {
+      throw salahIsi("catatan", "Jadwal ini terhubung ke rapat. Lepaskan dulu hubungannya dari halaman rapatnya.");
+    }
     pastikanPelaksanaan(lama.kegiatan, lama.bulan, d);
     await tx.komkepProkerJadwal.update({
       where: { id },

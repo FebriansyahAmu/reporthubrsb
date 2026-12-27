@@ -8,7 +8,7 @@ import { NAMA_BULAN, persenCapaian, targetTercapai } from "@/server/modules/komi
 import type { RingkasProker } from "@/server/modules/komite-keperawatan/komkep.proker.service";
 import { PATH_PROKER } from "../program-kerja/tampilan";
 
-const TAUTAN = "rounded-sm underline decoration-border-strong underline-offset-4 outline-none hover:text-primary hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring";
+export const TAUTAN = "rounded-sm underline decoration-border-strong underline-offset-4 outline-none hover:text-primary hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Program kerja tahun berjalan di dashboard: capaian dan yang belum beres. Angka saja. */
 export function KartuProker({ r }: { r: RingkasProker }) {

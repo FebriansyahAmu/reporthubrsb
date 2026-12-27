@@ -16,7 +16,7 @@ export type DokumenBerasal = { dokumen: BerkasTampil & { kelompok: KelompokProke
 
 type Terbuka = { apa: "lihat"; dokumen: BerkasTampil } | ({ apa: "ubah" } & DokumenBerasal) | { apa: "hapus"; dokumen: BerkasTampil };
 
-/** Dialog lihat, ubah, dan hapus satu dokumen; dipakai panel jadwal, evaluasi, penetapan, dan halaman Dokumen. */
+/** Dialog lihat, ubah, dan hapus satu dokumen; dipakai panel jadwal, evaluasi, penetapan, rapat, dan halaman Dokumen. */
 export function useDokumen({ hariIni, etik }: { hariIni: string; etik: boolean }): {
   dialog: ReactNode;
   lihat: (d: BerkasTampil) => void;
@@ -49,7 +49,7 @@ export function useDokumen({ hariIni, etik }: { hariIni: string; etik: boolean }
         judul="Hapus dokumen ini?"
         keterangan={
           <>
-            <span className="font-medium wrap-anywhere text-foreground">{terbuka.dokumen.judul}</span> hilang dari kegiatan dan halaman Dokumen, dan
+            <span className="font-medium wrap-anywhere text-foreground">{terbuka.dokumen.judul}</span> hilang dari tempat asalnya dan halaman Dokumen, dan
             masih bisa dipulihkan dari Dokumen terhapus.
           </>
         }

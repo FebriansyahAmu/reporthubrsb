@@ -18,7 +18,8 @@ export function PenetapanDialog({ data, menetapkan, onTutup }: { data: ProkerTam
   const toast = useToast();
   const router = useRouter();
   const f = useIsian<IsianPenetapan>({
-    awal: { ...isianPenetapan(data), ...(menetapkan && !data.tanggalPenetapan && { tanggal: keTeksTanggal(hariIni) }) },
+    awal: isianPenetapan(data),
+    saran: menetapkan && !data.tanggalPenetapan ? { tanggal: keTeksTanggal(hariIni) } : undefined,
     versi: data.versi,
     teksNilai: labelNilaiKegiatan,
     kirim: async (nilai, versi) => {

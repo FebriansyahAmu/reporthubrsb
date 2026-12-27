@@ -3,6 +3,7 @@ import {
   BellRing,
   Boxes,
   CalendarCheck,
+  CalendarClock,
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
@@ -356,7 +357,7 @@ export const WORKSPACES: Workspace[] = [
     key: "komite-keperawatan",
     label: "Komite Keperawatan",
     icon: HeartPulse,
-    description: "Kredensialing perawat & bidan, program kerja & dokumen komite",
+    description: "Kredensialing perawat & bidan, program kerja, rapat & dokumen komite",
     items: [
       {
         href: "/komite-keperawatan",
@@ -377,6 +378,13 @@ export const WORKSPACES: Workspace[] = [
         label: "Program Kerja",
         icon: CalendarRange,
         description: "Jadwal kegiatan setahun, pelaksanaan, capaian & evaluasi bulanan",
+        moduleKey: MODUL_KOMKEP_KEGIATAN,
+      },
+      {
+        href: "/komite-keperawatan/rapat",
+        label: "Rapat",
+        icon: CalendarClock,
+        description: "Jadwal rapat, notula, dan tindak lanjutnya",
         moduleKey: MODUL_KOMKEP_KEGIATAN,
       },
       {

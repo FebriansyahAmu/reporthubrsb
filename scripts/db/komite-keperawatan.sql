@@ -182,7 +182,7 @@ CREATE TABLE IF NOT EXISTS komkep_proker_kegiatan (
 
 -- Satu baris = satu centang (kegiatan × bulan) beserta pelaksanaannya. mulai terisi =
 -- dilaksanakan. dicatat_at = kapan pelaksanaannya terakhir dicatat. rapat_id = rapat yang
--- menjalankannya (tanpa FK: tabel rapat menyusul). bulan_aktif (kolom turunan): satu
+-- menjalankannya (tanpa FK: tabel rapat dibuat belakangan). bulan_aktif (kolom turunan): satu
 -- jadwal aktif per kegiatan per bulan.
 CREATE TABLE IF NOT EXISTS komkep_proker_jadwal (
   id                  VARCHAR(30)  NOT NULL PRIMARY KEY,
@@ -241,8 +241,8 @@ CREATE TABLE IF NOT EXISTS komkep_dokumen (
   KEY idx_komkep_dokumen_tautan (tautan, tautan_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Riwayat program kerja, dokumen, dan kelak rapat (hanya bertambah, tanpa FK). objek:
--- PROKER | KEGIATAN | JADWAL | EVALUASI | DOKUMEN. terbatas = hanya untuk pemegang izin disiplin.
+-- Riwayat program kerja, dokumen, dan rapat (hanya bertambah, tanpa FK). objek:
+-- PROKER | KEGIATAN | JADWAL | DOKUMEN | RAPAT. terbatas = hanya untuk pemegang izin disiplin.
 CREATE TABLE IF NOT EXISTS komkep_kegiatan_log (
   id          INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
   tahun       SMALLINT     NOT NULL,
@@ -265,4 +265,89 @@ CREATE TABLE IF NOT EXISTS komkep_posisi (
   tahun      SMALLINT     NOT NULL PRIMARY KEY,
   isi        JSON         NOT NULL,
   dibuat_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- Rapat (docs/PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md §8 & §10). Keadaan
+-- rapat dan tindak lanjut TIDAK disimpan — dihitung (komkep.rapat.aturan.ts).
+-- ============================================================================
+
+-- jenis: RUTIN | PLENO | PROKER | TAHUNAN | KHUSUS. penyelenggara: KOMITE | KREDENSIAL |
+-- MUTU | ETIK. terbatas = isinya hanya untuk pemegang izin disiplin. jam "09:00"; selesai
+-- boleh kosong. ditetapkan_at terisi = notula terkunci.
+CREATE TABLE IF NOT EXISTS komkep_rapat (
+  id                    VARCHAR(30)  NOT NULL PRIMARY KEY,
+  judul                 VARCHAR(200) NOT NULL,
+  jenis                 VARCHAR(12)  NOT NULL,
+  penyelenggara         VARCHAR(12)  NOT NULL,
+  terbatas              TINYINT(1)   NOT NULL DEFAULT 0,
+  tanggal               DATE         NOT NULL,
+  jam_mulai             VARCHAR(5)   NOT NULL,
+  jam_selesai           VARCHAR(5)   NOT NULL DEFAULT '',
+  tempat                VARCHAR(150) NOT NULL DEFAULT '',
+  pimpinan              VARCHAR(255) NOT NULL DEFAULT '',
+  notulis               VARCHAR(255) NOT NULL DEFAULT '',
+  ditetapkan_at         DATETIME(3)  NULL,
+  ditetapkan_oleh_id    VARCHAR(191) NULL,
+  ditetapkan_oleh_nama  VARCHAR(191) NULL,
+  dibatalkan_at         DATETIME(3)  NULL,
+  versi                 INT          NOT NULL DEFAULT 1,
+  dihapus_at            DATETIME(3)  NULL,
+  created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY idx_komkep_rapat_tanggal (tanggal, jam_mulai)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Undangan dan kehadiran. tenaga_id NULL = tamu. nama dan jabatan disalin saat diundang, jadi
+-- notula lama tidak berubah bila orangnya pindah. kehadiran: '' (belum diisi) | HADIR |
+-- IZIN | TIDAK.
+CREATE TABLE IF NOT EXISTS komkep_rapat_peserta (
+  id         VARCHAR(30)  NOT NULL PRIMARY KEY,
+  rapat_id   VARCHAR(30)  NOT NULL,
+  tenaga_id  VARCHAR(30)  NULL,
+  nama       VARCHAR(255) NOT NULL,
+  jabatan    VARCHAR(120) NOT NULL DEFAULT '',
+  kehadiran  VARCHAR(8)   NOT NULL DEFAULT '',
+  urutan     SMALLINT     NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_komkep_rapat_peserta (rapat_id, tenaga_id),
+  KEY idx_komkep_rapat_peserta_tenaga (tenaga_id),
+  CONSTRAINT fk_komkep_rapat_peserta_rapat FOREIGN KEY (rapat_id) REFERENCES komkep_rapat(id),
+  CONSTRAINT fk_komkep_rapat_peserta_tenaga FOREIGN KEY (tenaga_id) REFERENCES komkep_tenaga(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Butir agenda beserta hasilnya.
+CREATE TABLE IF NOT EXISTS komkep_rapat_agenda (
+  id          VARCHAR(30)  NOT NULL PRIMARY KEY,
+  rapat_id    VARCHAR(30)  NOT NULL,
+  urutan      SMALLINT     NOT NULL DEFAULT 0,
+  pokok       VARCHAR(300) NOT NULL,
+  pembahasan  TEXT         NOT NULL,
+  keputusan   TEXT         NOT NULL,
+  KEY idx_komkep_rapat_agenda_rapat (rapat_id, urutan),
+  CONSTRAINT fk_komkep_rapat_agenda_rapat FOREIGN KEY (rapat_id) REFERENCES komkep_rapat(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tindak lanjut. agenda_id NULL = di luar butir agenda. selesai_tanggal terisi = selesai.
+-- versi milik barisnya sendiri: perkembangannya dicatat walau notulanya sudah terkunci.
+CREATE TABLE IF NOT EXISTS komkep_rapat_tindak (
+  id               VARCHAR(30)  NOT NULL PRIMARY KEY,
+  rapat_id         VARCHAR(30)  NOT NULL,
+  agenda_id        VARCHAR(30)  NULL,
+  urutan           SMALLINT     NOT NULL DEFAULT 0,
+  uraian           VARCHAR(500) NOT NULL,
+  pj_tenaga_id     VARCHAR(30)  NULL,
+  pj_nama          VARCHAR(255) NOT NULL,
+  target           DATE         NOT NULL,
+  selesai_tanggal  DATE         NULL,
+  catatan          VARCHAR(500) NOT NULL DEFAULT '',
+  versi            INT          NOT NULL DEFAULT 1,
+  created_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY idx_komkep_rapat_tindak_rapat (rapat_id, urutan),
+  KEY idx_komkep_rapat_tindak_agenda (agenda_id),
+  KEY idx_komkep_rapat_tindak_pj (pj_tenaga_id),
+  KEY idx_komkep_rapat_tindak_target (selesai_tanggal, target),
+  CONSTRAINT fk_komkep_rapat_tindak_rapat FOREIGN KEY (rapat_id) REFERENCES komkep_rapat(id),
+  CONSTRAINT fk_komkep_rapat_tindak_agenda FOREIGN KEY (agenda_id) REFERENCES komkep_rapat_agenda(id),
+  CONSTRAINT fk_komkep_rapat_tindak_pj FOREIGN KEY (pj_tenaga_id) REFERENCES komkep_tenaga(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
