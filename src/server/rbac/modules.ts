@@ -13,6 +13,7 @@ import {
   BellRing,
   Boxes,
   CalendarCheck,
+  CalendarRange,
   ClipboardCheck,
   ClipboardList,
   DoorOpen,
@@ -33,6 +34,7 @@ import {
   PackageSearch,
   Paperclip,
   ReceiptText,
+  Scale,
   ShieldCheck,
   SlidersHorizontal,
   TabletSmartphone,
@@ -52,6 +54,8 @@ import {
 } from "@/features/form-rm/kategori";
 import {
   MODUL_KOMKEP,
+  MODUL_KOMKEP_DISIPLIN,
+  MODUL_KOMKEP_KEGIATAN,
   MODUL_KOMKEP_PENGATURAN,
   MODUL_KOMKEP_TENAGA,
 } from "@/server/modules/komite-keperawatan/komkep.constants";
@@ -472,6 +476,28 @@ export const MODULES: readonly AppModule[] = [
     apiPrefixes: ["/api/komite-keperawatan/tenaga"],
     actions: ["view", "create", "update", "delete", "print"],
     order: 89.4,
+  },
+  {
+    key: MODUL_KOMKEP_KEGIATAN,
+    group: "Komite Keperawatan",
+    label: "Program Kerja & Dokumen",
+    description: "Jadwal kegiatan setahun, pelaksanaannya, evaluasi bulanan, dan semua berkas komite",
+    icon: CalendarRange,
+    navHref: "/komite-keperawatan/program-kerja",
+    apiPrefixes: ["/api/komite-keperawatan/program-kerja", "/api/komite-keperawatan/dokumen"],
+    actions: ["view", "create", "update", "delete"],
+    order: 89.45,
+  },
+  {
+    key: MODUL_KOMKEP_DISIPLIN,
+    group: "Komite Keperawatan",
+    label: "Etik & Disiplin (terbatas)",
+    description: "Melihat dan mengelola dokumen terbatas serta rincian kasus etik di Program Kerja & Dokumen",
+    icon: Scale,
+    // Bukan halaman sendiri: menambah isi yang terlihat di Program Kerja dan Dokumen.
+    apiPrefixes: [],
+    actions: ["view", "update"],
+    order: 89.5,
   },
   {
     key: MODUL_KOMKEP_PENGATURAN,

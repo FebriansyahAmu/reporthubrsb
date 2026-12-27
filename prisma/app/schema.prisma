@@ -898,6 +898,136 @@ model KomkepLog {
   @@map("komkep_log")
 }
 
+/// Program kerja komite, satu per tahun. `ditetapkanAt` null = draf.
+model KomkepProker {
+  tahun              Int       @id @db.SmallInt
+  targetPersen       Int       @default(80) @map("target_persen") @db.SmallInt
+  tanggalPenetapan   DateTime? @map("tanggal_penetapan") @db.Date
+  ditetapkanAt       DateTime? @map("ditetapkan_at")
+  ditetapkanOlehId   String?   @map("ditetapkan_oleh_id") @db.VarChar(191)
+  ditetapkanOlehNama String?   @map("ditetapkan_oleh_nama") @db.VarChar(191)
+  versi              Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  kegiatan KomkepProkerKegiatan[]
+
+  @@map("komkep_proker")
+}
+
+model KomkepProkerKegiatan {
+  id           String    @id @db.VarChar(30)
+  tahun        Int       @db.SmallInt
+  /// UMUM | KREDENSIAL | MUTU | ETIK
+  kelompok     String    @db.VarChar(12)
+  urutan       Int       @default(0) @db.SmallInt
+  nama         String    @db.VarChar(300)
+  keterangan   String    @default("") @db.VarChar(500)
+  /// Hanya bila terjadi kasus: boleh "nihil".
+  bersyarat    Boolean   @default(false)
+  perluLaporan Boolean   @default(true) @map("perlu_laporan")
+  versi        Int       @default(1)
+  dihapusAt    DateTime? @map("dihapus_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  proker KomkepProker         @relation(fields: [tahun], references: [tahun], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_proker_kegiatan_tahun")
+  jadwal KomkepProkerJadwal[]
+
+  @@index([tahun, urutan], map: "idx_komkep_proker_kegiatan_tahun")
+  @@map("komkep_proker_kegiatan")
+}
+
+/// Satu centang (kegiatan × bulan) beserta pelaksanaannya. `mulai` terisi = dilaksanakan.
+model KomkepProkerJadwal {
+  id                String    @id @db.VarChar(30)
+  kegiatanId        String    @map("kegiatan_id") @db.VarChar(30)
+  bulan             Int       @db.SmallInt
+  mulai             DateTime? @db.Date
+  selesai           DateTime? @db.Date
+  nihil             Boolean   @default(false)
+  tidakDilaksanakan Boolean   @default(false) @map("tidak_dilaksanakan")
+  hasil             String    @default("") @db.VarChar(500)
+  hambatan          String    @default("") @db.VarChar(500)
+  dicatatAt         DateTime? @map("dicatat_at")
+  /// Rapat yang menjalankannya; tabelnya menyusul (T8).
+  rapatId           String?   @map("rapat_id") @db.VarChar(30)
+  versi             Int       @default(1)
+  dihapusAt         DateTime? @map("dihapus_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  kegiatan KomkepProkerKegiatan @relation(fields: [kegiatanId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_proker_jadwal_kegiatan")
+
+  // Unik (kegiatan, bulan) untuk yang belum dihapus: kolom turunan bulan_aktif di DDL.
+  @@index([rapatId], map: "idx_komkep_proker_jadwal_rapat")
+  @@map("komkep_proker_jadwal")
+}
+
+/// Semua berkas komite; isinya di STORAGE_DIR.
+model KomkepDokumen {
+  id               String    @id @db.VarChar(30)
+  /// Kode di komkep.proker.constants.ts.
+  jenis            String    @db.VarChar(12)
+  judul            String    @db.VarChar(200)
+  nomor            String    @default("") @db.VarChar(100)
+  tanggal          DateTime  @db.Date
+  /// Mengikuti tautannya; yang berdiri sendiri mengikuti `tanggal`.
+  tahun            Int       @db.SmallInt
+  kelompok         String?   @db.VarChar(12)
+  /// "" | PROKER | JADWAL | EVALUASI | RAPAT | DISIPLIN
+  tautan           String    @default("") @db.VarChar(12)
+  tautanId         String    @default("") @map("tautan_id") @db.VarChar(30)
+  /// Hanya untuk pemegang izin disiplin.
+  terbatas         Boolean   @default(false)
+  nama             String    @db.VarChar(255)
+  /// Dari isi berkas, bukan kiriman browser.
+  mime             String    @db.VarChar(100)
+  ukuran           Int
+  halaman          Int       @default(1) @db.SmallInt
+  sha256           String    @db.Char(64)
+  /// Relatif terhadap STORAGE_DIR.
+  lokasi           String    @db.VarChar(255)
+  diunggahOlehId   String    @map("diunggah_oleh_id") @db.VarChar(191)
+  diunggahOlehNama String    @map("diunggah_oleh_nama") @db.VarChar(191)
+  versi            Int       @default(1)
+  dihapusAt        DateTime? @map("dihapus_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([tahun, tanggal], map: "idx_komkep_dokumen_tahun")
+  @@index([tautan, tautanId], map: "idx_komkep_dokumen_tautan")
+  @@map("komkep_dokumen")
+}
+
+/// Riwayat program kerja & dokumen (hanya bertambah), sengaja tanpa relasi.
+model KomkepKegiatanLog {
+  id        Int      @id @default(autoincrement())
+  tahun     Int      @db.SmallInt
+  /// PROKER | KEGIATAN | JADWAL | EVALUASI | DOKUMEN
+  objek     String   @db.VarChar(12)
+  objekId   String   @map("objek_id") @db.VarChar(30)
+  terbatas  Boolean  @default(false)
+  aksi      String   @db.VarChar(24)
+  rincian   Json?
+  aktorId   String   @map("aktor_id") @db.VarChar(191)
+  aktorNama String   @map("aktor_nama") @db.VarChar(191)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([objek, objekId, id], map: "idx_komkep_kegiatan_log_objek")
+  @@index([tahun, id], map: "idx_komkep_kegiatan_log_tahun")
+  @@map("komkep_kegiatan_log")
+}
+
+/// Keadaan tenaga per 31 Desember, tanpa nama dan NIP (komkep.posisi.ts).
+model KomkepPosisi {
+  tahun    Int      @id @db.SmallInt
+  isi      Json
+  dibuatAt DateTime @default(now()) @map("dibuat_at")
+
+  @@map("komkep_posisi")
+}
+
 // ============================================================================
 // MODUL INVENTARISASI BARANG — data aset RSUD (READ-WRITE). Tabel `inv_*`.
 // DDL manual: scripts/db/inventaris.sql + migrate-inventaris.mjs. Model di sini

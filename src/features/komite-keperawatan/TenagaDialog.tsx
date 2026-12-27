@@ -24,7 +24,7 @@ import {
 import { normalNip, uraiNip } from "@/server/modules/komite-keperawatan/komkep.nip";
 import type { DetailTenaga, PilihanUnit } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { KolomBerkas } from "./berkas/KolomBerkas";
-import { denganBerkas, useBerkas } from "./berkas/useBerkas";
+import { denganBerkas, kirimBerkasSip, useBerkas } from "./berkas/useBerkas";
 import { PATH_TENAGA } from "./daftar/saring";
 import { DialogIsian } from "./isian/DialogIsian";
 import { Kelompok, KolomParagraf, KolomPilih, KolomRadio, KolomTanggal, KolomTeks, KotakCentang } from "./isian/Kolom";
@@ -96,7 +96,7 @@ export function TenagaDialog({
         // Orangnya sudah tersimpan: gagal mengunggah tidak membuatnya ditambahkan dua kali.
         if (izinId && berkas.pilihan) {
           try {
-            await berkas.unggah(`${API}/${id}`, izinId);
+            await berkas.unggah((siap, maju) => kirimBerkasSip(`${API}/${id}`, izinId, siap, maju));
           } catch (e) {
             toast.error("Berkas SIP belum terunggah", `${pesanGalat(e)} Data dan SIP-nya sudah tersimpan; unggah lagi di halaman ini.`);
           }
@@ -223,7 +223,7 @@ export function TenagaDialog({
         {!lama && (
           <Kelompok judul="SIP" keterangan="Boleh menyusul">
             <KolomIzin f={f} jenis="SIP" hariIni={hariIni} wajib={sipDiisi} />
-            <KolomBerkas b={berkas} terkunci={f.sibuk} className="@lg:col-span-full" />
+            <KolomBerkas label="Berkas SIP" b={berkas} terkunci={f.sibuk} className="@lg:col-span-full" />
           </Kelompok>
         )}
       </div>

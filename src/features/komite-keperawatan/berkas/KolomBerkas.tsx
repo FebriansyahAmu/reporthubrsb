@@ -7,19 +7,22 @@ import { Progress } from "@/components/shadcn/progress";
 import { TERIMA_BERKAS } from "@/features/form-rm/berkas/berkas";
 import { cn } from "@/lib/cn";
 import { formatUkuran } from "@/lib/format";
-import type { BerkasIzin } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import type { BerkasFormulir } from "./useBerkas";
 
-/** Kolom formulir untuk scan SIP: klik atau seret satu berkas. Dikirim saat formulirnya disimpan. */
+/** Kolom formulir untuk satu berkas: klik atau seret. Dikirim saat formulirnya disimpan. */
 export function KolomBerkas({
   b,
+  label,
+  wajib,
   tersimpan,
   terkunci,
   className,
 }: {
   b: BerkasFormulir;
+  label: string;
+  wajib?: boolean;
   /** Berkas yang sudah ada dan akan digantikan. */
-  tersimpan?: BerkasIzin | null;
+  tersimpan?: { nama: string } | null;
   /** Formulir sedang disimpan. */
   terkunci: boolean;
   className?: string;
@@ -30,7 +33,8 @@ export function KolomBerkas({
   return (
     <div data-kolom="berkas" data-galat={pilihan?.galat ? "" : undefined} className={cn("flex min-w-0 flex-col gap-1", className)}>
       <label htmlFor={id} className="text-[13px] font-medium">
-        Berkas SIP
+        {label}
+        {wajib && <span className="font-normal text-muted-foreground"> (wajib)</span>}
       </label>
       <div
         className={cn(
@@ -54,7 +58,7 @@ export function KolomBerkas({
                   : `${formatUkuran(pilihan.ukuran)}${pilihan.siap?.diperkecil ? ", foto diperkecil agar muat" : ""}`))
               : "PDF, JPG, atau PNG, paling besar 10 MB."}
           </p>
-          {progres !== null && <Progress value={progres} max={1} aria-label="Mengunggah berkas SIP" className="mt-1.5" />}
+          {progres !== null && <Progress value={progres} max={1} aria-label={`Mengunggah ${label.toLowerCase()}`} className="mt-1.5" />}
         </div>
         {/* Menutupi kotaknya: klik dan seret-lepas ditangani browser sendiri. */}
         <input
@@ -62,6 +66,7 @@ export function KolomBerkas({
           type="file"
           accept={TERIMA_BERKAS}
           disabled={terkunci}
+          required={wajib}
           aria-describedby={`${id}-ket${tersimpan ? ` ${id}-ganti` : ""}`}
           aria-invalid={pilihan?.galat ? true : undefined}
           className="absolute inset-0 cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-default"

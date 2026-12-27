@@ -6,6 +6,10 @@
 export const MODUL_KOMKEP = "komite-keperawatan";
 export const MODUL_KOMKEP_TENAGA = "komite-keperawatan.tenaga";
 export const MODUL_KOMKEP_PENGATURAN = "komite-keperawatan.pengaturan";
+/** Program Kerja dan Dokumen (kelak juga Rapat). */
+export const MODUL_KOMKEP_KEGIATAN = "komite-keperawatan.kegiatan";
+/** Dokumen terbatas dan rincian kasus etik (kelak juga tindakan disiplin). */
+export const MODUL_KOMKEP_DISIPLIN = "komite-keperawatan.disiplin";
 
 /** SIP berakhir dalam sekian bulan = "Segera berakhir" (PRD §13 K3). */
 export const AMBANG_BULAN = 6;

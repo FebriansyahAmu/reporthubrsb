@@ -7,13 +7,29 @@ import { fail, ok, readJsonTerbatas, tanpaCache } from "@/server/lib/http";
 import { asalPublik } from "@/server/lib/public-origin";
 import { buatPembatasLaju } from "@/server/lib/rate-limit";
 import { clientIp } from "@/server/lib/request";
-import { authorize } from "@/server/rbac/guard";
+import { authorize, hasModule } from "@/server/rbac/guard";
 import type { ModuleAction } from "@/server/rbac/modules";
+import { MODUL_KOMKEP_DISIPLIN, MODUL_KOMKEP_KEGIATAN } from "./komkep.constants";
 
 /** Pelaku perubahan, untuk komkep_log & audit_log. */
 export type AktorKomkep = { id: string; nama: string; ip: string | null };
 
 export const aktorKomkep = (user: SessionUser, req: NextRequest): AktorKomkep => ({ id: user.id, nama: user.name, ip: clientIp(req) });
+
+/** Izin atas dokumen terbatas dan rincian kasus etik. */
+export type AksesDisiplin = { lihat: boolean; ubah: boolean };
+export type AktorKegiatan = AktorKomkep & { disiplin: AksesDisiplin };
+
+export async function aksesDisiplin(user: SessionUser): Promise<AksesDisiplin> {
+  const [lihat, ubah] = await Promise.all([hasModule(user, MODUL_KOMKEP_DISIPLIN), hasModule(user, MODUL_KOMKEP_DISIPLIN, "update")]);
+  // Mengubah yang tidak boleh dilihat tidak masuk akal: izinnya harus lengkap.
+  return { lihat, ubah: lihat && ubah };
+}
+
+export const aktorKegiatan = async (user: SessionUser, req: NextRequest): Promise<AktorKegiatan> => ({
+  ...aktorKomkep(user, req),
+  disiplin: await aksesDisiplin(user),
+});
 
 /** Membaca Excel memakan CPU: batasi per pengguna, jauh di atas pemakaian wajar. */
 const lajuImpor = buatPembatasLaju({ batas: 20, jendelaMs: 60_000 });
@@ -45,19 +61,41 @@ const MAKS_BODY = 16 * 1024;
  * Route handler perubahan data: izin → asal permintaan → body JSON terbatas → kerjakan.
  * Pemeriksaan isi (Zod) ada di `kerja`.
  */
-export function ruteUbah<P = unknown>(
+function rute<A, P>(
   modul: string,
   aksi: ModuleAction,
-  kerja: (isi: unknown, aktor: AktorKomkep, params: P) => Promise<unknown>,
+  aktorDari: (user: SessionUser, req: NextRequest) => A | Promise<A>,
+  kerja: (isi: unknown, aktor: A, params: P) => Promise<unknown>,
 ) {
   return async (req: NextRequest, { params }: { params: Promise<P> }): Promise<Response> => {
     try {
       const user = await authorize(modul, aksi);
       tolakLintasSitus(req);
       const isi = await readJsonTerbatas(req, MAKS_BODY);
-      return tanpaCache(ok((await kerja(isi, aktorKomkep(user, req), await params)) ?? null));
+      return tanpaCache(ok((await kerja(isi, await aktorDari(user, req), await params)) ?? null));
     } catch (err) {
       return tanpaCache(fail(err));
     }
   };
+}
+
+export const ruteUbah = <P = unknown>(
+  modul: string,
+  aksi: ModuleAction,
+  kerja: (isi: unknown, aktor: AktorKomkep, params: P) => Promise<unknown>,
+) => rute<AktorKomkep, P>(modul, aksi, aktorKomkep, kerja);
+
+/** Seperti `ruteUbah`, untuk Program Kerja dan Dokumen: pelakunya membawa izin disiplin. */
+export const ruteKegiatan = <P = unknown>(aksi: ModuleAction, kerja: (isi: unknown, aktor: AktorKegiatan, params: P) => Promise<unknown>) =>
+  rute<AktorKegiatan, P>(MODUL_KOMKEP_KEGIATAN, aksi, aktorKegiatan, kerja);
+
+/** Yang boleh dilakukan pembaca halaman Program Kerja dan Dokumen; tombolnya mengikuti ini. */
+export async function bolehKegiatan(user: SessionUser) {
+  const [buat, ubah, hapus, disiplin] = await Promise.all([
+    hasModule(user, MODUL_KOMKEP_KEGIATAN, "create"),
+    hasModule(user, MODUL_KOMKEP_KEGIATAN, "update"),
+    hasModule(user, MODUL_KOMKEP_KEGIATAN, "delete"),
+    aksesDisiplin(user),
+  ]);
+  return { boleh: { buat, ubah, hapus, disiplin: disiplin.ubah }, disiplin };
 }

@@ -22,7 +22,7 @@ import type { KontrolIsian } from "./useIsian";
 /** Kolom formulir: label di atas, petunjuk dan galat di bawah, semuanya terhubung ke isiannya. */
 
 type Teks = Record<string, string>;
-type Dasar<T extends Teks> = {
+export type DasarKolom<T extends Teks> = {
   f: KontrolIsian<T>;
   kolom: keyof T & string;
   label?: string;
@@ -32,7 +32,8 @@ type Dasar<T extends Teks> = {
 };
 type Atribut = { id: string; "aria-describedby": string | undefined; "aria-invalid": true | undefined };
 
-function Kolom<T extends Teks>({
+/** Kerangka satu kolom; isinya dirender `children` dengan atribut penghubungnya. */
+export function Kolom<T extends Teks>({
   f,
   kolom,
   label = labelKolom(kolom),
@@ -41,7 +42,7 @@ function Kolom<T extends Teks>({
   className,
   grup = false,
   children,
-}: Dasar<T> & {
+}: DasarKolom<T> & {
   /** Berisi beberapa radio: labelnya menamai kelompok, bukan satu isian. */
   grup?: boolean;
   children: (a: Atribut, idLabel: string) => ReactNode;
@@ -99,7 +100,7 @@ export function KolomTeks<T extends Teks>({
   saran,
   inputMode,
   ...kolom
-}: Dasar<T> & { saran?: readonly string[] } & Pick<ComponentProps<"input">, "inputMode">) {
+}: DasarKolom<T> & { saran?: readonly string[] } & Pick<ComponentProps<"input">, "inputMode">) {
   const { f, kolom: k, wajib } = kolom;
   const idSaran = useId();
   return (
@@ -132,7 +133,7 @@ export function KolomTeks<T extends Teks>({
   );
 }
 
-export function KolomParagraf<T extends Teks>(kolom: Dasar<T>) {
+export function KolomParagraf<T extends Teks>(kolom: DasarKolom<T>) {
   const { f, kolom: k, wajib } = kolom;
   return (
     <Kolom {...kolom}>
@@ -144,7 +145,7 @@ export function KolomParagraf<T extends Teks>(kolom: Dasar<T>) {
 }
 
 /** Dua sampai lima pilihan: semuanya terlihat sekaligus. */
-export function KolomRadio<T extends Teks>({ opsi, tegak = false, ...kolom }: Dasar<T> & { opsi: Record<string, string>; tegak?: boolean }) {
+export function KolomRadio<T extends Teks>({ opsi, tegak = false, ...kolom }: DasarKolom<T> & { opsi: Record<string, string>; tegak?: boolean }) {
   const { f, kolom: k, wajib } = kolom;
   return (
     <Kolom {...kolom} grup>
@@ -177,7 +178,7 @@ export function KolomRadio<T extends Teks>({ opsi, tegak = false, ...kolom }: Da
   );
 }
 
-export function KolomPilih<T extends Teks>({ kosong, grup, ...kolom }: Dasar<T> & { kosong: string; grup: GrupOpsi[] }) {
+export function KolomPilih<T extends Teks>({ kosong, grup, ...kolom }: DasarKolom<T> & { kosong: string; grup: GrupOpsi[] }) {
   const { f, kolom: k } = kolom;
   return (
     <Kolom {...kolom}>
@@ -191,7 +192,7 @@ export function KolomPilih<T extends Teks>({ kosong, grup, ...kolom }: Dasar<T> 
 const keTanggal = (iso: string) => new Date(`${iso}T00:00:00`);
 
 /** Tanggal diketik ("05012026" cukup) atau dipilih di kalender; yang terbaca ditulis lengkap di bawahnya. */
-export function KolomTanggal<T extends Teks>({ dari, sampai, petunjuk, ...kolom }: Dasar<T> & { /** Batas kalender, ISO. */ dari: string; sampai: string }) {
+export function KolomTanggal<T extends Teks>({ dari, sampai, petunjuk, ...kolom }: DasarKolom<T> & { /** Batas kalender, ISO. */ dari: string; sampai: string }) {
   const { f, kolom: k, wajib } = kolom;
   const [buka, setBuka] = useState(false);
   const iso = uraiTanggal(f.nilai[k].trim());

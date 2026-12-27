@@ -47,7 +47,7 @@ export type BarisTenaga = {
   unit: UnitRingkas | null;
   rangkap: UnitRingkas | null;
   status: StatusKredensial;
-  sip: { nomor: string; sampai: string } | null;
+  sip: { nomor: string; terbit: string | null; sampai: string } | null;
   sisaHari: number | null;
   /** Tahap pengurusan yang sedang berjalan. */
   tahap: TahapProses | null;
@@ -79,7 +79,7 @@ export async function daftarTenaga(): Promise<DaftarTenaga> {
         unit: keUnit(o.unit),
         rangkap: keUnit(o.unitRangkap),
         status: h.status,
-        sip: h.sip?.sampai ? { nomor: h.sip.nomor, sampai: h.sip.sampai } : null,
+        sip: h.sip?.sampai ? { nomor: h.sip.nomor, terbit: h.sip.terbit, sampai: h.sip.sampai } : null,
         sisaHari: h.sisaHari,
         tahap: (o.proses[0]?.tahap as TahapProses | undefined) ?? null,
         melayaniTanpaSip: h.melayaniTanpaSip,

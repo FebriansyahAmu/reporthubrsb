@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { apiPost } from "@/lib/api-client";
+import { cn } from "@/lib/cn";
 import { DialogIsian } from "./isian/DialogIsian";
 import { KolomParagraf } from "./isian/Kolom";
 import { useIsian } from "./isian/useIsian";
@@ -15,6 +16,7 @@ export function AlasanDialog({
   versi,
   onSelesai,
   onTutup,
+  className,
 }: {
   judul: string;
   keterangan: ReactNode;
@@ -25,6 +27,7 @@ export function AlasanDialog({
   versi?: number;
   onSelesai: () => void;
   onTutup: () => void;
+  className?: string;
 }) {
   const f = useIsian({
     awal: { alasan: "" },
@@ -35,7 +38,7 @@ export function AlasanDialog({
     },
   });
   return (
-    <DialogIsian f={f} judul={judul} keterangan={keterangan} labelSimpan={label} bahaya onTutup={onTutup} className="sm:max-w-md">
+    <DialogIsian f={f} judul={judul} keterangan={keterangan} labelSimpan={label} bahaya onTutup={onTutup} className={cn("sm:max-w-md", className)}>
       <KolomParagraf f={f} kolom="alasan" label="Alasan" wajib petunjuk="Tercatat di riwayat perubahan." />
     </DialogIsian>
   );
