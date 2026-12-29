@@ -13,11 +13,13 @@ Di layar kolomnya dipasangkan supaya muat tanpa digeser (pasien + No RM, diagnos
 | Tanggal Resep | `layanan.order_resep.TANGGAL` |
 | Nama Obat | `layanan.order_detil_resep.FARMASI` → `inventory.barang`: obat yang **diresepkan** dokter. Farmasi bisa menyerahkan merek, kekuatan, atau sediaan lain |
 | Nama Pasien, No RM | `order_resep.KUNJUNGAN` → `pendaftaran.kunjungan` → `pendaftaran.pendaftaran` → `master.pasien` |
-| DPJP | `order_resep.DOKTER_DPJP`, bila kosong DPJP kunjungannya |
+| DPJP | `pendaftaran.kunjungan.DPJP` pada kunjungan tempat resep ditulis: DPJP pasiennya |
 | Diagnosa, Tindakan | `medicalrecord.diagnosa` dan `medicalrecord.prosedur` pendaftaran itu, diagnosa utama lebih dulu. Kode klinis didahulukan; bila tidak ada, kode grouper INA-CBG ([sumber diagnosa](laporan-rl-sumber-diagnosa.md)) |
 | Masuk, Keluar, LOS | `pendaftaran.kunjungan` di ruang rawat inap: masuk ruang pertama sampai keluar ruang terakhir. LOS = tanggal keluar dikurangi tanggal masuk, sama dengan [RL 3.19](laporan-rl319.md) |
 
 Diagnosa atau tindakan yang belum dicatat dibiarkan kosong.
+
+**DPJP** tidak diambil dari `order_resep.DOKTER_DPJP`, karena isinya sering dokter lain: pada resep Oktober–Desember 2026 berbeda dari DPJP pasien di 1.845 dari 1.848 resep IGD dan 3.072 dari 3.353 resep rawat inap. Dalam satu pendaftaran, `kunjungan.DPJP` hanya terisi di poliklinik, IGD, dan ruang rawat inap (farmasi dan laboratorium selalu 0). Resep selalu ditulis dari salah satunya, sehingga DPJP-nya selalu ada (28.223 resep sejak 2023, tanpa kecuali) dan tidak perlu kueri tambahan. Bila satu pendaftaran punya lebih dari satu DPJP (misalnya konsul ke poliklinik saat dirawat), yang dipakai adalah DPJP di tempat resep itu ditulis.
 
 - **Resep IGD** mengikuti rawat inapnya bila pasien kemudian dirawat: rawat inap yang ditautkan SIMGOS, atau yang didaftarkan sampai 24 jam setelah pasien keluar dari IGD (aturan RL 3.19).
 - **Rawat jalan** tidak punya tanggal masuk, tanggal keluar, dan LOS.

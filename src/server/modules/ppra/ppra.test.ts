@@ -89,7 +89,7 @@ describe("mengenali antibiotik", () => {
 const OBAT = new Map(nilaiObat([obat("Cefixime 200 mg", "", { id: 1 }), obat("Meropenem 1 g", "", { id: 2 }), obat("Cefaclor 500 mg", "", { id: 3 })], new Map()).map((o) => [o.id, o]));
 let urut = 0;
 const item = (x: Partial<ItemResep> = {}): ItemResep => ({
-  id: String(++urut), resep: `R${urut}`, tanggal: "2026-11-03 09:15", barang: 1, nopen: "P1", norm: 1, dokter: 1, jk: 3, ruangan: "Interna",
+  id: String(++urut), resep: `R${urut}`, tanggal: "2026-11-03 09:15", barang: 1, nopen: "P1", norm: 1, dpjp: 1, jk: 3, ruangan: "Interna",
   statusResep: 2, itemDihapus: false, kunjunganBatal: false, ...x,
 });
 
