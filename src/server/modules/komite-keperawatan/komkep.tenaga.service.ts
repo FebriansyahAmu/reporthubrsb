@@ -25,11 +25,17 @@ import {
   hitungTerhapus,
   keIso,
 } from "./komkep.dal";
+import type { RingkasDisiplin } from "./komkep.disiplin.aturan";
+import { disiplinTenaga, ringkasDisiplinSemua, type DisiplinTenaga } from "./komkep.disiplin.service";
 import { namaLengkap } from "./komkep.impor";
 import { isianTenaga, type IsianTenaga } from "./komkep.isian";
 import { kalimatRiwayat, type KalimatRiwayat } from "./komkep.riwayat";
 
-/** Data pegawai — hanya untuk pemegang `komite-keperawatan.tenaga`; penjaganya di halaman pemanggil. */
+/**
+ * Data pegawai — hanya untuk pemegang `komite-keperawatan.tenaga`; penjaganya di halaman pemanggil.
+ * Tindakan disiplin baru dibaca bila `disiplin` true (pemegang izinnya); selain itu tidak ada
+ * jejaknya sama sekali, kecuali SIP yang dihitung tidak berlaku.
+ */
 
 export type UnitRingkas = { id: string; nama: string; kelompok: string };
 /** Unit untuk pilihan di formulir; yang tidak aktif hanya tampil bila sedang ditempati. */
@@ -52,22 +58,35 @@ export type BarisTenaga = {
   /** Tahap pengurusan yang sedang berjalan. */
   tahap: TahapProses | null;
   melayaniTanpaSip: boolean;
+  /** Tanggal SIP-nya belum habis, tetapi tidak boleh dipakai. */
+  dihentikan: boolean;
   temuan: TemuanData[];
+  /** Hanya ada bila pembacanya pemegang izin disiplin dan orangnya punya catatan. */
+  disiplin?: RingkasDisiplin;
 };
 
-export type DaftarTenaga = { hariIni: string; ambangBulan: number; unit: PilihanUnit[]; baris: BarisTenaga[] };
+export type DaftarTenaga = {
+  hariIni: string;
+  ambangBulan: number;
+  unit: PilihanUnit[];
+  baris: BarisTenaga[];
+  /** Pembacanya pemegang izin disiplin: kolom dan saringannya tampil. */
+  disiplin: boolean;
+};
 
 const keUnit = (u: UnitRingkas | null): UnitRingkas | null => u && { id: u.id, nama: u.nama, kelompok: u.kelompok };
 
-export async function daftarTenaga(): Promise<DaftarTenaga> {
+export async function daftarTenaga(disiplin: boolean): Promise<DaftarTenaga> {
   const hariIni = tanggalHariIniWita();
-  const [orang, unit] = await Promise.all([bacaDaftar(), bacaUnitSemua()]);
+  const [orang, unit, tindakan] = await Promise.all([bacaDaftar(), bacaUnitSemua(), disiplin ? ringkasDisiplinSemua() : null]);
   return {
+    disiplin,
     hariIni,
     ambangBulan: AMBANG_BULAN,
     unit,
     baris: orang.map((o) => {
       const h = hitungStatus(o.kredensial, hariIni, AMBANG_BULAN);
+      const catatan = tindakan?.get(o.id);
       return {
         id: o.id,
         nama: namaLengkap(o),
@@ -83,7 +102,9 @@ export async function daftarTenaga(): Promise<DaftarTenaga> {
         sisaHari: h.sisaHari,
         tahap: (o.proses[0]?.tahap as TahapProses | undefined) ?? null,
         melayaniTanpaSip: h.melayaniTanpaSip,
+        dihentikan: h.dihentikan,
         temuan: periksaData(o.kredensial),
+        ...(catatan && { disiplin: catatan }),
       };
     }),
   };
@@ -155,16 +176,22 @@ export type DetailTenaga = {
   proses: ProsesTenaga | null;
   prosesSelesai: ProsesTenaga[];
   riwayat: RiwayatTenaga[];
+  /** Hanya ada bila pembacanya pemegang izin disiplin. */
+  disiplin?: DisiplinTenaga;
 };
 
 const BATAS_RIWAYAT = 50;
 
 /** null = tidak ada, sudah dihapus, atau bentuk ID-nya bukan ID tenaga. */
-export async function detailTenaga(id: string): Promise<DetailTenaga | null> {
+export async function detailTenaga(id: string, disiplin: boolean): Promise<DetailTenaga | null> {
   if (!/^[0-9a-z]{1,30}$/.test(id)) return null;
   const o = await bacaDetail(id);
   if (!o) return null;
-  const [log, pilihanUnit] = await Promise.all([bacaRiwayat(o.id, BATAS_RIWAYAT), bacaUnitSemua()]);
+  const [log, pilihanUnit, catatan] = await Promise.all([
+    bacaRiwayat(o.id, BATAS_RIWAYAT, disiplin),
+    bacaUnitSemua(),
+    disiplin ? disiplinTenaga(o.id) : null,
+  ]);
 
   const hariIni = tanggalHariIniWita();
   const hasil = hitungStatus(o.kredensial, hariIni, AMBANG_BULAN);
@@ -191,9 +218,8 @@ export async function detailTenaga(id: string): Promise<DetailTenaga | null> {
     berkas: keBerkas(i.berkas[0]),
   });
   const izin = o.izin.map(keIzin);
-  // Urutan DB = paling akhir berlakunya lebih dulu, sama dengan `sipTerakhir`.
-  const sip = izin.filter((i) => i.jenis === "SIP");
-  const kini = hasil.sip ? sip.shift()! : null;
+  // Masukan aturannya dibuat dari baris yang sama, dengan urutan yang sama.
+  const kini = hasil.sip ? izin[o.kredensial.izin.indexOf(hasil.sip)] : null;
   const proses = o.proses.map((p) => ({
     id: p.id,
     versi: p.versi,
@@ -228,7 +254,7 @@ export async function detailTenaga(id: string): Promise<DetailTenaga | null> {
     hasil,
     temuan: periksaData(o.kredensial),
     sip: kini,
-    sipLama: sip,
+    sipLama: izin.filter((i) => i.jenis === "SIP" && i !== kini),
     str: izin.filter((i) => i.jenis === "STR"),
     izinTerhapus: o.izinTerhapus.map(keIzin),
     proses: proses.find((p) => !p.selesaiAt) ?? null,
@@ -239,6 +265,7 @@ export async function detailTenaga(id: string): Promise<DetailTenaga | null> {
       pelaku: l.aktorNama,
       waktu: l.createdAt.toISOString(),
     })),
+    ...(catatan && { disiplin: catatan }),
   };
 }
 

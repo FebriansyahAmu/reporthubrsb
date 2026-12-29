@@ -7,11 +7,11 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { cn } from "@/lib/cn";
 import { BELUM_DITEMPATKAN, tambahBulan, tambahHari } from "@/server/modules/komite-keperawatan/komkep.aturan";
-import { DAFTAR_STATUS, DAFTAR_TEMUAN, STATUS_KREDENSIAL, TEMUAN_DATA, type Kepegawaian, type Profesi } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { DAFTAR_TEMUAN, STATUS_KREDENSIAL, TEMUAN_DATA, type Kepegawaian, type Profesi } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { BarisKomposisi } from "@/server/modules/komite-keperawatan/komkep.dasbor";
 import type { DasborKomkep } from "@/server/modules/komite-keperawatan/komkep.service";
 import { PATH_TENAGA, tautanDaftar, TANPA_UNIT, type SaringTenaga } from "../daftar/saring";
-import { persen, sisaWaktu, TAMPILAN_STATUS, tanggalPendek } from "../tampilan";
+import { persen, sisaWaktu, statusTampil, TAMPILAN_STATUS, tanggalPendek } from "../tampilan";
 import { Batang } from "./Batang";
 import { GrafikBerakhir } from "./GrafikBerakhir";
 
@@ -144,7 +144,7 @@ function AngkaUtama({ d, ke }: { d: DasborKomkep; ke: Ke }) {
     {
       judul: "Tanpa SIP berlaku",
       nilai: String(tanpaSip),
-      rinci: `${d.status.PENGURUSAN} sedang diurus, ${d.status.KEDALUWARSA + d.status.BELUM_ADA} belum`,
+      rinci: `${d.status.PENGURUSAN} sedang diurus, ${d.status.KEDALUWARSA + d.status.BELUM_ADA} belum${d.status.TIDAK_BERLAKU > 0 ? `, ${d.status.TIDAK_BERLAKU} tidak berlaku` : ""}`,
       href: tanpaSip > 0 ? ke({ perhatian: "TANPA_SIP" }) : null,
     },
   ];
@@ -172,6 +172,7 @@ function AngkaUtama({ d, ke }: { d: DasborKomkep; ke: Ke }) {
 }
 
 function StatusKredensialing({ d, ke }: { d: DasborKomkep; ke: Ke }) {
+  const status = statusTampil(d.status);
   return (
     <Card>
       <CardHeader>
@@ -183,12 +184,12 @@ function StatusKredensialing({ d, ke }: { d: DasborKomkep; ke: Ke }) {
       <CardContent className="space-y-3">
         {/* Gambaran komposisi; angka yang sama tertulis di daftar di bawahnya. */}
         <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-          {DAFTAR_STATUS.filter((s) => d.status[s] > 0).map((s) => (
+          {status.filter((s) => d.status[s] > 0).map((s) => (
             <span key={s} className={cn("min-w-1", TAMPILAN_STATUS[s].isi)} style={{ flex: `${d.status[s]} 0 0` }} />
           ))}
         </div>
         <ul className="divide-y">
-          {DAFTAR_STATUS.map((s) => {
+          {status.map((s) => {
             const { ikon: Ikon, teks } = TAMPILAN_STATUS[s];
             return (
               <li key={s} data-status={s} className="flex items-start gap-3 py-2.5 last:pb-0">

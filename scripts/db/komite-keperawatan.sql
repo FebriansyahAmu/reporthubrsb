@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS komkep_unit (
 
 -- Satu baris per orang. profesi: PERAWAT | BIDAN. pendidikan: D3 | D4 | S1 | PROFESI.
 -- kepegawaian: PNS | PPPK | PPPK_PW | LAINNYA. status_kerja: AKTIF | TUGAS_BELAJAR |
--- CUTI_PANJANG | PINDAH | PENSIUN (divalidasi Zod). nip boleh kosong atau janggal
+-- CUTI_PANJANG | PINDAH | BERHENTI | PENSIUN (divalidasi Zod). nip boleh kosong atau janggal
 -- (ditandai di layar), tetapi tidak boleh kembar. versi = penguncian optimistis.
 -- dihapus_at terisi = dihapus (bisa dipulihkan); alasannya di komkep_log.
 -- simgos_pegawai_id = master.pegawai.ID SIMGOS, hanya rujukan baca.
@@ -350,4 +350,27 @@ CREATE TABLE IF NOT EXISTS komkep_rapat_tindak (
   CONSTRAINT fk_komkep_rapat_tindak_rapat FOREIGN KEY (rapat_id) REFERENCES komkep_rapat(id),
   CONSTRAINT fk_komkep_rapat_tindak_agenda FOREIGN KEY (agenda_id) REFERENCES komkep_rapat_agenda(id),
   CONSTRAINT fk_komkep_rapat_tindak_pj FOREIGN KEY (pj_tenaga_id) REFERENCES komkep_tenaga(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tindakan disiplin yang sudah diputuskan; kasus yang masih diperiksa tidak dicatat.
+-- tindakan: teks bebas (dipilih dari saran atau diketik). tanggal: hari pencatatannya (WITA).
+-- henti: STR | SIP bila tindakannya menghentikan izin itu, dikenali dari bunyinya saat disimpan.
+-- selesai_at terisi = masanya habis; dihapus_at terisi = salah catat atau dibatalkan (bisa
+-- dipulihkan). Surat keputusannya di komkep_dokumen (tautan DISIPLIN), riwayatnya di
+-- komkep_log (aksi DISIPLIN_*).
+CREATE TABLE IF NOT EXISTS komkep_disiplin (
+  id              VARCHAR(30)  NOT NULL PRIMARY KEY,
+  tenaga_id       VARCHAR(30)  NOT NULL,
+  tindakan        VARCHAR(200) NOT NULL,
+  keterangan      VARCHAR(500) NOT NULL DEFAULT '',
+  tanggal         DATE         NOT NULL,
+  henti           VARCHAR(3)   NOT NULL DEFAULT '',
+  selesai_at      DATETIME(3)  NULL,
+  alasan_selesai  VARCHAR(300) NOT NULL DEFAULT '',
+  versi           INT          NOT NULL DEFAULT 1,
+  dihapus_at      DATETIME(3)  NULL,
+  created_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY idx_komkep_disiplin_tenaga (tenaga_id, tanggal),
+  CONSTRAINT fk_komkep_disiplin_tenaga FOREIGN KEY (tenaga_id) REFERENCES komkep_tenaga(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

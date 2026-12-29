@@ -158,6 +158,9 @@ export const skemaAlasan = z.object({
   versi,
 });
 
+/** Berkas tidak punya versi: penggantinya ber-ID lain, jadi yang lama tidak akan salah terhapus. */
+export const skemaHapusBerkas = skemaAlasan.pick({ alasan: true });
+
 const kolomUnit = z.object({
   nama: wajib(BATAS.namaUnit, "Nama unit"),
   kelompok: wajib(BATAS.kelompokUnit, "Kelompok").pipe(

@@ -1,15 +1,16 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import { BATAS_BERKAS } from "@/features/form-rm/berkas/berkas";
 import type { SessionUser } from "@/server/auth/session";
 import { permintaanLintasSitus } from "@/server/lib/asal-sama";
-import { ForbiddenError, TooManyRequestsError } from "@/server/lib/errors";
+import { ForbiddenError, PayloadTooLargeError, TooManyRequestsError, ValidationError } from "@/server/lib/errors";
 import { fail, ok, readJsonTerbatas, tanpaCache } from "@/server/lib/http";
 import { asalPublik } from "@/server/lib/public-origin";
 import { buatPembatasLaju } from "@/server/lib/rate-limit";
 import { clientIp } from "@/server/lib/request";
 import { authorize, hasModule } from "@/server/rbac/guard";
 import type { ModuleAction } from "@/server/rbac/modules";
-import { MODUL_KOMKEP_DISIPLIN, MODUL_KOMKEP_KEGIATAN } from "./komkep.constants";
+import { MODUL_KOMKEP_DISIPLIN, MODUL_KOMKEP_KEGIATAN, MODUL_KOMKEP_TENAGA } from "./komkep.constants";
 
 /** Pelaku perubahan, untuk komkep_log & audit_log. */
 export type AktorKomkep = { id: string; nama: string; ip: string | null };
@@ -54,6 +55,22 @@ const jagaBerkas = (pembatas: typeof lajuImpor) => (req: NextRequest, user: Sess
 export const jagaImpor = jagaBerkas(lajuImpor);
 export const jagaUnggah = jagaBerkas(lajuUnggah);
 
+const galatBerkas = (pesan: string) => new ValidationError({ formErrors: [], fieldErrors: { berkas: [pesan] } });
+
+/** Isi multipart { berkas } setelah penjagaannya. Jenis filenya ditentukan layanannya, dari isinya. */
+export async function bacaUnggahan(req: NextRequest, user: SessionUser): Promise<{ nama: string; isi: Uint8Array }> {
+  jagaUnggah(req, user);
+  if (Number(req.headers.get("content-length") ?? 0) > BATAS_BERKAS.ukuran + 16 * 1024) {
+    throw new PayloadTooLargeError("Ukuran berkas melebihi 10 MB");
+  }
+  const form = await req.formData().catch(() => {
+    throw galatBerkas("Unggahan rusak atau terlalu besar");
+  });
+  const berkas = form.get("berkas");
+  if (!(berkas instanceof File)) throw galatBerkas("Pilih berkas untuk diunggah");
+  return { nama: berkas.name, isi: new Uint8Array(await berkas.arrayBuffer()) };
+}
+
 /** Batas isi permintaan; formulir terisi penuh pun jauh di bawah ini. */
 const MAKS_BODY = 16 * 1024;
 /** Notula satu rapat terisi penuh; jumlah baris dan panjang tiap kolomnya dibatasi lagi oleh skemanya. */
@@ -64,15 +81,14 @@ export const MAKS_BODY_NOTULA = 512 * 1024;
  * Pemeriksaan isi (Zod) ada di `kerja`.
  */
 function rute<A, P>(
-  modul: string,
-  aksi: ModuleAction,
+  izinkan: () => Promise<SessionUser>,
   aktorDari: (user: SessionUser, req: NextRequest) => A | Promise<A>,
   kerja: (isi: unknown, aktor: A, params: P) => Promise<unknown>,
   maksByte = MAKS_BODY,
 ) {
   return async (req: NextRequest, { params }: { params: Promise<P> }): Promise<Response> => {
     try {
-      const user = await authorize(modul, aksi);
+      const user = await izinkan();
       tolakLintasSitus(req);
       const isi = await readJsonTerbatas(req, maksByte);
       return tanpaCache(ok((await kerja(isi, await aktorDari(user, req), await params)) ?? null));
@@ -86,14 +102,42 @@ export const ruteUbah = <P = unknown>(
   modul: string,
   aksi: ModuleAction,
   kerja: (isi: unknown, aktor: AktorKomkep, params: P) => Promise<unknown>,
-) => rute<AktorKomkep, P>(modul, aksi, aktorKomkep, kerja);
+) => rute<AktorKomkep, P>(() => authorize(modul, aksi), aktorKomkep, kerja);
+
+/**
+ * Tindakan disiplin: izinnya hanya bekerja bersama izin melihat data tenaga (PRD Laporan §9),
+ * dan mengubah atau menghapus mensyaratkan boleh melihat.
+ */
+export async function izinkanDisiplin(aksi: ModuleAction): Promise<SessionUser> {
+  const user = await authorize(MODUL_KOMKEP_DISIPLIN, aksi);
+  if (!(await bolehDisiplin(user)).lihat) throw new ForbiddenError();
+  return user;
+}
+
+export const ruteDisiplin = <P = unknown>(aksi: ModuleAction, kerja: (isi: unknown, aktor: AktorKomkep, params: P) => Promise<unknown>) =>
+  rute<AktorKomkep, P>(() => izinkanDisiplin(aksi), aktorKomkep, kerja);
+
+export type BolehDisiplin = { lihat: boolean; buat: boolean; ubah: boolean; hapus: boolean };
+
+/** Yang boleh dilakukan pembaca halaman tenaga atas tindakan disiplin; tombolnya mengikuti ini. */
+export async function bolehDisiplin(user: SessionUser): Promise<BolehDisiplin> {
+  const [tenaga, lihat, buat, ubah, hapus] = await Promise.all([
+    hasModule(user, MODUL_KOMKEP_TENAGA),
+    hasModule(user, MODUL_KOMKEP_DISIPLIN),
+    hasModule(user, MODUL_KOMKEP_DISIPLIN, "create"),
+    hasModule(user, MODUL_KOMKEP_DISIPLIN, "update"),
+    hasModule(user, MODUL_KOMKEP_DISIPLIN, "delete"),
+  ]);
+  const boleh = tenaga && lihat;
+  return { lihat: boleh, buat: boleh && buat, ubah: boleh && ubah, hapus: boleh && hapus };
+}
 
 /** Seperti `ruteUbah`, untuk Program Kerja, Rapat, dan Dokumen: pelakunya membawa izin disiplin. */
 export const ruteKegiatan = <P = unknown>(
   aksi: ModuleAction,
   kerja: (isi: unknown, aktor: AktorKegiatan, params: P) => Promise<unknown>,
   maksByte?: number,
-) => rute<AktorKegiatan, P>(MODUL_KOMKEP_KEGIATAN, aksi, aktorKegiatan, kerja, maksByte);
+) => rute<AktorKegiatan, P>(() => authorize(MODUL_KOMKEP_KEGIATAN, aksi), aktorKegiatan, kerja, maksByte);
 
 /** Yang boleh dilakukan pembaca halaman Program Kerja, Rapat, dan Dokumen; tombolnya mengikuti ini. */
 export async function bolehKegiatan(user: SessionUser) {

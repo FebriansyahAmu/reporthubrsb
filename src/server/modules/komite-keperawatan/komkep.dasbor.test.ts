@@ -19,6 +19,7 @@ const orang = (u: Partial<DataDasbor> = {}): DataDasbor => {
     unit: IGD,
     unitRangkap: null,
     izin: [],
+    hentiSip: [],
     prosesBerjalan: false,
     kepegawaian: "PPPK",
     jabatan: "Perawat Terampil",

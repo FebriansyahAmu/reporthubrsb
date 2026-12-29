@@ -1,7 +1,8 @@
 import "server-only";
 import type { Prisma } from "@/generated/app/client";
 import { getAppDb } from "@/server/db/app.client";
-import type { DataKredensial, IzinRingkas } from "./komkep.aturan";
+import type { DataKredensial, HentiSip, IzinRingkas } from "./komkep.aturan";
+import { AWALAN_DISIPLIN } from "./komkep.constants";
 import type { DataDasbor } from "./komkep.dasbor";
 import { namaLengkap, type KonteksImpor } from "./komkep.impor";
 
@@ -19,6 +20,8 @@ const PILIH_KREDENSIAL = {
   unitRangkap: { select: { pelayanan: true } },
   izin: { where: { dihapusAt: null }, select: { jenis: true, nomor: true, tanggalTerbit: true, berlakuSampai: true } },
   proses: { where: { selesaiAt: null }, select: { id: true } },
+  // Hanya yang memengaruhi SIP; selebihnya dibaca komkep.disiplin.service.ts untuk pemegang izinnya.
+  disiplin: { where: { dihapusAt: null, selesaiAt: null, henti: { not: "" } }, select: { henti: true, tanggal: true } },
 } satisfies Prisma.KomkepTenagaSelect;
 
 type BarisKredensial = Prisma.KomkepTenagaGetPayload<{ select: typeof PILIH_KREDENSIAL }>;
@@ -38,6 +41,7 @@ const keKredensial = (b: BarisKredensial): DataKredensial => ({
     terbit: keIso(i.tanggalTerbit),
     sampai: keIso(i.berlakuSampai),
   })),
+  hentiSip: b.disiplin.map((t) => ({ sebab: t.henti as HentiSip["sebab"], mulai: keIso(t.tanggal)! })),
   prosesBerjalan: b.proses.length > 0,
 });
 
@@ -95,6 +99,7 @@ export async function bacaDetail(id: string) {
       unitRangkap: PILIH_UNIT,
       izin: { orderBy: [{ berlakuSampai: "desc" }, { createdAt: "desc" }], include: { berkas: { where: { dihapusAt: null } } } },
       proses: { orderBy: { createdAt: "desc" } },
+      disiplin: PILIH_KREDENSIAL.disiplin,
     },
   });
   if (!b) return null;
@@ -107,8 +112,13 @@ export async function bacaDetail(id: string) {
   };
 }
 
-export const bacaRiwayat = (tenagaId: string, batas: number) =>
-  getAppDb().komkepLog.findMany({ where: { tenagaId }, orderBy: { id: "desc" }, take: batas });
+/** Tanpa `disiplin`, catatan disiplin tidak ikut terbaca dari DB sama sekali. */
+export const bacaRiwayat = (tenagaId: string, batas: number, disiplin: boolean) =>
+  getAppDb().komkepLog.findMany({
+    where: { tenagaId, ...(!disiplin && { NOT: { aksi: { startsWith: AWALAN_DISIPLIN } } }) },
+    orderBy: { id: "desc" },
+    take: batas,
+  });
 
 /** Semua unit (juga yang nonaktif, karena bisa masih ditempati), urut tampil. */
 export const bacaUnitSemua = () =>

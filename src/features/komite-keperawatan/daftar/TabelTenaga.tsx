@@ -8,7 +8,7 @@ import { Sorot } from "@/features/form-rm/daftar-pasien/bagian";
 import { cn } from "@/lib/cn";
 import { PROFESI, STATUS_KERJA, TAHAP_PROSES, type Profesi, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { BarisTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
-import { LencanaStatus, TandaTanpaSip } from "../bagian";
+import { LencanaStatus, TandaDisiplin, TandaTanpaSip } from "../bagian";
 import { inisial, masaTerpakai, sisaWaktu, tanggalPendek } from "../tampilan";
 import { PATH_TENAGA, type Arah, type Urutan } from "./saring";
 
@@ -25,6 +25,7 @@ const WARNA_MASA: Record<StatusKredensial, string> = {
   PENGURUSAN: "text-danger",
   KEDALUWARSA: "text-danger",
   BELUM_ADA: "text-danger",
+  TIDAK_BERLAKU: "text-danger",
   TIDAK_BERTUGAS: "text-muted-foreground/40",
 };
 
@@ -32,8 +33,18 @@ const WARNA_MASA: Record<StatusKredensial, string> = {
 const SEL = cn(
   "py-2.5 whitespace-normal",
   "@max-3xl:flex @max-3xl:items-baseline @max-3xl:gap-3 @max-3xl:py-1 @max-3xl:pr-0 @max-3xl:pl-11",
-  "@max-3xl:before:w-10 @max-3xl:before:shrink-0 @max-3xl:before:text-xs @max-3xl:before:text-muted-foreground @max-3xl:before:content-[attr(data-label)]",
+  "@max-3xl:before:w-11 @max-3xl:before:shrink-0 @max-3xl:before:text-xs @max-3xl:before:text-muted-foreground @max-3xl:before:content-[attr(data-label)]",
 );
+
+/** Kolom kanan susunan bertumpuk yang dua kolom. */
+const KANAN = "@xl:@max-3xl:col-start-2 @xl:@max-3xl:pl-0";
+
+/** Kolom Disiplin berdiri sendiri bila muat; di antara keduanya, catatannya menumpang di kolom Status. */
+const KOLOM_DISIPLIN = "@3xl:@max-5xl:hidden";
+const MENUMPANG = "hidden @3xl:@max-5xl:inline-flex";
+
+/** Baris orang yang tindakan disiplinnya belum selesai. */
+const SOROT = "bg-warning-soft/55 shadow-[inset_4px_0_0_var(--warning)] hover:bg-warning-soft";
 
 /**
  * Tabel tenaga. Wadah < 48rem → tiap orang menjadi blok berlabel (dua kolom mulai 36rem),
@@ -43,6 +54,7 @@ export function TabelTenaga({
   baris,
   kunci,
   hariIni,
+  disiplin,
   urut,
   arah,
   onUrut,
@@ -50,6 +62,8 @@ export function TabelTenaga({
   baris: BarisTenaga[];
   kunci: string;
   hariIni: string;
+  /** Pembacanya pemegang izin disiplin. */
+  disiplin: boolean;
   urut: Urutan;
   arah: Arah;
   onUrut: (kolom: Urutan) => void;
@@ -66,6 +80,11 @@ export function TabelTenaga({
           <TableHead scope="col" className="h-9 w-40 text-xs text-muted-foreground">
             Status
           </TableHead>
+          {disiplin && (
+            <TableHead scope="col" className={cn("h-9 w-37 text-xs text-muted-foreground", KOLOM_DISIPLIN)}>
+              Disiplin
+            </TableHead>
+          )}
           <TableHead scope="col" className="h-9 w-22 pr-4">
             <span className="sr-only">Detail</span>
           </TableHead>
@@ -73,7 +92,7 @@ export function TabelTenaga({
       </TableHeader>
       <TableBody className="@max-3xl:block">
         {baris.map((b) => (
-          <Baris key={b.id} b={b} kunci={kunci} hariIni={hariIni} />
+          <Baris key={b.id} b={b} kunci={kunci} hariIni={hariIni} disiplin={disiplin} />
         ))}
       </TableBody>
     </Table>
@@ -113,10 +132,12 @@ function KepalaUrut({
   );
 }
 
-function Baris({ b, kunci, hariIni }: { b: BarisTenaga; kunci: string; hariIni: string }) {
+function Baris({ b, kunci, hariIni, disiplin }: { b: BarisTenaga; kunci: string; hariIni: string; disiplin: boolean }) {
   const href = `${PATH_TENAGA}/${b.id}`;
+  // Hanya terisi bagi pemegang izin disiplin: bagi yang lain barisnya sama dengan baris lain.
+  const disorot = Boolean(b.disiplin?.berjalan);
   return (
-    <TableRow data-tenaga={b.id} className="group/baris hover:bg-muted/60 @max-3xl:relative @max-3xl:block @max-3xl:py-3 @max-3xl:pr-9 @max-3xl:pl-4 @xl:@max-3xl:grid @xl:@max-3xl:grid-flow-col @xl:@max-3xl:grid-cols-[minmax(0,1fr)_17rem] @xl:@max-3xl:grid-rows-[auto_1fr] @xl:@max-3xl:gap-x-4">
+    <TableRow data-tenaga={b.id} data-disorot={disorot ? "" : undefined} className={cn(disorot ? SOROT : "hover:bg-muted/60", "group/baris @max-3xl:relative @max-3xl:block @max-3xl:py-3 @max-3xl:pr-9 @max-3xl:pl-4 @xl:@max-3xl:grid @xl:@max-3xl:grid-cols-[minmax(0,1fr)_17rem] @xl:@max-3xl:grid-rows-[auto_1fr] @xl:@max-3xl:gap-x-4")}>
       <TableHead scope="row" className="h-auto py-2.5 pl-4 font-normal whitespace-normal @max-3xl:block @max-3xl:px-0 @max-3xl:pt-0 @max-3xl:pb-1">
         <div className="flex items-center gap-3 @max-3xl:items-start">
           <Avatar aria-hidden>
@@ -157,18 +178,18 @@ function Baris({ b, kunci, hariIni }: { b: BarisTenaga; kunci: string; hariIni: 
         <ChevronRight className="absolute top-1/2 right-3 hidden size-4 -translate-y-1/2 text-fg-subtle @max-3xl:block" aria-hidden />
       </TableHead>
 
-      <TableCell data-label="Unit" className={SEL}>
+      <TableCell data-label="Unit" className={cn(SEL, "@xl:@max-3xl:col-start-1 @xl:@max-3xl:row-start-2")}>
         <div className="min-w-0 @max-3xl:flex @max-3xl:flex-wrap @max-3xl:items-baseline @max-3xl:gap-x-2">
           <p className={cn("wrap-break-word", !b.unit && "text-muted-foreground")}>{b.unit?.nama ?? "Belum ditempatkan"}</p>
           {b.rangkap && <p className="text-xs text-muted-foreground">Merangkap {b.rangkap.nama}</p>}
         </div>
       </TableCell>
 
-      <TableCell data-label="SIP" className={cn(SEL, "@xl:@max-3xl:pl-0")}>
+      <TableCell data-label="SIP" className={cn(SEL, KANAN, "@xl:@max-3xl:row-start-1")}>
         {b.sip ? <MasaSip b={b} sip={b.sip} hariIni={hariIni} /> : <p className="text-muted-foreground">Belum ada</p>}
       </TableCell>
 
-      <TableCell data-label="Status" className={cn(SEL, "@xl:@max-3xl:pl-0")}>
+      <TableCell data-label="Status" className={cn(SEL, KANAN, "@xl:@max-3xl:row-start-2")}>
         <div className="flex min-w-0 flex-col items-start gap-1">
           {/* "Aktif" adalah keadaan biasa: dibuat tenang supaya yang perlu ditindak lebih menonjol. */}
           <LencanaStatus
@@ -183,8 +204,16 @@ function Baris({ b, kunci, hariIni }: { b: BarisTenaga; kunci: string; hariIni: 
             b.tahap && b.status !== "PENGURUSAN" && <p className="text-xs text-muted-foreground">Sedang diurus</p>
           )}
           {b.melayaniTanpaSip && <TandaTanpaSip />}
+          {b.disiplin && <TandaDisiplin d={b.disiplin} className={MENUMPANG} />}
         </div>
       </TableCell>
+
+      {disiplin && (
+        // Di susunan bertumpuk, barisnya hanya muncul pada orang yang punya catatan.
+        <TableCell data-label="Disiplin" className={cn(SEL, KANAN, KOLOM_DISIPLIN, "@xl:@max-3xl:row-start-3", !b.disiplin && "@max-3xl:hidden")}>
+          {b.disiplin && <TandaDisiplin d={b.disiplin} />}
+        </TableCell>
+      )}
 
       <TableCell className="py-2.5 pr-4 text-right @max-3xl:hidden">
         <Link
@@ -216,13 +245,13 @@ function MasaSip({ b, sip, hariIni }: { b: BarisTenaga; sip: NonNullable<BarisTe
         <span
           className={cn(
             "text-xs tabular-nums",
-            lewat ? "font-medium text-danger-ink" : b.status === "SEGERA" ? "font-medium text-warning-ink" : "text-muted-foreground",
+            lewat || b.dihentikan ? "font-medium text-danger-ink" : b.status === "SEGERA" ? "font-medium text-warning-ink" : "text-muted-foreground",
           )}
         >
-          {sisaWaktu(hariIni, sip.sampai)}
+          {b.dihentikan ? "Tidak berlaku" : sisaWaktu(hariIni, sip.sampai)}
         </span>
       </p>
-      {terpakai !== null && (
+      {terpakai !== null && !b.dihentikan && (
         <Progress
           value={terpakai}
           max={1}

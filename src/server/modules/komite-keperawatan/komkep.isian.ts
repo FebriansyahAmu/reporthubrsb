@@ -12,6 +12,7 @@ import {
   STATUS_KERJA,
   TAHAP_PROSES,
 } from "./komkep.constants";
+import { KOLOM_DISIPLIN } from "./komkep.disiplin.constants";
 
 export const KOLOM_TENAGA = {
   gelarDepan: "Gelar depan",
@@ -47,7 +48,7 @@ export type IsianTenagaBaru = IsianTenaga & IsianIzin;
 export type IsianProses = Record<keyof typeof KOLOM_PROSES, string>;
 
 // `nama` ada di tenaga dan unit: yang belakangan menang, jadi tenaga.
-const SEMUA_KOLOM: Record<string, string> = { ...KOLOM_UNIT, ...KOLOM_IZIN, ...KOLOM_PROSES, ...KOLOM_TENAGA };
+const SEMUA_KOLOM: Record<string, string> = { ...KOLOM_UNIT, ...KOLOM_IZIN, ...KOLOM_PROSES, ...KOLOM_DISIPLIN, ...KOLOM_TENAGA };
 export const labelKolom = (kolom: string): string => SEMUA_KOLOM[kolom] ?? kolom;
 
 /** Kode di DB → teks yang dibaca pengguna, per kolom. */

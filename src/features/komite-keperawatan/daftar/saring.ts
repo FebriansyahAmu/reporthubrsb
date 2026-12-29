@@ -28,6 +28,13 @@ export const PERLU_TINDAKAN = {
 } as const;
 export type Perhatian = keyof typeof PERLU_TINDAKAN | TemuanData;
 
+/** Saringan tindakan disiplin, di luar tahun pencatatannya. Hanya untuk pemegang izinnya. */
+export const CATATAN_DISIPLIN = {
+  BERJALAN: "Belum selesai",
+  PERNAH: "Pernah mendapat tindakan",
+  BELUM: "Belum pernah",
+} as const;
+
 export const URUTAN = {
   nama: { naik: "Nama A–Z", turun: "Nama Z–A" },
   berakhir: { naik: "SIP paling dekat berakhir", turun: "SIP paling lama berlaku" },
@@ -43,6 +50,8 @@ export type SaringTenaga = {
   /** ID unit, nama kelompok unit, atau `BELUM_DITEMPATKAN`. */
   unit: string;
   kepegawaian: Kepegawaian | "";
+  /** Kunci `CATATAN_DISIPLIN` atau tahun pencatatan. */
+  disiplin: string;
   /** Rentang tanggal berakhirnya SIP, inklusif; "" = tak berbatas. */
   dari: string;
   sampai: string;
@@ -57,6 +66,7 @@ export const SARING_BAWAAN: SaringTenaga = {
   profesi: "",
   unit: "",
   kepegawaian: "",
+  disiplin: "",
   dari: "",
   sampai: "",
   perhatian: "",
@@ -73,19 +83,24 @@ const salahSatu = <K extends string>(v: string | null, daftar: readonly K[]): K 
 const kunci = <K extends string>(o: Record<K, unknown>) => Object.keys(o) as K[];
 const SEMUA_PERHATIAN = [...kunci(PERLU_TINDAKAN), ...kunci(TEMUAN_DATA)];
 
-/** Baca saringan dari alamat; nilai yang tidak dikenal jatuh ke bawaan. */
-export function uraiSaring(s: Sumber, unitSah: ReadonlySet<string>): SaringTenaga {
+/**
+ * Baca saringan dari alamat; nilai yang tidak dikenal jatuh ke bawaan. `disiplinSah` kosong bagi
+ * yang tidak berizin: saringan itu di alamat yang dibagikan kepadanya diabaikan.
+ */
+export function uraiSaring(s: Sumber, unitSah: ReadonlySet<string>, disiplinSah: ReadonlySet<string> = new Set()): SaringTenaga {
   const tanggal = (k: string) => {
     const v = s.get(k) ?? "";
     return tanggalAda(v) ? v : "";
   };
   const unit = s.get("unit") ?? "";
+  const disiplin = s.get("disiplin") ?? "";
   const hal = Number(s.get("hal"));
   return {
     status: salahSatu(s.get("status"), DAFTAR_STATUS),
     profesi: salahSatu(s.get("profesi"), kunci(PROFESI)),
     unit: unitSah.has(unit) ? unit : "",
     kepegawaian: salahSatu(s.get("kepegawaian"), kunci(KEPEGAWAIAN)),
+    disiplin: disiplinSah.has(disiplin) ? disiplin : "",
     dari: tanggal("dari"),
     sampai: tanggal("sampai"),
     perhatian: salahSatu(s.get("perhatian"), SEMUA_PERHATIAN),
@@ -124,6 +139,12 @@ function cocokPerhatian(b: BarisTenaga, p: Perhatian): boolean {
   return b.temuan.includes(p);
 }
 
+function cocokDisiplin({ disiplin: d }: BarisTenaga, nilai: string): boolean {
+  if (nilai === "BELUM") return !d;
+  if (nilai === "BERJALAN") return Boolean(d?.berjalan);
+  return d !== undefined && (nilai === "PERNAH" || d.tahun.includes(Number(nilai)));
+}
+
 /** Semua kata harus ada di nama, NIP, atau nomor SIP. NIP boleh diketik berspasi. */
 export function cocokCari(b: BarisTenaga, cari: string): boolean {
   const k = cari.trim().toLowerCase();
@@ -139,7 +160,9 @@ function cocokSelainStatus(b: BarisTenaga, s: SaringTenaga, cari: string): boole
   if (s.profesi && b.profesi !== s.profesi) return false;
   if (s.kepegawaian && b.kepegawaian !== s.kepegawaian) return false;
   if (s.unit === TANPA_UNIT ? !b.temuan.includes("UNIT") : s.unit && !cocokUnit(b.unit, s.unit) && !cocokUnit(b.rangkap, s.unit)) return false;
-  if ((s.dari || s.sampai) && (!b.sip || (s.dari && b.sip.sampai < s.dari) || (s.sampai && b.sip.sampai > s.sampai))) return false;
+  if (s.disiplin && !cocokDisiplin(b, s.disiplin)) return false;
+  // SIP yang dihentikan sudah tidak berlaku, jadi tidak "berakhir" pada tanggalnya (sama dengan dashboard).
+  if ((s.dari || s.sampai) && (!b.sip || b.dihentikan || (s.dari && b.sip.sampai < s.dari) || (s.sampai && b.sip.sampai > s.sampai))) return false;
   if (s.perhatian && !cocokPerhatian(b, s.perhatian)) return false;
   return cocokCari(b, cari);
 }
@@ -197,6 +220,15 @@ export function susunOpsiUnit(unit: readonly UnitRingkas[], baris: readonly Bari
         ? [{ value: nama, label: isi[0].nama }]
         : [{ value: nama, label: `Semua ${nama}` }, ...isi.map((u) => ({ value: u.id, label: u.nama }))],
   }));
+}
+
+/** Pilihan saringan disiplin; tahunnya diambil dari catatan yang ada. */
+export function opsiDisiplin(baris: readonly BarisTenaga[]): { label?: string; opsi: { value: string; label: string }[] }[] {
+  const tahun = [...new Set(baris.flatMap((b) => b.disiplin?.tahun ?? []))].sort((a, b) => b - a).map(String);
+  return [
+    { opsi: kunci(CATATAN_DISIPLIN).map((k) => ({ value: k, label: CATATAN_DISIPLIN[k] })) },
+    ...(tahun.length > 0 ? [{ label: "Tahun dicatat", opsi: tahun.map((t) => ({ value: t, label: t })) }] : []),
+  ];
 }
 
 /** Pintasan rentang berakhirnya SIP. `tahun` = tahun-tahun yang ada di data. */

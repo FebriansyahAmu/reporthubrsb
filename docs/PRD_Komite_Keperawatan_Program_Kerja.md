@@ -9,7 +9,7 @@
 | Bahan | Program Kerja Komite Keperawatan dan Kebidanan 2026, terutama Poin M (jadwal) dan Poin N (evaluasi dan pelaporan) |
 | Halaman | `/komite-keperawatan/program-kerja` dan `/komite-keperawatan/dokumen` |
 | Data | Database `reporthub` dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
-| Status | **T7 selesai dibuat dan diuji**, belum dirilis. Hubungan ke rapat selesai dibuat di T8. Bagian yang bergantung pada tindakan disiplin menyusul di T9. K14–K20 di [§14](#14-keputusan-yang-dibutuhkan) masih memakai usulan. |
+| Status | **T7 selesai dibuat dan diuji**, sudah digabung ke `main`. Hubungan ke rapat selesai dibuat di T8, dan tindakan disiplin di T9. K14–K20 di [§14](#14-keputusan-yang-dibutuhkan) masih memakai usulan. |
 
 Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–13 untuk pengembang.
 
@@ -357,7 +357,7 @@ Tab ini hanya untuk mengunggah laporan yang sudah jadi. Jumlah rencana dan pelak
 4. Format PDF, JPG, atau PNG sampai 10 MB, paling banyak 20 berkas per kegiatan atau rapat. Berkas Word dan PowerPoint disimpan dulu sebagai PDF supaya bisa dibuka langsung.
 5. Menghapus wajib beralasan. Berkasnya disembunyikan dan masih bisa dipulihkan.
 6. **Dokumen terbatas** hanya terlihat oleh pemegang izin disiplin, termasuk judulnya. Berkas dari kegiatan Subkomite Etik dan Disiplin serta rapat terbatas otomatis bertanda ini. Tandanya bisa dilepas pemegang izin disiplin, misalnya untuk materi sosialisasi kode etik, kecuali pada kegiatan "bila terjadi pelanggaran etik". Di luar kegiatan etik, laporan kegiatan yang terbatas tetap dihitung sudah ada supaya tidak ditagih terus. Judul dan isinya tetap tidak dikirim.
-7. Surat keputusan hukuman disiplin tidak diunggah di sini, melainkan di catatan orangnya (PRD Rapat §7). Berkas itu tampil di halaman Dokumen hanya bagi pemegang izin disiplin.
+7. Surat keputusan hukuman disiplin tidak diunggah di sini, melainkan di catatan orangnya (PRD Rapat §7). Berkas itu tidak tampil di halaman Dokumen, karena membukanya juga mensyaratkan izin data tenaga.
 
 ---
 
@@ -458,7 +458,7 @@ Program Kerja, Rapat, dan Dokumen dikerjakan orang yang sama, jadi memakai satu 
 | Modul (`key`) | Aksi | Membuka |
 | --- | --- | --- |
 | `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete, print | Program Kerja, Rapat, dan Dokumen; print = cetak notula dan daftar hadir (T8) |
-| `komite-keperawatan.disiplin` (**baru**, dari PRD Rapat) | view, update. Aksi lainnya ditambah di T9. | Dokumen dan rapat terbatas, tindakan disiplin |
+| `komite-keperawatan.disiplin` (**baru**, dari PRD Rapat) | view, create, update, delete | Dokumen dan rapat terbatas, tindakan disiplin |
 
 | | Lihat | Catat pelaksanaan dan unggah | Tetapkan dan ubah jadwal | Dokumen terbatas |
 | --- | --- | --- | --- | --- |
@@ -554,7 +554,7 @@ Program kerja didahulukan karena tahun 2027 segera dimulai dan tahap ini tidak m
 | --- | --- | --- | --- |
 | **T7** Program kerja dan dokumen (selesai dibuat) | `feat/komkep-program-kerja` | 5 tabel di §10 dan `komkep_posisi`, izin `.kegiatan` dan `.disiplin` (untuk dokumen terbatas), kedua tab, halaman Dokumen, kartu dashboard, isi proker 2026, penyimpanan posisi akhir tahun | K12 |
 | **T8** Rapat (selesai dibuat) | `feat/komkep-rapat` | PRD Rapat §8, dan hubungan rapat ke jadwal proker | T7, K10 |
-| **T9** Disiplin | `feat/komkep-disiplin` | PRD Rapat §7 | T7, K5, K6 |
+| **T9** Disiplin (selesai dibuat) | `feat/komkep-disiplin` | PRD Rapat §7 | T7, K5, K6 |
 | **T10** Laporan tahunan | `feat/komkep-laporan` | PRD Rapat §6, termasuk bagian Program kerja | T7–T9, K11 |
 
 - Hubungan ke rapat ada sejak T8 dan diatur dari halaman rapat. Undangan, daftar hadir, dan berkas lain tetap bisa diunggah langsung di panel jadwal.

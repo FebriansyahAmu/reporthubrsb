@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, CircleAlert, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/shadcn/card";
+import { Card } from "@/components/shadcn/card";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import {
@@ -20,22 +20,26 @@ import {
   type TemuanData,
 } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { IsianIzin, IsianTenaga } from "@/server/modules/komite-keperawatan/komkep.isian";
+import type { BolehDisiplin } from "@/server/modules/komite-keperawatan/komkep.jaga";
 import type { BerkasIzin, DetailTenaga, IzinTenaga, ProsesTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { AlasanDialog } from "../AlasanDialog";
-import { LencanaStatus } from "../bagian";
-import { BerkasSip } from "../berkas/BerkasSip";
+import { LencanaDisiplin, LencanaStatus } from "../bagian";
+import { BerkasTersimpan } from "../berkas/BerkasTersimpan";
 import { PratinjauSip } from "../berkas/PratinjauSip";
+import { kirimBerkasSip } from "../berkas/useBerkas";
 import { PATH_TENAGA } from "../daftar/saring";
+import { BagianDisiplin, ID_DISIPLIN } from "../disiplin/BagianDisiplin";
 import { PulihkanTombol } from "../PulihkanTombol";
 import { bulanPenuh, tanggalPanjang, waktuWita } from "../tampilan";
 import { TenagaDialog } from "../TenagaDialog";
+import { Bagian, Kosong, Rinci } from "./bagian";
 import { IzinDialog } from "./IzinDialog";
 import { KembaliKeDaftar } from "./KembaliKeDaftar";
 import { MasaSip } from "./MasaSip";
 import { ProsesDialog } from "./ProsesDialog";
 
 type Terbuka =
-  | { dialog: "tenaga"; fokus?: keyof IsianTenaga }
+  | { dialog: "tenaga"; fokus?: keyof IsianTenaga; saran?: Partial<IsianTenaga> }
   | { dialog: "hapus-tenaga" }
   | { dialog: "izin"; jenis: JenisIzin; izin?: IzinTenaga; fokus?: keyof IsianIzin }
   | { dialog: "hapus-izin"; izin: IzinTenaga }
@@ -50,7 +54,7 @@ type PropsBagian = { d: DetailTenaga; boleh: Boleh; buka: (t: Terbuka) => void }
 const urlApi = (id: string) => `/api/komite-keperawatan/tenaga/${id}`;
 
 /** Detail satu orang. Tata letak mengikuti lebar wadah, bukan lebar layar. */
-export function ProfilTenaga({ d, boleh }: { d: DetailTenaga; boleh: Boleh }) {
+export function ProfilTenaga({ d, boleh, bolehDisiplin }: { d: DetailTenaga; boleh: Boleh; bolehDisiplin: BolehDisiplin }) {
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
   const bagian: PropsBagian = { d, boleh, buka: setTerbuka };
   return (
@@ -83,6 +87,14 @@ export function ProfilTenaga({ d, boleh }: { d: DetailTenaga; boleh: Boleh }) {
         <div className="space-y-4">
           <StrSip {...bagian} />
           <Pengurusan {...bagian} />
+          {d.disiplin && (
+            <BagianDisiplin
+              d={d}
+              disiplin={d.disiplin}
+              boleh={bolehDisiplin}
+              onBerhenti={boleh.ubah ? () => setTerbuka({ dialog: "tenaga", fokus: "statusKerja", saran: { statusKerja: "BERHENTI" } }) : undefined}
+            />
+          )}
         </div>
         <div className="space-y-4 @4xl:row-span-2">
           <PerluDilengkapi {...bagian} />
@@ -106,7 +118,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
   };
   switch (t.dialog) {
     case "tenaga":
-      return <TenagaDialog lama={d} unit={d.pilihanUnit} hariIni={d.hariIni} fokus={t.fokus} onTutup={tutup} />;
+      return <TenagaDialog lama={d} unit={d.pilihanUnit} hariIni={d.hariIni} fokus={t.fokus} saran={t.saran} onTutup={tutup} />;
     case "izin":
       return <IzinDialog url={url} jenis={t.jenis} izin={t.izin} proses={d.proses} hariIni={d.hariIni} fokus={t.fokus} onTutup={tutup} />;
     case "proses":
@@ -117,7 +129,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
           judul="Hapus data tenaga ini?"
           keterangan={
             <>
-              {d.nama} hilang dari daftar dan rekap, dan bisa dipulihkan dari Data terhapus. Untuk yang pindah atau pensiun, ubah saja
+              {d.nama} hilang dari daftar dan rekap, dan bisa dipulihkan dari Data terhapus. Untuk yang pindah, berhenti, atau pensiun, ubah saja
               status kerjanya.
             </>
           }
@@ -185,12 +197,27 @@ function Kepala({ d }: { d: DetailTenaga }) {
   const tempat = d.unit ? `${d.unit.nama}${d.rangkap ? `, merangkap ${d.rangkap.nama}` : ""}` : null;
   return (
     <Card className="gap-0 py-0">
-      {d.hasil.melayaniTanpaSip && (
+      {(d.hasil.melayaniTanpaSip || (d.hasil.dihentikan && d.hasil.bertugas)) && (
         <p data-uji="tanpa-sip" className="flex items-start gap-2 bg-danger-soft px-4 py-2.5 text-danger-ink @lg:px-5">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            <span className="font-semibold">Bertugas di unit pelayanan tanpa SIP berlaku.</span>{" "}
-            {d.hasil.sedangDiurus ? "Pengurusannya sedang berjalan." : "Pengurusannya belum dimulai."}
+            <span className="font-semibold">{d.hasil.melayaniTanpaSip ? "Bertugas di unit pelayanan tanpa SIP berlaku." : "SIP tidak berlaku."}</span>{" "}
+            {d.hasil.dihentikan
+              ? "Tanggal SIP-nya belum habis, tetapi tidak boleh dipakai. Jangan ditugaskan melayani pasien."
+              : d.hasil.sedangDiurus
+                ? "Pengurusannya sedang berjalan."
+                : "Pengurusannya belum dimulai."}
+            {d.hasil.dihentikan && d.disiplin && (
+              <>
+                {" "}
+                <a
+                  href={`#${ID_DISIPLIN}`}
+                  className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Lihat tindakannya
+                </a>
+              </>
+            )}
           </span>
         </p>
       )}
@@ -201,7 +228,14 @@ function Kepala({ d }: { d: DetailTenaga }) {
             <p className="mt-1 text-sm text-muted-foreground">{d.jabatan || PROFESI[d.profesi]}</p>
             {tempat && <p className="text-sm text-muted-foreground">{tempat}</p>}
           </div>
-          <LencanaStatus status={d.hasil.status} className="h-6 px-2.5 text-[13px]" />
+          <div className="flex flex-wrap items-center gap-2">
+            <LencanaStatus status={d.hasil.status} className="h-6 px-2.5 text-[13px]" />
+            {d.disiplin?.tindakan.some((t) => !t.selesai) && (
+              <a href={`#${ID_DISIPLIN}`} className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-2.5">
+                <LencanaDisiplin className="h-6 bg-warning-soft px-2.5 text-[13px] hover:border-warning" />
+              </a>
+            )}
+          </div>
         </div>
         <div className="min-w-0 border-t pt-4 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-8">
           <h2 className="text-sm text-muted-foreground">Masa berlaku SIP</h2>
@@ -209,32 +243,6 @@ function Kepala({ d }: { d: DetailTenaga }) {
         </div>
       </div>
     </Card>
-  );
-}
-
-function Bagian({ judul, aksi, children, uji }: { judul: string; aksi?: ReactNode; children: ReactNode; uji: string }) {
-  return (
-    <Card data-uji={uji}>
-      <CardHeader>
-        <CardTitle>
-          <h2>{judul}</h2>
-        </CardTitle>
-        {aksi && <CardAction>{aksi}</CardAction>}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  );
-}
-
-const Kosong = ({ children }: { children: ReactNode }) => <p className="text-muted-foreground">{children}</p>;
-
-/** Baris label–isi; isi kosong ditulis terang-terangan. */
-function Rinci({ label, children, className }: { label: string; children?: ReactNode; className?: string }) {
-  return (
-    <div className={className}>
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className="wrap-break-word">{children || <span className="text-muted-foreground">Belum diisi</span>}</dd>
-    </div>
   );
 }
 
@@ -327,9 +335,11 @@ function RincianIzin({ izin, url, boleh, buka }: { izin: IzinTenaga; url: string
         <Rinci label="Berlaku sampai">{izin.sampai ? tanggalPanjang(izin.sampai) : "Seumur hidup"}</Rinci>
         {izin.jenis === "SIP" && (
           <Rinci label="Berkas" className="col-span-full">
-            <BerkasSip
-              izin={izin}
-              url={url}
+            <BerkasTersimpan
+              nama="Berkas SIP"
+              milik={`SIP nomor ${nomor}`}
+              berkas={berkas}
+              kirim={(siap, maju) => kirimBerkasSip(url, izin.id, siap, maju)}
               boleh={boleh}
               onLihat={() => berkas && buka({ dialog: "lihat-berkas", nomor, berkas })}
               onHapus={() => berkas && buka({ dialog: "hapus-berkas", nomor, berkas })}

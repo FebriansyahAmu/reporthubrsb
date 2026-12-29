@@ -16,6 +16,7 @@ import { TabelTenaga } from "./TabelTenaga";
 import { SEMUA, TabStatus, type PilihanStatus } from "./TabStatus";
 import {
   keQuery,
+  opsiDisiplin,
   PER_HALAMAN,
   saringTenaga,
   susunOpsiUnit,
@@ -34,20 +35,23 @@ import {
  * `useSearchParams` ikut berubah saat `history.replaceState` dipanggil.
  */
 export function DaftarTenagaView({ data }: { data: DaftarTenaga }) {
-  const { baris, unit, hariIni } = data;
+  const { baris, unit, hariIni, disiplin } = data;
   const tetap = useMemo(() => {
     const opsiUnit = susunOpsiUnit(unit, baris);
+    const pilihanDisiplin = disiplin ? opsiDisiplin(baris) : null;
     return {
       opsiUnit,
+      opsiDisiplin: pilihanDisiplin,
+      disiplinSah: new Set(pilihanDisiplin?.flatMap((g) => g.opsi.map((o) => o.value))),
       unitSah: new Set([TANPA_UNIT, ...opsiUnit.flatMap((g) => g.opsi.map((o) => o.value))]),
       urutanUnit: new Map(unit.map((u, i) => [u.id, i])),
       tahun: tahunBerakhir(baris),
       adaTanpaUnit: baris.some((b) => b.temuan.includes("UNIT")),
     };
-  }, [unit, baris]);
+  }, [unit, baris, disiplin]);
 
   const sp = useSearchParams();
-  const saring = uraiSaring(sp, tetap.unitSah);
+  const saring = uraiSaring(sp, tetap.unitSah, tetap.disiplinSah);
   const [cari, setCari] = useState(() => ingatanDaftar.cari);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -63,7 +67,7 @@ export function DaftarTenagaView({ data }: { data: DaftarTenaga }) {
   };
   // Dibaca dari alamat terkini, bukan dari render: dua perubahan cepat tidak saling menimpa.
   const ubah = (v: Partial<SaringTenaga>) =>
-    tulis({ ...uraiSaring(new URLSearchParams(window.location.search), tetap.unitSah), hal: 1, ...v });
+    tulis({ ...uraiSaring(new URLSearchParams(window.location.search), tetap.unitSah, tetap.disiplinSah), hal: 1, ...v });
   const gantiCari = (v: string) => {
     setCari(v);
     if (saring.hal > 1) ubah({});
@@ -109,6 +113,7 @@ export function DaftarTenagaView({ data }: { data: DaftarTenaga }) {
           adaTanpaUnit={tetap.adaTanpaUnit}
           hariIni={hariIni}
           tahun={tetap.tahun}
+          opsiDisiplin={tetap.opsiDisiplin}
           tersaring={tersaring}
           onCari={gantiCari}
           onUbah={ubah}
@@ -120,7 +125,7 @@ export function DaftarTenagaView({ data }: { data: DaftarTenaga }) {
           {/* Berisi tautan, jadi panelnya sendiri tidak menjadi perhentian Tab. */}
           <TabsContent ref={panel} value={status} tabIndex={-1} className="scroll-mt-30">
             {tampil.length > 0 ? (
-              <TabelTenaga baris={tampil} kunci={cari} hariIni={hariIni} urut={saring.urut} arah={saring.arah} onUrut={gantiUrut} />
+              <TabelTenaga baris={tampil} kunci={cari} hariIni={hariIni} disiplin={disiplin} urut={saring.urut} arah={saring.arah} onUrut={gantiUrut} />
             ) : (
               <Empty className="py-12">
                 <EmptyHeader>

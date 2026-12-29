@@ -58,12 +58,15 @@ export function TenagaDialog({
   unit,
   hariIni,
   fokus,
+  saran,
   onTutup,
 }: {
   lama?: Pick<DetailTenaga, "id" | "versi" | "isian">;
   unit: PilihanUnit[];
   hariIni: string;
   fokus?: keyof IsianTenaga;
+  /** Isian yang ditawarkan; baru tersimpan bila pengguna menekan Simpan. */
+  saran?: Partial<IsianTenaga>;
   onTutup: () => void;
 }) {
   const toast = useToast();
@@ -78,6 +81,7 @@ export function TenagaDialog({
   // Kolom SIP hanya ada saat menambah. Untuk orang yang sudah tercatat, SIP diurus di halaman detailnya.
   const f = useIsian<IsianTenagaBaru>({
     awal: lama ? (lama.isian as IsianTenagaBaru) : { ...ISIAN_TENAGA_KOSONG, ...ISIAN_IZIN_KOSONG },
+    saran,
     versi: lama?.versi,
     teksNilai: (kolom, v) => (kolom.startsWith("unit") ? namaUnit(v) : labelNilai(kolom, v)),
     kirim: async (nilai, versi) => {

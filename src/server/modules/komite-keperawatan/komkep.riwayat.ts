@@ -27,6 +27,7 @@ export function kalimatRiwayat(aksi: string, rincian: unknown): KalimatRiwayat {
   );
   const keterangan = [
     aksi === "IMPOR" && typeof r.baris === "number" && `Baris ${r.baris} di berkas`,
+    isi("tindakan"),
     isi("nomor") && `Nomor ${isi("nomor")}`,
     isi("berkas") && `berkas ${isi("berkas")}`,
     isi("sampai") && `berlaku sampai ${isi("sampai")}`,
