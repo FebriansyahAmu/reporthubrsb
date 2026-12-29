@@ -5,12 +5,12 @@ import { ArrowDown, ArrowUp, Award, CalendarRange, Info, MapPin, Search, Triangl
 import { Badge } from "@/components/shadcn/badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/shadcn/toggle-group";
 import { Card } from "@/components/ui/Card";
-import { Input, InputWithIcon, Label } from "@/components/ui/Field";
+import { InputWithIcon } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { NumberedPagination } from "@/components/ui/NumberedPagination";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
 import { useAsyncData } from "@/lib/useAsyncData";
-import { addDays, formatDate, formatNumber, toLocalDateInput } from "@/lib/format";
+import { formatDate, formatNumber, toLocalDateInput } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import {
   PROFESI_PERAWAT,
@@ -41,8 +41,10 @@ import {
 } from "./audit.client";
 import { EksporMenu } from "./Ekspor";
 import { bacaLokasi, kodeLokasi, namaLokasi, opsiLokasiLain } from "./lokasi";
-import { LokasiInput } from "./LokasiInput";
+import { LokasiInput, TOMBOL_SEGMEN } from "./LokasiInput";
 import { ProfilPetugasDrawer } from "./ProfilPetugasDrawer";
+import { rentangTerakhir } from "./rentang";
+import { RentangDinas } from "./RentangDinas";
 import type { LokasiSel } from "./RuanganRail";
 import { BAND_STYLE, nilaiRingkas, PetugasAvatar, SkorBar, SkorPill } from "./SkorParts";
 
@@ -51,7 +53,6 @@ const PODIUM_MAKS = 5;
 const PRESETS = [7, 14, RENTANG_PETUGAS_DEFAULT_HARI];
 
 const todayIso = () => toLocalDateInput(new Date());
-const shiftIso = (iso: string, n: number) => toLocalDateInput(addDays(new Date(`${iso}T00:00:00`), n));
 
 type SortKey = "skor" | KomponenKey | "hariAktif" | "pasien";
 type Sort = { key: SortKey; dir: "desc" | "asc" };
@@ -67,8 +68,7 @@ const profKey = (p: number | null) => String(p ?? "x");
  * ditugaskan di lokasi terpilih tetap tampil walau belum menginput.
  */
 export function KepatuhanPetugasView() {
-  const [to, setTo] = useState(todayIso);
-  const [from, setFrom] = useState(() => shiftIso(todayIso(), -(RENTANG_PETUGAS_DEFAULT_HARI - 1)));
+  const [rentang, setRentang] = useState(() => rentangTerakhir(RENTANG_PETUGAS_DEFAULT_HARI, todayIso()));
   const [lokasi, setLokasi] = useState<LokasiSel>({});
   const [profesiPilih, setProfesiPilih] = useState<string | null>(null);
   const [tampilan, setTampilan] = useState<Tampilan>("semua");
@@ -77,8 +77,8 @@ export function KepatuhanPetugasView() {
   const [profil, setProfil] = useState<PetugasSkorItem | null>(null);
 
   const filter: PetugasFilter = useMemo(
-    () => ({ from, to, kelompok: lokasi.kelompok, jenis: lokasi.jenis, ruangan: lokasi.ruangan }),
-    [from, to, lokasi],
+    () => ({ ...rentang, kelompok: lokasi.kelompok, jenis: lokasi.jenis, ruangan: lokasi.ruangan }),
+    [rentang, lokasi],
   );
   const board = useAsyncData<KepatuhanPetugas>(() => fetchKepatuhanPetugas(filter), [JSON.stringify(filter)]);
   const daftarLokasi = useAsyncData(fetchLokasiInput, []);
@@ -94,67 +94,13 @@ export function KepatuhanPetugasView() {
     profesiList[0];
   const items = useMemo(() => (data && aktif ? data.items.filter((x) => x.profesi === aktif.profesi) : []), [data, aktif]);
 
-  const activePreset = PRESETS.find((d) => to === todayIso() && from === shiftIso(to, -(d - 1)));
-
   return (
     <div className="space-y-4">
       {/* Toolbar */}
       <Card className="p-4">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-end">
-          <div>
-            <Label>Rentang hari dinas</Label>
-            <div className="flex flex-wrap gap-1 rounded-[var(--radius-md)] border border-border bg-surface-2 p-1">
-              {PRESETS.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={activePreset === d}
-                  onClick={() => {
-                    const t = todayIso();
-                    setTo(t);
-                    setFrom(shiftIso(t, -(d - 1)));
-                  }}
-                  className={cn(
-                    "rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring",
-                    activePreset === d ? "bg-surface text-fg shadow-xs" : "text-fg-muted hover:text-fg",
-                  )}
-                >
-                  {d} hari
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:w-[300px]">
-            <div>
-              <Label htmlFor="kp-from">Dari</Label>
-              <Input
-                id="kp-from"
-                type="date"
-                value={from}
-                min={shiftIso(to, -(RENTANG_MAKS_HARI - 1))}
-                max={to}
-                onChange={(e) => e.target.value && setFrom(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="kp-to">Sampai</Label>
-              <Input
-                id="kp-to"
-                type="date"
-                value={to}
-                min={from}
-                max={todayIso()}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (!v) return;
-                  setTo(v);
-                  if (from < shiftIso(v, -(RENTANG_MAKS_HARI - 1))) setFrom(shiftIso(v, -(RENTANG_MAKS_HARI - 1)));
-                  if (from > v) setFrom(v);
-                }}
-              />
-            </div>
-          </div>
-          <div className="flex items-center gap-2 self-start xl:ml-auto xl:self-end">
+        <div className="flex flex-wrap items-center gap-3">
+          <RentangDinas value={rentang} pintasan={PRESETS} hariIni={todayIso()} maksHari={RENTANG_MAKS_HARI} onChange={setRentang} />
+          <div className="flex items-center gap-2 lg:ml-auto">
             <button
               type="button"
               onClick={() => setRumus((v) => !v)}
@@ -166,7 +112,7 @@ export function KepatuhanPetugasView() {
             <EksporMenu laporan="petugas" params={filter} disabled={!data || data.items.length === 0} />
           </div>
         </div>
-        <div className="mt-4 border-t border-border pt-3">
+        <div className="mt-3 border-t border-border pt-3">
           <LokasiInput
             value={kode}
             grup={grupLokasi}
@@ -523,11 +469,7 @@ function TabelPeringkat({
             className="max-w-full flex-wrap bg-muted p-0.5"
           >
             {opsiTampilan.map((o) => (
-              <ToggleGroupItem
-                key={o.value}
-                value={o.value}
-                className="gap-1.5 text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs pointer-coarse:h-10"
-              >
+              <ToggleGroupItem key={o.value} value={o.value} className={TOMBOL_SEGMEN}>
                 {o.label}
                 <span className="text-xs tabular-nums opacity-80">{o.n}</span>
               </ToggleGroupItem>

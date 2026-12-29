@@ -14,10 +14,10 @@ const UTAMA: Record<(typeof JENIS_UTAMA)[number], { label: string; ikon: typeof 
   1: { label: "Rawat Jalan", ikon: Stethoscope, warna: "group-aria-pressed/toggle:text-brand" },
 };
 
-const TOMBOL = cn(
-  "gap-1.5 text-muted-foreground hover:bg-transparent pointer-coarse:h-10 max-sm:flex-auto max-sm:px-2",
-  "aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs",
-);
+/** Tombol segmen di atas latar `bg-muted`: yang aktif tampak terangkat. */
+export const TOMBOL_SEGMEN =
+  "gap-1.5 text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs pointer-coarse:h-10";
+const TOMBOL = cn(TOMBOL_SEGMEN, "max-sm:flex-auto max-sm:px-2");
 
 /**
  * Lokasi input: Semua / Rawat Inap / IGD / Rawat Jalan sekali klik, lokasi lain
@@ -44,7 +44,7 @@ export function LokasiInput({
 
   return (
     <div role="group" aria-labelledby={id} className="flex flex-wrap items-center gap-2">
-      <span id={id} className="mr-1 text-sm font-medium text-fg">
+      <span id={id} className="text-sm font-medium text-fg max-sm:w-full sm:w-24">
         Lokasi input
       </span>
       <ToggleGroup

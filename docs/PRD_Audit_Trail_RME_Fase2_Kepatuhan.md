@@ -299,6 +299,7 @@ Timeline panjang diganti **tabel ringkas berpaginasi bernomor** (kepadatan tingg
     - Yang belum menginput: tanpa skor, alasan "Belum ada input", tidak memengaruhi persentil rekannya. Bila ia menginput di lokasi lain, jumlahnya disebut agar tidak dikira tidak bekerja. Akun ganda (NIP sama) dihitung satu orang; yang tidak punya akun aktif hanya disebut jumlahnya.
     - Kartu "Belum ada input" (dari jumlah yang ditugaskan) menyaring tabel; tabel punya pilihan Semua · Dinilai · Belum ada input dan sekarang menampilkan semua secara bawaan. Ekspor memuat kolom Ditugaskan, Belum ada input, dan Ruang tugas.
     - Lokasi input: tombol Semua · Rawat Inap · IGD · Rawat Jalan, sisanya di dropdown "Ruangan lain". Isinya dari master ruangan aktif (`GET /api/audit-rme/petugas/lokasi`), bukan dari kunjungan, sehingga ruangan sepi tetap bisa dipilih.
+    - Hari dinas: pintasan 7/14/30 hari, atau dua klik di kalender (urutan bebas, menggantikan input tanggal bawaan peramban). Setelah tanggal pertama, tanggal yang membuat rentang lebih dari 31 hari dikunci; menutup kalender sebelum tanggal kedua membatalkan pilihan.
     - Kelengkapan daftar bergantung pada data Perawat Ruangan di SIMGOS. Di salinan pengembangan baru 3 orang untuk IGD dan 1 untuk Rawat Inap; lokasi tanpa penugasan diberi catatan di layar.
   - Temuan data: asesmen RI dicatat dokter dan 73% input pertamanya > 48 jam setelah masuk; 40/41 RI tanpa asesmen punya leg IGD/RJ ≤ 48 jam sebelumnya (NOPEN berbeda) yang berasesmen.
 
