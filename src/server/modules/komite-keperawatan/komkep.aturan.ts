@@ -18,6 +18,9 @@ import { uraiNip } from "./komkep.nip";
 
 export type IzinRingkas = { jenis: "STR" | "SIP"; nomor: string; terbit: string | null; sampai: string | null };
 
+/** STR dinonaktifkan atau SIP dicabut (tindakan disiplin yang tidak dibatalkan). `sampai` null = tanpa batas. */
+export type HentiSip = { sebab: "STR" | "SIP"; mulai: string; sampai: string | null };
+
 /** Data satu orang yang dibutuhkan aturan (tanpa nama). */
 export type DataKredensial = {
   nip: string | null;
@@ -28,6 +31,7 @@ export type DataKredensial = {
   unit: { kelompok: string; pelayanan: boolean } | null;
   unitRangkap: { pelayanan: boolean } | null;
   izin: IzinRingkas[];
+  hentiSip: HentiSip[];
   prosesBerjalan: boolean;
 };
 
@@ -37,6 +41,8 @@ export type HasilStatus = {
   /** SIP yang dipakai: paling akhir berlakunya. null = belum pernah ada. */
   sip: IzinRingkas | null;
   sipBerlaku: boolean;
+  /** Tanggal SIP-nya belum habis, tetapi tidak boleh dipakai. Sebabnya hanya untuk pemegang izin disiplin. */
+  dihentikan: boolean;
   /** Hari sampai SIP berakhir: 0 = hari ini hari terakhir, negatif = sudah lewat. */
   sisaHari: number | null;
   sedangDiurus: boolean;
@@ -75,17 +81,33 @@ export function sipTerakhir(izin: readonly IzinRingkas[]): IzinRingkas | null {
   return t;
 }
 
+/**
+ * SIP yang dipakai menilai, dan apakah ia dihentikan (PRD Laporan §7.5 butir 5). Pencabutan hanya
+ * mengenai SIP yang terbit sampai hari pencabutannya; yang terbit sesudahnya memulihkan status.
+ * STR yang dinonaktifkan menghentikan SIP mana pun.
+ */
+function sipDinilai(d: DataKredensial, hariIni: string): { sip: IzinRingkas | null; henti: boolean } {
+  const kini = d.hentiSip.filter((h) => h.mulai <= hariIni && (!h.sampai || h.sampai >= hariIni));
+  const cabut = kini.flatMap((h) => (h.sebab === "SIP" ? [h.mulai] : [])).sort().at(-1);
+  const sah = cabut === undefined ? d.izin : d.izin.filter((i) => i.terbit !== null && i.terbit > cabut);
+  const sip = sipTerakhir(sah);
+  return sip ? { sip, henti: kini.some((h) => h.sebab === "STR") } : { sip: sipTerakhir(d.izin), henti: true };
+}
+
 /** Aturan pertama yang cocok menang (PRD §4). */
 export function hitungStatus(d: DataKredensial, hariIni: string, ambangBulan: number): HasilStatus {
-  const sip = sipTerakhir(d.izin);
+  const { sip, henti } = sipDinilai(d, hariIni);
   const bertugas = d.statusKerja === "AKTIF";
   // Pada hari tanggal berakhirnya, SIP masih berlaku.
-  const sipBerlaku = sip?.sampai != null && sip.sampai >= hariIni;
+  const belumHabis = sip?.sampai != null && sip.sampai >= hariIni;
+  const dihentikan = belumHabis && henti;
+  const sipBerlaku = belumHabis && !henti;
   const pelayanan = Boolean(d.unit?.pelayanan || d.unitRangkap?.pelayanan);
 
   let status: StatusKredensial;
   if (!bertugas) status = "TIDAK_BERTUGAS";
   else if (sipBerlaku) status = sip!.sampai! <= tambahBulan(hariIni, ambangBulan) ? "SEGERA" : "AKTIF";
+  else if (dihentikan) status = "TIDAK_BERLAKU";
   else if (d.prosesBerjalan) status = "PENGURUSAN";
   else status = sip ? "KEDALUWARSA" : "BELUM_ADA";
 
@@ -94,6 +116,7 @@ export function hitungStatus(d: DataKredensial, hariIni: string, ambangBulan: nu
     bertugas,
     sip,
     sipBerlaku,
+    dihentikan,
     sisaHari: sip?.sampai ? selisihHari(hariIni, sip.sampai) : null,
     sedangDiurus: d.prosesBerjalan,
     melayaniTanpaSip: bertugas && pelayanan && !sipBerlaku,
@@ -101,11 +124,11 @@ export function hitungStatus(d: DataKredensial, hariIni: string, ambangBulan: nu
 }
 
 /** Hal yang perlu dibereskan pada data seseorang. */
-export function periksaData(d: DataKredensial): TemuanData[] {
+export function periksaData(d: DataKredensial, hariIni: string): TemuanData[] {
   const temuan: TemuanData[] = [];
   if (!uraiNip(d.nip)) temuan.push("NIP");
   if (!d.izin.some((i) => i.jenis === "STR" && i.nomor)) temuan.push("STR");
-  const sip = sipTerakhir(d.izin);
+  const { sip } = sipDinilai(d, hariIni);
   if (sip && masaLewatBatas(sip.terbit, sip.sampai)) temuan.push("MASA_SIP");
   if (d.pendidikan === "D3" && /\bS\.?\s?(Kep|Keb|Tr|ST)\b/i.test(d.gelarBelakang)) temuan.push("PENDIDIKAN");
   if (d.statusKerja === "AKTIF" && !d.unit) temuan.push("UNIT");
@@ -159,7 +182,7 @@ export function ringkas(daftar: readonly DataKredensial[], hariIni: string, amba
     r.status[h.status]++;
     if (h.melayaniTanpaSip) r.melayaniTanpaSip++;
     if (h.sedangDiurus) r.sedangDiurus++;
-    for (const t of periksaData(d)) r.temuan[t]++;
+    for (const t of periksaData(d, hariIni)) r.temuan[t]++;
     if (!h.bertugas) continue;
     r.bertugas++;
     const nama = d.unit?.kelompok ?? BELUM_DITEMPATKAN;

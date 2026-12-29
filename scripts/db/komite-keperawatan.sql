@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS komkep_unit (
 
 -- Satu baris per orang. profesi: PERAWAT | BIDAN. pendidikan: D3 | D4 | S1 | PROFESI.
 -- kepegawaian: PNS | PPPK | PPPK_PW | LAINNYA. status_kerja: AKTIF | TUGAS_BELAJAR |
--- CUTI_PANJANG | PINDAH | PENSIUN (divalidasi Zod). nip boleh kosong atau janggal
+-- CUTI_PANJANG | PINDAH | BERHENTI | PENSIUN (divalidasi Zod). nip boleh kosong atau janggal
 -- (ditandai di layar), tetapi tidak boleh kembar. versi = penguncian optimistis.
 -- dihapus_at terisi = dihapus (bisa dipulihkan); alasannya di komkep_log.
 -- simgos_pegawai_id = master.pegawai.ID SIMGOS, hanya rujukan baca.
@@ -350,4 +350,36 @@ CREATE TABLE IF NOT EXISTS komkep_rapat_tindak (
   CONSTRAINT fk_komkep_rapat_tindak_rapat FOREIGN KEY (rapat_id) REFERENCES komkep_rapat(id),
   CONSTRAINT fk_komkep_rapat_tindak_agenda FOREIGN KEY (agenda_id) REFERENCES komkep_rapat_agenda(id),
   CONSTRAINT fk_komkep_rapat_tindak_pj FOREIGN KEY (pj_tenaga_id) REFERENCES komkep_tenaga(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tindakan disiplin yang sudah diputuskan; kasus yang masih diperiksa tidak dicatat.
+-- jalur: KEPEGAWAIAN | RS | MDP. jenis: kode di komkep.disiplin.constants.ts; LAIN = bunyinya
+-- di jenis_teks. tingkat: RINGAN | SEDANG | BERAT, atau '' di jalur profesi. masa: SEKALI |
+-- BERJANGKA | MENETAP; sampai hanya terisi untuk BERJANGKA. Keadaannya (belum berlaku, sedang
+-- berlaku, selesai) dihitung dari tanggal, tidak disimpan. dicabut_at terisi = keputusannya
+-- dibatalkan pejabat; dihapus_at terisi = salah catat (bisa dipulihkan). Surat keputusannya di
+-- komkep_dokumen (tautan DISIPLIN), riwayatnya di komkep_log (aksi DISIPLIN_*).
+CREATE TABLE IF NOT EXISTS komkep_disiplin (
+  id            VARCHAR(30)  NOT NULL PRIMARY KEY,
+  tenaga_id     VARCHAR(30)  NOT NULL,
+  jalur         VARCHAR(12)  NOT NULL,
+  tingkat       VARCHAR(8)   NOT NULL DEFAULT '',
+  jenis         VARCHAR(24)  NOT NULL,
+  jenis_teks    VARCHAR(200) NOT NULL DEFAULT '',
+  masa          VARCHAR(10)  NOT NULL,
+  kategori      VARCHAR(12)  NOT NULL,
+  uraian        VARCHAR(500) NOT NULL DEFAULT '',
+  nomor_sk      VARCHAR(100) NOT NULL DEFAULT '',
+  tanggal_sk    DATE         NOT NULL,
+  penetap       VARCHAR(150) NOT NULL,
+  mulai         DATE         NOT NULL,
+  sampai        DATE         NULL,
+  dicabut_at    DATETIME(3)  NULL,
+  alasan_cabut  VARCHAR(300) NOT NULL DEFAULT '',
+  versi         INT          NOT NULL DEFAULT 1,
+  dihapus_at    DATETIME(3)  NULL,
+  created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY idx_komkep_disiplin_tenaga (tenaga_id, tanggal_sk),
+  CONSTRAINT fk_komkep_disiplin_tenaga FOREIGN KEY (tenaga_id) REFERENCES komkep_tenaga(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

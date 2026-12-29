@@ -803,7 +803,7 @@ model KomkepTenaga {
   tanggalLahir    DateTime? @map("tanggal_lahir") @db.Date
   unitId          String?   @map("unit_id") @db.VarChar(30)
   unitRangkapId   String?   @map("unit_rangkap_id") @db.VarChar(30)
-  /// AKTIF | TUGAS_BELAJAR | CUTI_PANJANG | PINDAH | PENSIUN
+  /// AKTIF | TUGAS_BELAJAR | CUTI_PANJANG | PINDAH | BERHENTI | PENSIUN
   statusKerja     String    @default("AKTIF") @map("status_kerja") @db.VarChar(16)
   /// `master.pegawai.ID` SIMGOS — rujukan baca saja.
   simgosPegawaiId Int?      @map("simgos_pegawai_id")
@@ -820,6 +820,7 @@ model KomkepTenaga {
   proses      KomkepProses[]
   rapat       KomkepRapatPeserta[]
   tindak      KomkepRapatTindak[]
+  disiplin    KomkepDisiplin[]
 
   @@index([nama], map: "idx_komkep_tenaga_nama")
   @@index([unitId], map: "idx_komkep_tenaga_unit")
@@ -1142,6 +1143,41 @@ model KomkepRapatTindak {
   @@index([pjTenagaId], map: "idx_komkep_rapat_tindak_pj")
   @@index([selesaiTanggal, target], map: "idx_komkep_rapat_tindak_target")
   @@map("komkep_rapat_tindak")
+}
+
+/// Tindakan disiplin yang sudah diputuskan; hanya untuk pemegang izin disiplin.
+model KomkepDisiplin {
+  id          String    @id @db.VarChar(30)
+  tenagaId    String    @map("tenaga_id") @db.VarChar(30)
+  /// KEPEGAWAIAN | RS | MDP
+  jalur       String    @db.VarChar(12)
+  /// RINGAN | SEDANG | BERAT, atau "" di jalur profesi.
+  tingkat     String    @default("") @db.VarChar(8)
+  /// Kode di komkep.disiplin.constants.ts; LAIN = bunyinya di `jenisTeks`.
+  jenis       String    @db.VarChar(24)
+  jenisTeks   String    @default("") @map("jenis_teks") @db.VarChar(200)
+  /// SEKALI | BERJANGKA | MENETAP
+  masa        String    @db.VarChar(10)
+  kategori    String    @db.VarChar(12)
+  uraian      String    @default("") @db.VarChar(500)
+  nomorSk     String    @default("") @map("nomor_sk") @db.VarChar(100)
+  tanggalSk   DateTime  @map("tanggal_sk") @db.Date
+  penetap     String    @db.VarChar(150)
+  mulai       DateTime  @db.Date
+  /// Hanya untuk BERJANGKA.
+  sampai      DateTime? @db.Date
+  /// Keputusannya dibatalkan pejabat.
+  dicabutAt   DateTime? @map("dicabut_at")
+  alasanCabut String    @default("") @map("alasan_cabut") @db.VarChar(300)
+  versi       Int       @default(1)
+  dihapusAt   DateTime? @map("dihapus_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  tenaga KomkepTenaga @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_disiplin_tenaga")
+
+  @@index([tenagaId, tanggalSk], map: "idx_komkep_disiplin_tenaga")
+  @@map("komkep_disiplin")
 }
 
 // ============================================================================

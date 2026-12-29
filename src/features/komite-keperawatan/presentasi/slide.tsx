@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { DAFTAR_STATUS, DAFTAR_TEMUAN, PROFESI, STATUS_KREDENSIAL, TEMUAN_DATA } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { DAFTAR_TEMUAN, PROFESI, STATUS_KREDENSIAL, TEMUAN_DATA } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { BarisKomposisi } from "@/server/modules/komite-keperawatan/komkep.dasbor";
 import type { DasborKomkep } from "@/server/modules/komite-keperawatan/komkep.service";
 import { Batang } from "../dasbor/Batang";
 import { GrafikBerakhir } from "../dasbor/GrafikBerakhir";
-import { persen, TAMPILAN_STATUS, tanggalPanjang } from "../tampilan";
+import { persen, statusTampil, TAMPILAN_STATUS, tanggalPanjang } from "../tampilan";
 import type { IsiSlide } from "./Presentasi";
 
 /** Ukuran mengikuti lebar dan tinggi slide (container query dua sumbu), jadi muat di proyektor maupun ponsel. */
@@ -66,13 +66,15 @@ export function susunSlide(d: DasborKomkep): IsiSlide[] {
   const saringan = [d.saring.profesi && PROFESI[d.saring.profesi], d.saring.unit].filter(Boolean).join(", ");
   const puncak = d.berakhirPerTahun.reduce<{ tahun: string; n: number } | null>((p, t) => (!p || t.n > p.n ? t : p), null);
   const maksTahun = Math.max(1, ...d.berakhirPerTahun.map((t) => t.n));
-  const maksStatus = Math.max(1, ...DAFTAR_STATUS.map((s) => d.status[s]));
+  const status = statusTampil(d.status);
+  const maksStatus = Math.max(1, ...status.map((s) => d.status[s]));
   const temuan = DAFTAR_TEMUAN.filter((t) => d.temuan[t] > 0);
 
   const tindakLanjut = [
     d.melayaniTanpaSip > 0 && { n: d.melayaniTanpaSip, teks: "orang melayani pasien tanpa SIP berlaku: tuntaskan SIP-nya lebih dulu." },
     d.segeraBelumDiurus > 0 && { n: d.segeraBelumDiurus, teks: `SIP berakhir dalam ${d.ambangBulan} bulan dan pengurusannya belum dimulai.` },
     d.status.KEDALUWARSA + d.status.BELUM_ADA > 0 && { n: d.status.KEDALUWARSA + d.status.BELUM_ADA, teks: "orang bertugas tanpa SIP dan belum diurus." },
+    d.status.TIDAK_BERLAKU > 0 && { n: d.status.TIDAK_BERLAKU, teks: "orang SIP-nya tidak berlaku walaupun tanggalnya belum habis: jangan ditugaskan melayani pasien." },
     d.status.PENGURUSAN > 0 && { n: d.status.PENGURUSAN, teks: "pengurusan SIP sedang berjalan dan perlu dikawal sampai terbit." },
     puncak && puncak.n > 0 && { n: puncak.n, teks: `SIP berakhir pada ${puncak.tahun}, tahun dengan perpanjangan terbanyak.` },
     d.temuan.STR > 0 && { n: d.temuan.STR, teks: "orang belum tercatat nomor STR-nya." },
@@ -171,7 +173,7 @@ export function susunSlide(d: DasborKomkep): IsiSlide[] {
         <>
           <Judul sub="Dihitung dari tanggal SIP dan proses pengurusannya per hari ini.">Status kredensialing</Judul>
           <ul className={KISI}>
-            {DAFTAR_STATUS.map((s) => {
+            {status.map((s) => {
               const { ikon: Ikon, teks, isi } = TAMPILAN_STATUS[s];
               return (
                 <Baris

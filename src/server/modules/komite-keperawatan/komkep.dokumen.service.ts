@@ -186,7 +186,7 @@ const TIDAK_ADA = "Dokumen ini tidak ada, sudah diganti, atau sudah dihapus. Mua
 
 async function dokumenAktif(db: Pick<Tx, "komkepDokumen">, id: string, disiplin: AksesDisiplin): Promise<KomkepDokumen & { tautan: TautanDokumen }> {
   const d = await db.komkepDokumen.findFirst({ where: { id, ...DOKUMEN_TERLIHAT(disiplin) } });
-  // Surat keputusan disiplin dikelola dari halaman orangnya (tahap berikutnya).
+  // Surat keputusan disiplin hanya terbuka lewat komkep.disiplin.service.ts, yang izinnya lebih ketat.
   if (!d || !(d.tautan in JENIS_PER_TAUTAN)) throw new NotFoundError(TIDAK_ADA);
   return { ...d, tautan: d.tautan as TautanDokumen };
 }
@@ -237,8 +237,7 @@ export async function ubahDokumen(id: string, d: z.output<typeof skemaDokumenUba
 
 /** Isi berkas, dicocokkan dengan sha256 saat diunggah. Unduhan dan dokumen terbatas yang dibuka dicatat. */
 export async function bacaDokumen(id: string, unduh: boolean, aktor: AktorKegiatan): Promise<{ isi: Uint8Array; mime: string; nama: string }> {
-  const d = await getAppDb().komkepDokumen.findFirst({ where: { id, ...DOKUMEN_TERLIHAT(aktor.disiplin) } });
-  if (!d) throw new NotFoundError(TIDAK_ADA);
+  const d = await dokumenAktif(getAppDb(), id, aktor.disiplin);
   const isi = await bacaBerkas(d.lokasi);
   if (!isi) throw new NotFoundError("Berkas tidak ditemukan di penyimpanan. Hubungi admin sistem.");
   if (sha256(isi) !== d.sha256) {

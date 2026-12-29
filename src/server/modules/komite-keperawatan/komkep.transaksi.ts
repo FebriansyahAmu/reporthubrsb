@@ -14,7 +14,8 @@ import type { AksiKegiatan } from "./komkep.proker.constants";
 export type Tx = Prisma.TransactionClient;
 type Pencatat<C> = (c: C) => Promise<void>;
 
-type CatatanTenaga = { tenagaId: string | null; aksi: AksiLog; rincian?: Prisma.InputJsonObject };
+/** `sasaran`: ID yang ditulis ke audit_log, bila ID orangnya tidak boleh terbaca di sana. */
+type CatatanTenaga = { tenagaId: string | null; aksi: AksiLog; rincian?: Prisma.InputJsonObject; sasaran?: string };
 export type PencatatTenaga = Pencatat<CatatanTenaga>;
 
 /** `terbatas` = hanya terbaca pemegang izin disiplin. */
@@ -67,13 +68,13 @@ async function transaksi<C extends { aksi: string }, T>(
   return hasil;
 }
 
-/** Perubahan data tenaga, izin, pengurusan, dan unit → komkep_log. */
+/** Perubahan data tenaga, izin, pengurusan, disiplin, dan unit → komkep_log. */
 export async function jalankan<T>(aktor: AktorKomkep, kerja: (tx: Tx, catat: PencatatTenaga) => Promise<T>): Promise<T> {
   await simpanPosisiAkhirTahun();
   return transaksi<CatatanTenaga, T>(
     aktor,
-    (tx, c) => tx.komkepLog.create({ data: { ...c, aktorId: aktor.id, aktorNama: aktor.nama } }),
-    (c) => c.tenagaId,
+    (tx, { tenagaId, aksi, rincian }) => tx.komkepLog.create({ data: { tenagaId, aksi, rincian, aktorId: aktor.id, aktorNama: aktor.nama } }),
+    (c) => c.sasaran ?? c.tenagaId,
     kerja,
   );
 }

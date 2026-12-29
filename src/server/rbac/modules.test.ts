@@ -84,7 +84,14 @@ describe("katalog modul RBAC", () => {
     expect(isValidModuleAction("komite-keperawatan.kegiatan", "delete")).toBe(true);
     expect(isValidModuleAction("komite-keperawatan.disiplin", "view")).toBe(true);
     expect(isValidModuleAction("komite-keperawatan.disiplin", "update")).toBe(true);
-    expect(isValidModuleAction("komite-keperawatan.disiplin", "delete")).toBe(false);
+    expect(isValidModuleAction("komite-keperawatan.disiplin", "delete")).toBe(true);
+    expect(isValidModuleAction("komite-keperawatan.disiplin", "print")).toBe(false);
+  });
+
+  it("Komite Keperawatan: tindakan disiplin tidak terbuka lewat izin data tenaga", () => {
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/disiplin")).toBe("komite-keperawatan.disiplin");
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/disiplin/abc/cabut")).toBe("komite-keperawatan.disiplin");
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/disiplin/berkas/abc")).toBe("komite-keperawatan.disiplin");
   });
 
   it("API Form RM tetap dipetakan ke modul form-rm (kontrak)", () => {

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Versi | 0.7 — 27 Desember 2026 |
+| Versi | 0.8 — 28 Desember 2026 |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Branch | `feat/komite-keperawatan` |
 | Halaman | `/komite-keperawatan` |
@@ -132,7 +132,7 @@ Karena itu modul ini menyimpan keduanya terpisah (§4).
 **Belum termasuk**
 
 - Kredensial klinis: penilaian mitra bestari, rincian kewenangan klinis, dan surat penugasan klinis. Permenkes 6/2026 Pasal 65 mensyaratkannya, tetapi belum ada data dan formulirnya. Disiapkan sebagai tahap T6.
-- Mutu profesi dan pemeriksaan kasus etik. Pencatatan tindakan disiplin yang sudah diputuskan dirancang di [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md).
+- Mutu profesi dan pemeriksaan kasus etik. Yang dicatat hanya tindakan disiplin yang sudah diputuskan (T9), lihat [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md).
 - Pencatatan SKP dan integrasi ke Plataran Sehat/SATUSEHAT SDMK.
 - Perubahan apa pun di SIMGOS.
 
@@ -148,18 +148,19 @@ Status **tidak disimpan di database**, melainkan dihitung saat dibaca. Aturan pe
 
 | Urutan | Status | Syarat | Jumlah hari ini* |
 | --- | --- | --- | --- |
-| 1 | Tidak bertugas | Status kerja tugas belajar, cuti panjang, pindah, atau pensiun | 1 |
+| 1 | Tidak bertugas | Status kerja tugas belajar, cuti panjang, pindah, berhenti, atau pensiun | 1 |
 | 2 | Aktif | SIP berlaku dan berakhir lebih lama dari ambang | 98 |
 | 3 | Segera berakhir | SIP berlaku dan berakhir dalam ambang | 10 |
-| 4 | Dalam pengurusan | SIP habis atau belum ada, dan ada proses berjalan | 9 |
-| 5 | Kedaluwarsa | SIP habis, tanpa proses berjalan | 0 |
-| 6 | Belum ada SIP | Tidak pernah ada SIP, tanpa proses berjalan | 4 |
+| 4 | SIP tidak berlaku | Tanggalnya belum habis, tetapi STR dinonaktifkan atau SIP dicabut ([PRD Rapat §7.5](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#75-aturan)). Hanya tampil bila ada orangnya. | – |
+| 5 | Dalam pengurusan | SIP habis atau belum ada, dan ada proses berjalan | 9 |
+| 6 | Kedaluwarsa | SIP habis, tanpa proses berjalan | 0 |
+| 7 | Belum ada SIP | Tidak pernah ada SIP, tanpa proses berjalan | 4 |
 
 \* Dengan ambang 6 bulan (keputusan K3). Dengan ambang 4 bulan: Aktif 101, Segera berakhir 7.
 
 Dua penanda berdiri sendiri, di luar status di atas:
 
-- **Melayani tanpa SIP berlaku** — bertugas di unit pelayanan dan SIP habis atau belum ada, *walaupun sedang diurus*. Hari ini 7 orang. Penanda ini selalu tampil paling atas.
+- **Melayani tanpa SIP berlaku** — bertugas di unit pelayanan dan SIP habis, tidak berlaku, atau belum ada, *walaupun sedang diurus*. Hari ini 7 orang. Penanda ini selalu tampil paling atas.
 - **Sedang diurus** — ada proses berjalan. Orang dengan SIP "Segera berakhir" juga bisa bertanda ini, sehingga terlihat siapa yang belum mulai.
 
 **Kepatuhan SIP** = SIP berlaku ÷ tenaga yang bertugas. Hari ini 108 ÷ 121 = **89,3%**.
@@ -260,7 +261,7 @@ Tabel baru di `reporthub`, dibuat dengan `CREATE TABLE IF NOT EXISTS` (`scripts/
 ### 8.2 Daftar tenaga (`/komite-keperawatan/tenaga`)
 
 - Satu kartu: cari dan saring, tab status, tabel, lalu nomor halaman (didesain ulang 23 Des 2026, seluruhnya komponen shadcn).
-- Tab status di atas tabel lengkap dengan jumlahnya: Semua, Aktif, Segera berakhir, Dalam pengurusan, Kedaluwarsa, Belum ada SIP, Tidak bertugas. Jumlahnya mengikuti saringan lain yang sedang dipakai. Bila tidak muat, baris tab digeser ke samping.
+- Tab status di atas tabel lengkap dengan jumlahnya: Semua, Aktif, Segera berakhir, Dalam pengurusan, Kedaluwarsa, Belum ada SIP, SIP tidak berlaku (hanya bila ada), Tidak bertugas. Jumlahnya mengikuti saringan lain yang sedang dipakai. Bila tidak muat, baris tab digeser ke samping.
 - Tiap saringan adalah tombol kecil yang menyebut nilainya saat terpasang, dengan tombol × untuk melepas satu saringan saja; "Atur ulang" melepas semuanya.
 - Kepala kolom Nama, Unit, dan Masa SIP mengurutkan; klik kedua membalik arahnya (`urut`, `arah` di alamat). Yang belum punya SIP atau unit selalu di belakang.
 - Pencarian nama/NIP/nomor SIP; saringan unit (satu unit atau satu kelompok), profesi, kepegawaian, SIP berakhir (3/6/12 bulan ke depan, sudah lewat, per tahun, atau tanggal sendiri), dan "Perlu perhatian" (melayani tanpa SIP berlaku, perlu diurus, sedang diurus, data yang perlu dilengkapi).
@@ -280,6 +281,7 @@ Kepala profil dengan status dan garis waktu SIP (terbit, hari ini, mulai perpanj
 - NIP yang benar mengisi tanggal lahir dan jenis kelamin yang masih kosong; bila berbeda dengan isiannya, diberi tahu.
 - Setiap SIP punya baris "Berkas": unggah langsung, lihat di dialog, unduh, ganti, dan hapus. Berkas juga bisa dipilih di formulir "Catat SIP baru" dan "Perbaiki SIP". SIP disimpan dulu, baru berkasnya dikirim; bila pengirimannya gagal, isian SIP tetap tersimpan dan pengguna diberi tahu untuk mengunggah lagi.
 - Riwayat menampilkan nilai lama dan baru setiap kolom, pelaku, waktu, dan alasan.
+- Pemegang izin disiplin juga melihat bagian **Tindakan disiplin** beserta riwayatnya; yang lain tidak dikirimi apa pun tentangnya ([PRD Rapat §7](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#7-fitur-2-tindakan-disiplin)).
 
 ### 8.4 Pengaturan (`/komite-keperawatan/pengaturan`)
 
@@ -358,9 +360,10 @@ Tiap tahap selesai = `tsc`, ESLint, dan unit test hijau, uji API dan layar lolos
 | **T4** (selesai) | Dashboard analitik dan mode presentasi | Siap untuk rapat |
 | **T5** (sebagian) | Unggah scan SIP (selesai 22 Desember 2026); ekspor Excel/PDF dan pengingat di lonceng notifikasi (belum) | Laporan dan pengingat |
 | **T6** | Kredensial klinis (kewenangan klinis, surat penugasan) | Menunggu formulir resmi |
-| **T7** (selesai dibuat 27 Desember 2026, belum dirilis) | Program kerja tahunan, evaluasi bulanan, dan halaman Dokumen | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md) |
-| **T8** (selesai dibuat 27 Desember 2026, belum dirilis) | Rapat: jadwal, peserta, hasil, tindak lanjut, dokumen, cetak notula dan daftar hadir, hubungan ke program kerja | [PRD Rapat §8](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#8-fitur-3-rapat) |
-| **T9–T10** (rancangan) | Tindakan disiplin, dan laporan tahunan beserta ekspornya | [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md) |
+| **T7** (selesai, digabung ke `main` 27 Desember 2026) | Program kerja tahunan, evaluasi bulanan, dan halaman Dokumen | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md) |
+| **T8** (selesai, digabung ke `main` 27 Desember 2026) | Rapat: jadwal, peserta, hasil, tindak lanjut, dokumen, cetak notula dan daftar hadir, hubungan ke program kerja | [PRD Rapat §8](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#8-fitur-3-rapat) |
+| **T9** (selesai dibuat 28 Desember 2026, belum dirilis) | Tindakan disiplin: catatan dan surat keputusan, kolom dan saringan di daftar tenaga, pengaruhnya pada SIP | [PRD Rapat §7](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#7-fitur-2-tindakan-disiplin) |
+| **T10** (rancangan) | Laporan tahunan beserta ekspornya | [PRD Rapat §6](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#6-fitur-1-laporan-tahunan) |
 
 ---
 

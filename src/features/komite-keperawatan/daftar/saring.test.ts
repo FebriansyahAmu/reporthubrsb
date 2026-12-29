@@ -6,6 +6,7 @@ import {
   cocokCari,
   deretHalaman,
   keQuery,
+  opsiDisiplin,
   pintasanBerakhir,
   SARING_BAWAAN,
   saringTenaga,
@@ -40,6 +41,7 @@ const orang = (id: string, o: Partial<BarisTenaga> = {}): BarisTenaga => ({
   sisaHari: 1000,
   tahap: null,
   melayaniTanpaSip: false,
+  dihentikan: false,
   temuan: [],
   ...o,
 });
@@ -58,7 +60,7 @@ const id = (s?: Partial<SaringTenaga>, cari?: string) => saring(s, cari).baris.m
 describe("saringan daftar tenaga", () => {
   it("tanpa saringan: semua, urut seperti yang diberikan", () => {
     expect(id()).toBe("abcdef");
-    expect(saring().jumlah).toEqual({ SEMUA: 6, AKTIF: 2, SEGERA: 1, PENGURUSAN: 1, KEDALUWARSA: 0, BELUM_ADA: 1, TIDAK_BERTUGAS: 1 });
+    expect(saring().jumlah).toEqual({ SEMUA: 6, AKTIF: 2, SEGERA: 1, PENGURUSAN: 1, KEDALUWARSA: 0, BELUM_ADA: 1, TIDAK_BERLAKU: 0, TIDAK_BERTUGAS: 1 });
   });
 
   it("jumlah tiap status mengikuti saringan lain, tetapi tidak mengikuti status terpilih", () => {
@@ -118,9 +120,34 @@ describe("saringan daftar tenaga", () => {
   });
 });
 
+describe("saringan disiplin dan SIP yang dihentikan", () => {
+  const X = orang("x", { disiplin: { keadaan: "BERLAKU", tanggal: "2027-03-12", tahun: [2026, 2024] } });
+  const Y = orang("y", { disiplin: { keadaan: "PERNAH", tanggal: null, tahun: [2025] } });
+  const Z = orang("z", { status: "TIDAK_BERLAKU", dihentikan: true, melayaniTanpaSip: true });
+  const cari = (s: Partial<SaringTenaga>) =>
+    saringTenaga([X, Y, Z], { ...SARING_BAWAAN, ...s }, "", URUTAN_UNIT).baris.map((b) => b.id).join("");
+
+  it("sedang menjalani, pernah, belum pernah, dan tahun keputusan", () => {
+    expect(cari({ disiplin: "BERLAKU" })).toBe("x");
+    expect(cari({ disiplin: "PERNAH" })).toBe("xy");
+    expect(cari({ disiplin: "BELUM" })).toBe("z");
+    expect(cari({ disiplin: "2024" })).toBe("x");
+    expect(cari({ disiplin: "2025" })).toBe("y");
+  });
+  it("pilihan tahun diambil dari catatan yang ada", () => {
+    expect(opsiDisiplin([X, Y, Z]).map((g) => g.opsi.map((o) => o.value))).toEqual([["BERLAKU", "PERNAH", "BELUM"], ["2026", "2025", "2024"]]);
+    expect(opsiDisiplin([Z])).toHaveLength(1);
+  });
+  it("SIP yang dihentikan tidak ikut di rentang berakhir, tetapi ikut di Melayani tanpa SIP", () => {
+    expect(cari({ dari: "2030-01-01", sampai: "2030-12-31" })).toBe("xy");
+    expect(cari({ perhatian: "TANPA_SIP" })).toBe("z");
+    expect(cari({ perhatian: "BELUM_DIURUS" })).toBe("");
+  });
+});
+
 describe("saringan di alamat halaman", () => {
   const sah = new Set(["Rawat Inap", ICU.id, TANPA_UNIT]);
-  const urai = (q: string) => uraiSaring(new URLSearchParams(q), sah);
+  const urai = (q: string) => uraiSaring(new URLSearchParams(q), sah, new Set(["BERLAKU", "2026"]));
 
   it("bolak-balik tanpa kehilangan isi; nilai bawaan tidak ditulis", () => {
     const s: SaringTenaga = {
@@ -128,6 +155,7 @@ describe("saringan di alamat halaman", () => {
       profesi: "BIDAN",
       unit: "Rawat Inap",
       kepegawaian: "PPPK_PW",
+      disiplin: "2026",
       dari: "2027-01-01",
       sampai: "2027-12-31",
       perhatian: "BELUM_DIURUS",
@@ -144,6 +172,12 @@ describe("saringan di alamat halaman", () => {
   it("nilai rusak atau tidak dikenal jatuh ke bawaan", () => {
     expect(urai("status=x&profesi=toString&unit=hapus&kepegawaian=&dari=2027-02-30&sampai=1&perhatian=__proto__&urut=z&arah=naik2&hal=-1")).toEqual(SARING_BAWAAN);
     expect(urai("hal=1.5").hal).toBe(1);
+  });
+
+  it("saringan disiplin di alamat diabaikan bagi yang tidak berizin", () => {
+    expect(urai("disiplin=BERLAKU").disiplin).toBe("BERLAKU");
+    expect(urai("disiplin=2019").disiplin).toBe("");
+    expect(uraiSaring(new URLSearchParams("disiplin=BERLAKU"), sah)).toEqual(SARING_BAWAAN);
   });
 });
 
@@ -225,6 +259,7 @@ describe("waktu yang dibaca pengguna", () => {
           unit: null,
           unitRangkap: null,
           izin: [{ jenis: "SIP", nomor: "x", terbit: null, sampai }],
+          hentiSip: [],
           prosesBerjalan: false,
         },
         hari,

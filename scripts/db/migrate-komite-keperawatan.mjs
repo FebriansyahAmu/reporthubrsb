@@ -37,6 +37,7 @@ const TABLES = [
   "komkep_rapat_peserta",
   "komkep_rapat_agenda",
   "komkep_rapat_tindak",
+  "komkep_disiplin",
 ];
 
 /** Unit bawaan: [nama, kelompok rekap, melayani pasien]. Urutan = urutan tampil. */

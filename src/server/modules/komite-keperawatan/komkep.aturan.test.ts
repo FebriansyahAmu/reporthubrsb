@@ -18,10 +18,58 @@ const orang = (u: Partial<DataKredensial> = {}): DataKredensial => ({
   unit: IGD,
   unitRangkap: null,
   izin: [STR],
+  hentiSip: [],
   prosesBerjalan: false,
   ...u,
 });
 const status = (u: Partial<DataKredensial>, ambang = 6) => hitungStatus(orang(u), HARI_INI, ambang);
+
+describe("SIP dihentikan oleh tindakan disiplin", () => {
+  const str = (mulai: string, sampai: string | null) => ({ sebab: "STR" as const, mulai, sampai });
+  const cabut = (mulai: string) => ({ sebab: "SIP" as const, mulai, sampai: null });
+  const lama = sip("2029-01-01", "2024-01-01");
+
+  it("STR dinonaktifkan: hanya selama masanya, hari pertama dan terakhir termasuk", () => {
+    const h = (mulai: string, sampai: string | null) => status({ izin: [lama], hentiSip: [str(mulai, sampai)] });
+    expect(h("2026-12-17", "2026-12-17")).toMatchObject({ status: "TIDAK_BERLAKU", sipBerlaku: false, dihentikan: true, melayaniTanpaSip: true });
+    expect(h("2026-12-18", "2027-06-17")).toMatchObject({ status: "AKTIF", dihentikan: false });
+    expect(h("2026-06-17", "2026-12-16")).toMatchObject({ status: "AKTIF", sipBerlaku: true, melayaniTanpaSip: false });
+  });
+
+  it("SIP dicabut: pulih bila SIP yang terbit sesudahnya dicatat", () => {
+    const h = (izin: IzinRingkas[]) => status({ izin, hentiSip: [cabut("2026-11-01")] });
+    expect(h([lama])).toMatchObject({ status: "TIDAK_BERLAKU", sip: lama });
+    const baru = sip("2028-12-01", "2026-12-01");
+    // Yang dicabut lebih panjang masanya, tetapi yang dipakai yang baru.
+    expect(h([lama, baru])).toMatchObject({ status: "AKTIF", sip: baru, sipBerlaku: true });
+    // Terbit pada hari pencabutan, atau tanpa tanggal terbit: belum terbukti terbit sesudahnya.
+    expect(h([lama, sip("2031-11-01", "2026-11-01")]).status).toBe("TIDAK_BERLAKU");
+    expect(h([lama, sip("2031-12-01")]).status).toBe("TIDAK_BERLAKU");
+  });
+
+  it("masa SIP diperiksa pada SIP yang dipakai, bukan yang sudah dicabut", () => {
+    const kepanjangan = sip("2034-01-01", "2024-01-01");
+    const temuan = (izin: IzinRingkas[]) => periksaData(orang({ izin: [STR, ...izin], hentiSip: [cabut("2026-11-01")] }), HARI_INI);
+    expect(temuan([kepanjangan])).toEqual(["MASA_SIP"]);
+    expect(temuan([kepanjangan, sip("2031-11-30", "2026-12-01")])).toEqual([]);
+  });
+
+  it("STR yang dinonaktifkan menghentikan SIP baru juga", () => {
+    const baru = sip("2031-12-01", "2026-12-01");
+    expect(status({ izin: [lama, baru], hentiSip: [cabut("2026-11-01"), str("2026-12-10", "2027-06-09")] })).toMatchObject({ status: "TIDAK_BERLAKU", sip: baru });
+  });
+
+  it("pencabutan yang belum tiba tidak berpengaruh; SIP yang memang sudah habis tetap kedaluwarsa", () => {
+    expect(status({ izin: [lama], hentiSip: [cabut("2027-01-01")] }).status).toBe("AKTIF");
+    expect(status({ izin: [sip("2026-01-01", "2021-01-01")], hentiSip: [cabut("2025-06-01")] })).toMatchObject({ status: "KEDALUWARSA", dihentikan: false });
+    expect(status({ izin: [], hentiSip: [cabut("2025-06-01"), str("2026-01-01", null)] })).toMatchObject({ status: "BELUM_ADA", dihentikan: false, sip: null });
+  });
+
+  it("menang atas pengurusan yang berjalan, kalah dari tidak bertugas", () => {
+    expect(status({ izin: [lama], hentiSip: [cabut("2026-11-01")], prosesBerjalan: true })).toMatchObject({ status: "TIDAK_BERLAKU", sedangDiurus: true });
+    expect(status({ izin: [lama], hentiSip: [cabut("2026-11-01")], statusKerja: "BERHENTI" })).toMatchObject({ status: "TIDAK_BERTUGAS", dihentikan: true, melayaniTanpaSip: false });
+  });
+});
 
 describe("status kredensialing: batas tanggal", () => {
   it("berakhir kemarin → kedaluwarsa; hari ini & besok → masih berlaku", () => {
@@ -76,18 +124,18 @@ describe("status kredensialing: urutan aturan", () => {
 
 describe("temuan data", () => {
   it("data lengkap → tidak ada temuan", () => {
-    expect(periksaData(orang({ izin: [STR, sip("2031-01-05", "2026-01-05")] }))).toEqual([]);
+    expect(periksaData(orang({ izin: [STR, sip("2031-01-05", "2026-01-05")] }), HARI_INI)).toEqual([]);
   });
 
   it("NIP, STR, masa SIP, gelar, dan unit", () => {
-    expect(periksaData(orang({ nip: null }))).toEqual(["NIP"]);
-    expect(periksaData(orang({ nip: "19900101201501299" }))).toEqual(["NIP"]);
-    expect(periksaData(orang({ izin: [] }))).toEqual(["STR"]);
-    expect(periksaData(orang({ izin: [STR, sip("2031-01-06", "2026-01-05")] }))).toEqual(["MASA_SIP"]);
-    expect(periksaData(orang({ gelarBelakang: "S.Keb" }))).toEqual(["PENDIDIKAN"]);
-    expect(periksaData(orang({ gelarBelakang: "S.Kep", pendidikan: "S1" }))).toEqual([]);
-    expect(periksaData(orang({ unit: null }))).toEqual(["UNIT"]);
-    expect(periksaData(orang({ unit: null, statusKerja: "TUGAS_BELAJAR" }))).toEqual([]);
+    expect(periksaData(orang({ nip: null }), HARI_INI)).toEqual(["NIP"]);
+    expect(periksaData(orang({ nip: "19900101201501299" }), HARI_INI)).toEqual(["NIP"]);
+    expect(periksaData(orang({ izin: [] }), HARI_INI)).toEqual(["STR"]);
+    expect(periksaData(orang({ izin: [STR, sip("2031-01-06", "2026-01-05")] }), HARI_INI)).toEqual(["MASA_SIP"]);
+    expect(periksaData(orang({ gelarBelakang: "S.Keb" }), HARI_INI)).toEqual(["PENDIDIKAN"]);
+    expect(periksaData(orang({ gelarBelakang: "S.Kep", pendidikan: "S1" }), HARI_INI)).toEqual([]);
+    expect(periksaData(orang({ unit: null }), HARI_INI)).toEqual(["UNIT"]);
+    expect(periksaData(orang({ unit: null, statusKerja: "TUGAS_BELAJAR" }), HARI_INI)).toEqual([]);
   });
 });
 
@@ -117,7 +165,7 @@ describe("rekap", () => {
       HARI_INI,
       6,
     );
-    expect(r.status).toEqual({ AKTIF: 1, SEGERA: 1, PENGURUSAN: 1, KEDALUWARSA: 0, BELUM_ADA: 2, TIDAK_BERTUGAS: 1 });
+    expect(r.status).toEqual({ AKTIF: 1, SEGERA: 1, PENGURUSAN: 1, KEDALUWARSA: 0, BELUM_ADA: 2, TIDAK_BERLAKU: 0, TIDAK_BERTUGAS: 1 });
     expect(r).toMatchObject({ total: 6, perawat: 5, bidan: 1, bertugas: 5, sipBerlaku: 2, melayaniTanpaSip: 1, sedangDiurus: 1, berakhirTerdekat: "2027-01-02" });
     expect(r.kelompok.map((k) => [k.nama, k.sipBerlaku, k.bertugas])).toEqual([
       ["Nifas", 0, 1],
@@ -125,6 +173,13 @@ describe("rekap", () => {
       ["Manajemen", 0, 1],
       [BELUM_DITEMPATKAN, 0, 1],
     ]);
+    expect(Object.values(r.status).reduce((a, b) => a + b)).toBe(r.total);
+  });
+
+  it("SIP yang dihentikan dihitung melayani tanpa SIP, dan jumlah semua status tetap sama dengan totalnya", () => {
+    const r = ringkas([orang({ izin: [sip("2030-01-01")] }), orang({ izin: [sip("2030-01-01")], hentiSip: [{ sebab: "STR", mulai: "2026-12-01", sampai: "2027-05-31" }] })], HARI_INI, 6);
+    expect(r.status).toMatchObject({ AKTIF: 1, TIDAK_BERLAKU: 1 });
+    expect(r).toMatchObject({ bertugas: 2, sipBerlaku: 1, melayaniTanpaSip: 1 });
     expect(Object.values(r.status).reduce((a, b) => a + b)).toBe(r.total);
   });
 

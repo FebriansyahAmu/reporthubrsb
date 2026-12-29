@@ -8,7 +8,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { cn } from "@/lib/cn";
 import { KEPEGAWAIAN, PROFESI, TEMUAN_DATA } from "@/server/modules/komite-keperawatan/komkep.constants";
-import { opsiDari } from "../Pilih";
+import { opsiDari, type GrupOpsi } from "../Pilih";
 import { PilSaring } from "./PilSaring";
 import { RentangBerakhir } from "./RentangBerakhir";
 import { ARAH, PERLU_TINDAKAN, TANPA_UNIT, URUTAN, type Arah, type OpsiUnit, type SaringTenaga, type Urutan } from "./saring";
@@ -33,6 +33,7 @@ export function BilahSaring({
   adaTanpaUnit,
   hariIni,
   tahun,
+  opsiDisiplin,
   tersaring,
   onCari,
   onUbah,
@@ -44,6 +45,8 @@ export function BilahSaring({
   adaTanpaUnit: boolean;
   hariIni: string;
   tahun: string[];
+  /** null = pembacanya bukan pemegang izin disiplin. */
+  opsiDisiplin: GrupOpsi[] | null;
   /** Ada kata kunci atau saringan, termasuk status. */
   tersaring: boolean;
   onCari: (v: string) => void;
@@ -52,7 +55,7 @@ export function BilahSaring({
 }) {
   const id = useId();
   const [buka, setBuka] = useState(false);
-  const terpasang = [saring.unit, saring.profesi, saring.kepegawaian, saring.dari || saring.sampai, saring.perhatian].filter(Boolean).length;
+  const terpasang = [saring.unit, saring.profesi, saring.kepegawaian, saring.dari || saring.sampai, saring.perhatian, saring.disiplin].filter(Boolean).length;
 
   return (
     <div className="flex flex-wrap items-start gap-x-1.5 gap-y-2 p-3 @md:gap-x-2" role="search" aria-label="Saring tenaga">
@@ -140,6 +143,9 @@ export function BilahSaring({
           onChange={(v) => onUbah({ perhatian: v as SaringTenaga["perhatian"] })}
           grup={OPSI_PERHATIAN}
         />
+        {opsiDisiplin && (
+          <PilSaring label="Disiplin" kosong="Tidak disaring" value={saring.disiplin} onChange={(disiplin) => onUbah({ disiplin })} grup={opsiDisiplin} />
+        )}
       </div>
 
       <Select

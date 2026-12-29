@@ -4,12 +4,16 @@ import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { BerkasDitolak, siapkanBerkas, type BerkasSiap } from "@/features/form-rm/berkas/siapkanBerkas";
 import { apiUploadProgres } from "@/lib/api-client";
 
-/** Unggah atau ganti scan SIP. `urlTenaga` = API orangnya. */
-export function kirimBerkasSip(urlTenaga: string, izinId: string, siap: BerkasSiap, onProgres: (bagian: number) => void) {
+/** Unggah atau ganti satu berkas. `url` = API penerimanya. */
+export function kirimBerkas(url: string, siap: BerkasSiap, onProgres: (bagian: number) => void) {
   const fd = new FormData();
   fd.append("berkas", siap.isi, siap.nama);
-  return apiUploadProgres<{ id: string; berubah: boolean }>(`${urlTenaga}/izin/${izinId}/berkas`, fd, { onProgres });
+  return apiUploadProgres<{ id: string; berubah: boolean }>(url, fd, { onProgres });
 }
+
+/** Scan SIP. `urlTenaga` = API orangnya. */
+export const kirimBerkasSip = (urlTenaga: string, izinId: string, siap: BerkasSiap, onProgres: (bagian: number) => void) =>
+  kirimBerkas(`${urlTenaga}/izin/${izinId}/berkas`, siap, onProgres);
 
 export const pesanDitolak = (e: unknown): string => (e instanceof BerkasDitolak ? e.message : "Berkas tidak bisa dibaca.");
 

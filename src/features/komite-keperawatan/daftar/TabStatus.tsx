@@ -4,8 +4,8 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { Badge } from "@/components/shadcn/badge";
 import { TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { cn } from "@/lib/cn";
-import { DAFTAR_STATUS, STATUS_KREDENSIAL, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
-import { TAMPILAN_STATUS } from "../tampilan";
+import { STATUS_KREDENSIAL, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { statusTampil, TAMPILAN_STATUS } from "../tampilan";
 import type { HasilSaring } from "./saring";
 
 export const SEMUA = "SEMUA";
@@ -19,6 +19,7 @@ const GARIS: Record<PilihanStatus, string> = {
   PENGURUSAN: "var(--brand)",
   KEDALUWARSA: "var(--danger)",
   BELUM_ADA: "var(--danger)",
+  TIDAK_BERLAKU: "var(--danger)",
   TIDAK_BERTUGAS: "var(--muted-foreground)",
 };
 
@@ -43,7 +44,7 @@ export function TabStatus({ value, jumlah }: { value: PilihanStatus; jumlah: Has
         aria-label="Status kredensialing"
         className="gulir-pudar relative w-full justify-start gap-0 overflow-x-auto p-0 group-data-horizontal/tabs:h-auto"
       >
-        {([SEMUA, ...DAFTAR_STATUS] as const).map((s) => {
+        {([SEMUA, ...statusTampil(jumlah, value)] as const).map((s) => {
           const n = jumlah[s];
           return (
             <TabsTrigger

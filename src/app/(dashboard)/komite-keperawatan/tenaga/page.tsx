@@ -11,6 +11,7 @@ import { tanggalPanjang } from "@/features/komite-keperawatan/tampilan";
 import { TambahTenaga } from "@/features/komite-keperawatan/TenagaDialog";
 import { cn } from "@/lib/cn";
 import { MODUL_KOMKEP_TENAGA } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { bolehDisiplin } from "@/server/modules/komite-keperawatan/komkep.jaga";
 import { daftarTenaga, jumlahTerhapus } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { hasModule, requireModule } from "@/server/rbac/guard";
 
@@ -21,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function DaftarTenagaPage() {
   const user = await requireModule(MODUL_KOMKEP_TENAGA);
   const [data, bolehTambah, bolehHapus] = await Promise.all([
-    daftarTenaga(),
+    bolehDisiplin(user).then((b) => daftarTenaga(b.lihat)),
     hasModule(user, MODUL_KOMKEP_TENAGA, "create"),
     hasModule(user, MODUL_KOMKEP_TENAGA, "delete"),
   ]);

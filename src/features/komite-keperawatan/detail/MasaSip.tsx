@@ -7,7 +7,7 @@ import { sisaWaktu, TAMPILAN_STATUS, tanggalPanjang } from "../tampilan";
  * dan masa perpanjangan di ujungnya. Gambarnya pelengkap; semua isinya tertulis.
  */
 export function MasaSip({ hasil, hariIni, ambangBulan }: { hasil: HasilStatus; hariIni: string; ambangBulan: number }) {
-  const { sip, sipBerlaku } = hasil;
+  const { sip, sipBerlaku, dihentikan } = hasil;
   if (!sip?.sampai) {
     return (
       <div>
@@ -27,10 +27,12 @@ export function MasaSip({ hasil, hariIni, ambangBulan }: { hasil: HasilStatus; h
   return (
     <div>
       <p className={cn("text-xl font-semibold tracking-tight tabular-nums", !sipBerlaku && "text-danger-ink")}>
-        {sisaWaktu(hariIni, sampai)}
+        {dihentikan ? "Tidak berlaku" : sisaWaktu(hariIni, sampai)}
       </p>
       <p className="mt-0.5 text-sm text-muted-foreground">
-        {!sipBerlaku
+        {dihentikan
+          ? "Tanggalnya belum habis, tetapi SIP ini tidak boleh dipakai berpraktik."
+          : !sipBerlaku
           ? "SIP sudah tidak berlaku."
           : hariIni >= perpanjang
             ? `Masa perpanjangan sudah dimulai sejak ${tanggalPanjang(perpanjang)}.`
@@ -61,7 +63,7 @@ export function MasaSip({ hasil, hariIni, ambangBulan }: { hasil: HasilStatus; h
           </div>
         )}
         <div className={cn(terbit && "text-right")}>
-          <dt className="text-muted-foreground">{sipBerlaku ? "Berlaku sampai" : "Berakhir"}</dt>
+          <dt className="text-muted-foreground">{sipBerlaku ? "Berlaku sampai" : dihentikan ? "Tertulis sampai" : "Berakhir"}</dt>
           <dd className="tabular-nums">{tanggalPanjang(sampai)}</dd>
         </div>
       </dl>

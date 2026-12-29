@@ -1,6 +1,6 @@
-import { CalendarClock, CircleCheck, CircleSlash, CircleX, FileQuestion, Hourglass, type LucideIcon } from "lucide-react";
+import { Ban, CalendarClock, CircleCheck, CircleSlash, CircleX, FileQuestion, Hourglass, type LucideIcon } from "lucide-react";
 import { selisihHari, tambahBulan } from "@/server/modules/komite-keperawatan/komkep.aturan";
-import type { StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { DAFTAR_STATUS, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
 
 /** Ikon & warna tiap status kredensialing. Warna selalu ditemani ikon dan teks. */
 export const TAMPILAN_STATUS: Record<
@@ -12,8 +12,13 @@ export const TAMPILAN_STATUS: Record<
   PENGURUSAN: { ikon: Hourglass, teks: "text-brand", isi: "bg-brand", lencana: "info" },
   KEDALUWARSA: { ikon: CircleX, teks: "text-danger", isi: "bg-danger", lencana: "danger" },
   BELUM_ADA: { ikon: FileQuestion, teks: "text-foreground", isi: "bg-foreground", lencana: "danger" },
+  TIDAK_BERLAKU: { ikon: Ban, teks: "text-danger", isi: "bg-danger", lencana: "danger" },
   TIDAK_BERTUGAS: { ikon: CircleSlash, teks: "text-muted-foreground", isi: "bg-border-strong", lencana: "outline" },
 };
+
+/** Status yang ditampilkan di rekap. "SIP tidak berlaku" jarang terjadi: baru muncul bila ada orangnya. */
+export const statusTampil = (jumlah: Record<StatusKredensial, number>, terpilih?: string): StatusKredensial[] =>
+  DAFTAR_STATUS.filter((s) => s !== "TIDAK_BERLAKU" || jumlah[s] > 0 || s === terpilih);
 
 const persenFmt = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
 

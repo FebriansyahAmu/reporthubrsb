@@ -492,11 +492,12 @@ export const MODULES: readonly AppModule[] = [
     key: MODUL_KOMKEP_DISIPLIN,
     group: "Komite Keperawatan",
     label: "Etik & Disiplin (terbatas)",
-    description: "Melihat dan mengelola rapat dan dokumen terbatas serta rincian kasus etik di Program Kerja, Rapat & Dokumen",
+    description:
+      "Tindakan disiplin di Data Tenaga (perlu izin Data Tenaga & SIP juga), serta rapat dan dokumen terbatas dan rincian kasus etik",
     icon: Scale,
-    // Bukan halaman sendiri: menambah isi yang terlihat di Program Kerja, Rapat, dan Dokumen.
-    apiPrefixes: [],
-    actions: ["view", "update"],
+    // Bukan halaman sendiri: menambah isi yang terlihat di Data Tenaga, Program Kerja, Rapat, dan Dokumen.
+    apiPrefixes: ["/api/komite-keperawatan/disiplin"],
+    actions: ["view", "create", "update", "delete"],
     order: 89.5,
   },
   {

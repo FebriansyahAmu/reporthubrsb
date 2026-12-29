@@ -11,20 +11,25 @@ import { siapkanBerkas, type BerkasSiap } from "@/features/form-rm/berkas/siapka
 import { pesanGalat } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { formatUkuran } from "@/lib/format";
-import type { IzinTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
-import { kirimBerkasSip, pesanDitolak } from "./useBerkas";
+import type { BerkasIzin } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
+import { pesanDitolak } from "./useBerkas";
 
-/** Scan satu SIP di halaman detail: lihat, unggah atau ganti langsung, hapus. */
-export function BerkasSip({
-  izin,
-  url,
+/** Satu berkas milik satu catatan (scan SIP, surat keputusan): lihat, unggah atau ganti langsung, hapus. */
+export function BerkasTersimpan({
+  nama,
+  milik,
+  berkas,
+  kirim,
   boleh,
   onLihat,
   onHapus,
 }: {
-  izin: IzinTenaga;
-  /** API orangnya. */
-  url: string;
+  /** Sebutan berkasnya, mis. "Berkas SIP". */
+  nama: string;
+  /** Catatan pemiliknya, untuk pembaca layar. */
+  milik: string;
+  berkas: BerkasIzin | null;
+  kirim: (siap: BerkasSiap, onProgres: (bagian: number) => void) => Promise<{ berubah: boolean }>;
   boleh: { ubah: boolean; hapus: boolean };
   onLihat: () => void;
   onHapus: () => void;
@@ -34,8 +39,8 @@ export function BerkasSip({
   const id = useId();
   const [progres, setProgres] = useState<number | null>(null);
   const [galat, setGalat] = useState("");
-  const { berkas } = izin;
   const sibuk = progres !== null;
+  const untuk = <span className="sr-only"> {milik}</span>;
 
   async function unggah(file: File) {
     setGalat("");
@@ -48,8 +53,8 @@ export function BerkasSip({
       return setProgres(null);
     }
     try {
-      const { berubah } = await kirimBerkasSip(url, izin.id, siap, setProgres);
-      if (berubah) toast.success(berkas ? "Berkas SIP diganti" : "Berkas SIP diunggah");
+      const { berubah } = await kirim(siap, setProgres);
+      if (berubah) toast.success(`${nama} ${berkas ? "diganti" : "diunggah"}`);
       else toast.success("Berkas ini sudah tersimpan");
       router.refresh();
     } catch (e) {
@@ -60,13 +65,13 @@ export function BerkasSip({
   }
 
   return (
-    <div data-uji="berkas-sip">
+    <div data-uji="berkas-tersimpan">
       <div className="mt-1 flex flex-wrap items-center gap-2">
         {berkas && (
           <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={onLihat}>
             <Eye data-icon="inline-start" aria-hidden />
             Lihat berkas
-            <span className="sr-only"> SIP nomor {izin.nomor}</span>
+            {untuk}
           </Button>
         )}
         {boleh.ubah && (
@@ -95,7 +100,7 @@ export function BerkasSip({
             >
               <Upload data-icon="inline-start" aria-hidden />
               {berkas ? "Ganti" : "Unggah berkas"}
-              <span className="sr-only"> SIP nomor {izin.nomor}</span>
+              {untuk}
             </label>
           </div>
         )}
@@ -104,7 +109,7 @@ export function BerkasSip({
             size="icon-sm"
             variant="ghost"
             title="Hapus berkas"
-            aria-label={`Hapus berkas SIP nomor ${izin.nomor}`}
+            aria-label={`Hapus berkas ${milik}`}
             disabled={sibuk}
             className="text-muted-foreground hover:text-danger-ink pointer-coarse:size-11"
             onClick={onHapus}
@@ -120,7 +125,7 @@ export function BerkasSip({
             ? "PDF, JPG, atau PNG, paling besar 10 MB."
             : "Belum diunggah"}
       </p>
-      {sibuk && <Progress value={progres} max={1} aria-label="Mengunggah berkas SIP" className="mt-2 max-w-64" />}
+      {sibuk && <Progress value={progres} max={1} aria-label={`Mengunggah ${nama.toLowerCase()}`} className="mt-2 max-w-64" />}
       <p role="alert" className="mt-1 text-[13px] text-danger-ink empty:hidden">
         {galat}
       </p>

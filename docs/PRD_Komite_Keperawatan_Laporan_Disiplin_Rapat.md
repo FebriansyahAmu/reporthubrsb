@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| Versi | 0.3, 27 Desember 2026. Bagian Rapat (§8) disesuaikan dengan yang selesai dibuat. Versi 0.2 diselaraskan dengan PRD Program Kerja. |
+| Versi | 0.4, 28 Desember 2026. Bagian Tindakan disiplin (§7) disesuaikan dengan yang selesai dibuat. Versi 0.3 menyesuaikan bagian Rapat (§8). |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Induk | [PRD Modul Komite Keperawatan](PRD_Modul_Komite_Keperawatan.md). Dokumen ini menambah tahap T8, T9, dan T10. |
 | Pasangan | [PRD Program Kerja dan Dokumen](PRD_Komite_Keperawatan_Program_Kerja.md), tahap T7 |
 | Halaman | `/komite-keperawatan/laporan`, `/komite-keperawatan/rapat`, dan tambahan di `/komite-keperawatan/tenaga` |
 | Data | Database `reporthub` (7 tabel baru `komkep_*` di sini, 5 lainnya di PRD Program Kerja) dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
-| Status | **T8 Rapat selesai dibuat dan diuji**, belum dirilis; K10 memakai usulan. T9 menunggu keputusan K5 dan K6 di [§14](#14-keputusan-yang-dibutuhkan). T10 belum dikerjakan. |
+| Status | **T8 Rapat dan T9 Tindakan disiplin selesai dibuat dan diuji.** T8 sudah digabung ke `main`; T9 belum dirilis. K6 sudah diputuskan; K5 perlu dijawab sebelum izin disiplin diberikan ([§14](#14-keputusan-yang-dibutuhkan)). T10 belum dikerjakan. |
 
 Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–13 untuk pengembang.
 
@@ -254,6 +254,7 @@ flowchart TD
   H -- "masa habis, atau<br/>tindakan sekali" --> I["Selesai"]
   G -- "dibatalkan pejabat" --> J["Dicabut"]
   H -- "dibatalkan pejabat" --> J
+  I -- "dibatalkan pejabat" --> J
 ```
 
 | Langkah | Siapa | Hasil |
@@ -278,9 +279,9 @@ Kolom di Daftar Tenaga, hanya untuk pemegang izin disiplin:
 └────────────────┴────────────┴───────────────┴────────┴────────────────────┘
 ```
 
-- Kolom menampilkan tindakan yang sedang berlaku. Bila tidak ada, kolom menampilkan "Pernah" dan tahun terakhirnya. Jenis tindakannya hanya terlihat di halaman detail.
+- Kolom menampilkan tindakan yang sedang berlaku: "s.d." dan hari terakhirnya, atau "Menetap". Bila belum ada yang berlaku, kolom menampilkan "Mulai" dan tanggalnya, lalu "Pernah" dan tahun terakhirnya. Jenis tindakannya hanya terlihat di halaman detail.
 - Warnanya kuning untuk yang sedang berlaku dan abu-abu untuk yang sudah lewat. Merah tetap untuk masalah SIP.
-- Di ponsel, baris Disiplin hanya muncul pada orang yang punya catatan.
+- Di ponsel, baris Disiplin hanya muncul pada orang yang punya catatan. Di layar sedang yang tidak cukup untuk satu kolom lagi, tandanya menumpang di kolom Status.
 
 Saringan **Disiplin** ditambahkan di samping saringan yang ada dan bisa digabung dengannya:
 
@@ -291,7 +292,9 @@ Saringan **Disiplin** ditambahkan di samping saringan yang ada dan bisa digabung
 | Belum pernah | Orang tanpa tindakan |
 | Tahun 2026, 2025, dan seterusnya | Orang dengan keputusan pada tahun itu |
 
-Di halaman detail ada bagian **Tindakan disiplin**: daftar tindakan dari yang terbaru, tombol Catat tindakan, dan surat keputusan yang bisa dilihat langsung.
+Di halaman detail ada bagian **Tindakan disiplin** bertanda "Terbatas": daftar tindakan dari yang terbaru, tombol Catat tindakan, dan surat keputusan yang bisa dilihat langsung. Menu tiap tindakan berisi Perbaiki, Tandai dicabut (atau Berlakukan lagi bila sudah dicabut), dan Hapus. Yang terhapus ada di bawah daftarnya dan bisa dipulihkan.
+
+Formulirnya menebak yang bisa ditebak, yaitu penetap dari jalurnya dan tanggal mulai teguran dari tanggal keputusannya. Tebakan tidak pernah menimpa isian yang diketik sendiri.
 
 ### 7.3 Jenis tindakan
 
@@ -327,17 +330,19 @@ Dihitung dari tanggal, tidak disimpan, sama seperti status SIP. Aturan pertama y
 ### 7.5 Aturan
 
 1. **Isian wajib:** jalur, jenis, kategori pelanggaran, tanggal keputusan, tanggal mulai, dan penetap. Tindakan berjangka juga wajib punya tanggal akhir. Nomor surat wajib, kecuali untuk teguran lisan.
-2. Untuk PNS, tanggal akhir terisi sendiri dari lamanya hukuman dan bisa diperbaiki. Formulir mengingatkan bahwa hukuman PNS berlaku pada hari kerja ke-15 sejak keputusan diterima (Peraturan BKN 6/2022 Pasal 50).
+2. Untuk PNS, tanggal akhir terisi dari lamanya hukuman dan bisa diperbaiki: hukuman 12 bulan terisi sendiri, sedangkan pemotongan tunjangan dipilih 6, 9, atau 12 bulan. Formulir mengingatkan bahwa hukuman PNS berlaku pada hari kerja ke-15 sejak keputusan diterima (Peraturan BKN 6/2022 Pasal 50).
 3. Kategori pelanggaran untuk rekap: kehadiran dan jam kerja; etik dan perilaku; standar atau prosedur asuhan; kerahasiaan pasien; dokumentasi; lainnya (K8).
 4. Uraian paling panjang 500 huruf. Formulir mengingatkan agar **tidak menulis nama atau nomor rekam medis pasien**.
 5. **Hubungan dengan SIP.** Selama STR dinonaktifkan atau setelah SIP dicabut, SIP orang itu dihitung tidak berlaku walaupun tanggalnya belum habis:
    - statusnya menjadi "SIP tidak berlaku", dan ia ikut dihitung di "Melayani tanpa SIP berlaku" bila bertugas di unit pelayanan;
    - semua pemegang data tenaga melihat status ini karena rumah sakit tidak boleh mempekerjakannya, tetapi **alasannya** hanya terlihat oleh pemegang izin disiplin;
    - setelah pencabutan, status pulih bila SIP baru yang terbit sesudahnya dicatat.
-6. Setelah mencatat pemberhentian, aplikasi menawarkan mengubah status kerja menjadi **Berhenti** (pilihan baru). Tidak ada yang berubah tanpa persetujuan pengguna.
-7. Menghapus hanya untuk salah catat. Keputusan yang dibatalkan ditandai Dicabut, bukan dihapus. Keduanya wajib beralasan.
+6. Setelah pemberhentian berlaku, halaman detail menawarkan mengubah status kerja menjadi **Berhenti** (pilihan baru) dan tawarannya tetap tampil sampai statusnya diubah. Tidak ada yang berubah tanpa persetujuan pengguna. Untuk jenis yang diketik sendiri, pemberhentian dikenali dari bunyinya, misalnya "Pemutusan hubungan kerja".
+7. Menghapus hanya untuk salah catat. Keputusan yang dibatalkan ditandai Dicabut, bukan dihapus. Tanda dicabut yang keliru dibatalkan lewat **Berlakukan lagi**. Ketiganya wajib beralasan.
 8. Surat keputusan mengikuti aturan berkas SIP: PDF, JPG, atau PNG sampai 10 MB, satu berkas aktif per tindakan.
 9. Dua orang yang mengubah catatan yang sama ditangani seperti data tenaga: yang kalah cepat diberi tahu dan isiannya tidak hilang.
+10. Yang dicatat hanya keputusan yang sudah terbit (K6), jadi tanggal keputusan tidak boleh setelah hari ini. Tanggal mulainya boleh.
+11. Keputusan yang sama tidak bisa tercatat dua kali untuk orang yang sama, termasuk saat memulihkan yang terhapus.
 
 ---
 
@@ -460,8 +465,8 @@ Contoh pembagian (keputusan akhirnya di K5):
 3. Tanpa izin, server tidak mengirim catatan disiplin sama sekali, termasuk keterangan bahwa ada yang disembunyikan. Satu-satunya yang terlihat adalah akibatnya pada SIP (§7.5 butir 5).
 4. **Riwayat perubahan** di halaman detail sekarang menampilkan semua catatan. Catatan disiplin harus dikecualikan bagi yang tidak berizin.
 5. Laporan tidak pernah memecah angka disiplin per unit, karena di unit kecil angka 1 sudah menunjuk orangnya.
-6. Melihat surat keputusan dan mengekspor data disiplin dicatat di `audit_log`: siapa dan kapan, tanpa isinya.
-7. Berkas hanya dilayani lewat API berizin dan tidak disimpan cache, sama seperti berkas SIP.
+6. Melihat surat keputusan dan mengekspor data disiplin dicatat di `audit_log`: siapa dan kapan, tanpa isinya. Semua catatan audit disiplin memakai ID tindakannya, bukan ID orangnya, karena pembaca `audit_log` lebih banyak daripada pemegang izin.
+7. Berkas hanya dilayani lewat API berizin dan tidak disimpan cache, sama seperti berkas SIP. Surat keputusan disiplin **tidak tampil di halaman Dokumen**, juga bagi pemegang izin disiplin: halaman itu tidak mensyaratkan izin data tenaga.
 
 ---
 
@@ -484,7 +489,7 @@ Dua tabel lain berdiri sendiri: `komkep_posisi` dan `komkep_pengaturan`.
 
 | Tabel | Isi | Kolom inti |
 | --- | --- | --- |
-| `komkep_disiplin` | Satu baris per tindakan | `tenaga_id`, `jalur`, `tingkat`, `jenis`, `jenis_teks` (PPPK), `kategori`, `uraian`, `nomor_sk`, `tanggal_sk`, `penetap`, `mulai`, `sampai`, `dicabut_at`, `versi`, `dihapus_at` |
+| `komkep_disiplin` | Satu baris per tindakan | `tenaga_id`, `jalur`, `tingkat`, `jenis`, `jenis_teks` (di luar daftar), `masa` (sekali, berjangka, menetap), `kategori`, `uraian`, `nomor_sk`, `tanggal_sk`, `penetap`, `mulai`, `sampai`, `dicabut_at`, `alasan_cabut`, `versi`, `dihapus_at` |
 | `komkep_rapat` | Satu baris per rapat | `judul`, `jenis`, `penyelenggara`, `terbatas`, `tanggal`, `jam_mulai`, `jam_selesai`, `tempat`, `pimpinan`, `notulis`, `ditetapkan_at`, `ditetapkan_oleh_*`, `dibatalkan_at`, `versi`, `dihapus_at` |
 | `komkep_rapat_peserta` | Undangan dan kehadiran | `rapat_id`, `tenaga_id` (kosong untuk tamu), `nama`, `jabatan`, `kehadiran` |
 | `komkep_rapat_agenda` | Butir agenda dan hasilnya | `rapat_id`, `urutan`, `pokok`, `pembahasan`, `keputusan` |
@@ -511,8 +516,11 @@ src/app/(dashboard)/komite-keperawatan/rapat/page.tsx, rapat/[id]/page.tsx
 src/app/api/komite-keperawatan/{laporan,disiplin,rapat}/…
 src/features/komite-keperawatan/{laporan,disiplin,rapat}/…
 src/server/modules/komite-keperawatan/
-  komkep.disiplin.aturan.ts    keadaan tindakan, kolom, saringan  (murni, diuji unit)
-  komkep.disiplin.service.ts   catat, ubah, cabut, hapus, pulihkan
+  komkep.disiplin.constants.ts jalur, jenis dan sifatnya, kategori
+  komkep.disiplin.aturan.ts    keadaan tindakan, ringkasan untuk kolom (murni, diuji unit)
+  komkep.disiplin.isian.ts     isian formulir dan tebakannya     (murni, diuji unit)
+  komkep.disiplin.schema.ts    pemeriksa isian
+  komkep.disiplin.service.ts   catat, ubah, cabut, berlakukan lagi, hapus, pulihkan, surat keputusan
   komkep.rapat.aturan.ts       keadaan rapat, kuorum, tindak lanjut (murni, diuji unit)
   komkep.rapat.isian.ts        isian formulir, gabungan dua orang (murni, diuji unit)
   komkep.rapat.service.ts      baca, dengan penyamaran rapat terbatas
@@ -529,9 +537,10 @@ src/server/modules/komite-keperawatan/
 | Metode dan alamat (di bawah `/api/komite-keperawatan`) | Izin |
 | --- | --- |
 | `GET /laporan/ekspor?tahun=&profesi=&unit=&format=xlsx\|pdf&nama=1` | `komite-keperawatan` print; `nama=1` juga perlu `.tenaga` print |
-| `POST /disiplin`, `PATCH /disiplin/[id]`, `POST /disiplin/[id]/cabut` | `.disiplin` create, update, update |
+| `POST /disiplin`, `PATCH /disiplin/[id]` | `.disiplin` create, update |
+| `POST /disiplin/[id]/cabut`, `/berlakukan` | `.disiplin` update |
 | `POST /disiplin/[id]/hapus`, `/pulihkan` | `.disiplin` delete |
-| `POST /disiplin/[id]/berkas`, `GET /disiplin/berkas/[id]` | `.disiplin` update, view |
+| `POST /disiplin/[id]/berkas`, `GET /disiplin/berkas/[id]`, `POST /disiplin/berkas/[id]/hapus` | `.disiplin` update, view, delete |
 | `POST /rapat`, `PATCH /rapat/[id]`, `POST /rapat/[id]/batal` | `.kegiatan` create, update, update |
 | `PATCH /rapat/[id]/peserta`, `/hasil`, `/kegiatan` (hubungan ke program kerja) | `.kegiatan` update |
 | `POST /rapat/[id]/tetapkan`, `/buka` | `.kegiatan` update |
@@ -539,6 +548,8 @@ src/server/modules/komite-keperawatan/
 | `PATCH /rapat/tindak/[id]` | `.kegiatan` update |
 | `POST /dokumen`, `GET /dokumen/[id]` (dari PRD Program Kerja) | `.kegiatan` create, view |
 | `GET /rapat/[id]/cetak?jenis=notula\|hadir` | `.kegiatan` print |
+
+Semua alamat disiplin juga mensyaratkan `.disiplin` view dan `.tenaga` view.
 
 **Yang perlu diperhatikan saat mengerjakan**
 
@@ -560,7 +571,7 @@ Tiap tahap dikerjakan di branch sendiri dan berhenti untuk diperiksa sebelum lan
 | --- | --- | --- | --- |
 | **T7** Program kerja dan dokumen | `feat/komkep-program-kerja` | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md), izin, dan penyimpanan posisi akhir tahun (§6.3) | K12 |
 | **T8** Rapat (selesai dibuat) | `feat/komkep-rapat` | Jadwal, peserta, hasil, tindak lanjut, dokumen, hubungan ke program kerja, cetak notula dan daftar hadir, kartu dashboard | T7, K10 |
-| **T9** Disiplin | `feat/komkep-disiplin` | Catatan dan surat keputusan, kolom dan saringan, hubungan dengan SIP | T7, K5, K6 |
+| **T9** Disiplin (selesai dibuat) | `feat/komkep-disiplin` | Catatan dan surat keputusan, kolom dan saringan, hubungan dengan SIP | T7, K5, K6 |
 | **T10** Laporan | `feat/komkep-laporan` | Halaman laporan, Excel, PDF, penandatangan | T7–T9, K11 |
 
 Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya diambil dari ketiga tahap lainnya (K13).
@@ -568,6 +579,8 @@ Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya
 **Posisi 31 Desember 2026.** Bila T7 rilis setelah ada data yang diubah pada Januari 2027, posisinya dipulihkan sekali dari riwayat perubahan, yang menyimpan nilai lama dan baru sejak 17 Desember 2026. Perubahan sebelum rilis tetap harus lewat aplikasi, bukan langsung di database.
 
 **Saat rilis tiap tahap:** jalankan `docker compose run --rm migrate scripts/db/migrate-komite-keperawatan.mjs`, lalu berikan izin `.kegiatan` (T7) dan `.disiplin` (K5) ke peran yang disepakati. Folder berkas (`STORAGE_DIR`) perlu ikut dalam pencadangan karena surat keputusan dan notula tersimpan di sana.
+
+**Khusus T9:** migrasinya harus jalan **sebelum** kode barunya dipasang. Daftar tenaga, detail, dashboard, dan presentasi membaca `komkep_disiplin` untuk menilai SIP, jadi semuanya gagal terbuka selama tabelnya belum ada. Periksa juga peran yang sudah memegang `.disiplin` sejak T7: bila peran itu juga memegang `.tenaga`, orangnya langsung melihat tindakan disiplin.
 
 ---
 
@@ -603,12 +616,12 @@ Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya
 
 ## 14. Keputusan yang dibutuhkan
 
-Nomornya melanjutkan PRD induk, dan K14–K20 ada di [PRD Program Kerja §14](PRD_Komite_Keperawatan_Program_Kerja.md#14-keputusan-yang-dibutuhkan). **K12 perlu dijawab sebelum T7 dimulai, K5 dan K6 sebelum T9.** Yang lain memakai usulan sampai ada jawaban.
+Nomornya melanjutkan PRD induk, dan K14–K20 ada di [PRD Program Kerja §14](PRD_Komite_Keperawatan_Program_Kerja.md#14-keputusan-yang-dibutuhkan). **K12 perlu dijawab sebelum T7 dimulai, dan K5 sebelum izin disiplin diberikan ke peran mana pun.** K6 sudah diputuskan. Yang lain memakai usulan sampai ada jawaban.
 
 | # | Pertanyaan | Usulan | Yang menjawab |
 | --- | --- | --- | --- |
 | **K5** | Siapa yang boleh melihat dan mencatat tindakan disiplin? | Mencatat: ketua, sekretaris, dan Subkomite Etik dan Disiplin. Direktur: hanya melihat. | Ketua komite, direktur |
-| **K6** | Apakah kasus yang masih diperiksa ikut dicatat? | Tidak. Hanya tindakan yang sudah diputuskan. | Ketua komite |
+| K6 (diputuskan) | Apakah kasus yang masih diperiksa ikut dicatat? | **Tidak.** Hanya tindakan yang sudah diputuskan (28 Desember 2026). | Pemilik aplikasi |
 | K7 | Apa aturan disiplin PPPK dan PPPK paruh waktu di Pemkab Bolaang Mongondow Timur? Peraturannya tidak ditemukan dalam pencarian. | Jenisnya diketik sesuai surat keputusan sampai peraturannya dilampirkan | Kepegawaian atau BKPSDM |
 | K8 | Apakah jenis tindakan profesi (§7.3) dan kategori pelanggaran (§7.5) sesuai peraturan internal RSUD? | Pakai daftar di dokumen ini | Subkomite Etik dan Disiplin |
 | K9 | Sampai kapan tindakan yang sudah selesai ditampilkan? | Selalu terlihat oleh pemegang izin dan tidak dihapus otomatis | Ketua komite, kepegawaian |

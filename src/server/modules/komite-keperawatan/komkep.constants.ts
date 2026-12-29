@@ -8,7 +8,7 @@ export const MODUL_KOMKEP_TENAGA = "komite-keperawatan.tenaga";
 export const MODUL_KOMKEP_PENGATURAN = "komite-keperawatan.pengaturan";
 /** Program Kerja dan Dokumen (kelak juga Rapat). */
 export const MODUL_KOMKEP_KEGIATAN = "komite-keperawatan.kegiatan";
-/** Dokumen terbatas dan rincian kasus etik (kelak juga tindakan disiplin). */
+/** Tindakan disiplin, dokumen terbatas, dan rincian kasus etik. */
 export const MODUL_KOMKEP_DISIPLIN = "komite-keperawatan.disiplin";
 
 /** SIP berakhir dalam sekian bulan = "Segera berakhir" (PRD §13 K3). */
@@ -31,6 +31,7 @@ export const STATUS_KERJA = {
   TUGAS_BELAJAR: "Tugas belajar",
   CUTI_PANJANG: "Cuti panjang",
   PINDAH: "Pindah",
+  BERHENTI: "Berhenti",
   PENSIUN: "Pensiun",
 } as const;
 export type StatusKerja = keyof typeof STATUS_KERJA;
@@ -63,7 +64,8 @@ export const STATUS_KREDENSIAL = {
   PENGURUSAN: { label: "Dalam pengurusan", arti: "SIP habis atau belum ada, sedang diurus" },
   KEDALUWARSA: { label: "Kedaluwarsa", arti: "SIP habis dan belum diurus" },
   BELUM_ADA: { label: "Belum ada SIP", arti: "Belum pernah ada SIP dan belum diurus" },
-  TIDAK_BERTUGAS: { label: "Tidak bertugas", arti: "Tugas belajar, cuti panjang, pindah, atau pensiun" },
+  TIDAK_BERLAKU: { label: "SIP tidak berlaku", arti: "Tanggal SIP belum habis, tetapi tidak boleh dipakai berpraktik" },
+  TIDAK_BERTUGAS: { label: "Tidak bertugas", arti: "Tugas belajar, cuti panjang, pindah, berhenti, atau pensiun" },
 } as const;
 export type StatusKredensial = keyof typeof STATUS_KREDENSIAL;
 export const DAFTAR_STATUS = Object.keys(STATUS_KREDENSIAL) as StatusKredensial[];
@@ -101,8 +103,19 @@ export const AKSI_LOG = {
   PROSES_BATAL: "Pengurusan SIP dibatalkan",
   UNIT_TAMBAH: "Unit ditambahkan",
   UNIT_UBAH: "Unit diubah",
+  DISIPLIN_TAMBAH: "Tindakan disiplin dicatat",
+  DISIPLIN_UBAH: "Tindakan disiplin diperbaiki",
+  DISIPLIN_CABUT: "Tindakan disiplin ditandai dicabut",
+  DISIPLIN_BERLAKUKAN: "Tindakan disiplin diberlakukan lagi",
+  DISIPLIN_HAPUS: "Tindakan disiplin dihapus",
+  DISIPLIN_PULIHKAN: "Tindakan disiplin dipulihkan",
+  DISIPLIN_SURAT_UNGGAH: "Surat keputusan diunggah",
+  DISIPLIN_SURAT_GANTI: "Surat keputusan diganti",
+  DISIPLIN_SURAT_HAPUS: "Surat keputusan dihapus",
 } as const;
 export type AksiLog = keyof typeof AKSI_LOG;
+/** Awalan aksi yang riwayatnya hanya terbaca pemegang izin disiplin. */
+export const AWALAN_DISIPLIN = "DISIPLIN_";
 
 /** Panjang kolom di DB. Server memotong diam-diam (sql_mode tidak strict) → dicek sebelum menulis. */
 export const BATAS = {
