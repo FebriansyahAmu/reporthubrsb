@@ -45,6 +45,19 @@
   --danger: #cf4436;
   --danger-soft: #fbe9e6;
 
+  /* Warna triase formulir kertas RM.04 (I–II merah, III–IV kuning, V hijau), dipakai layar DAN
+     cetakan. Bukan warna status aplikasi. Teks di atasnya hitam seperti di kertas (≥ 4,9:1).
+     soft = latar pilihan tercentang; ink = teks & garis di atas soft/putih (≥ 6:1). */
+  --triase-merah: #f24b4b;
+  --triase-merah-soft: #fde6e6;
+  --triase-merah-ink: #a31616;
+  --triase-kuning: #ffff00;
+  --triase-kuning-soft: #ffffb8;
+  --triase-kuning-ink: #5f5800;
+  --triase-hijau: #92d36e;
+  --triase-hijau-soft: #e6f5dd;
+  --triase-hijau-ink: #2f6414;
+
   /* Chart palette — kategorikal CVD-safe (divalidasi). Warna mengikuti ENTITAS
      (RJ=teal, IGD=terracotta, RI=gold), urutan tetap — bukan peringkat/brand.
      Netral grid/axis/track diselaraskan ke keluarga navy dingin. */
@@ -103,6 +116,16 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+
+  --color-triase-merah: var(--triase-merah);
+  --color-triase-merah-soft: var(--triase-merah-soft);
+  --color-triase-merah-ink: var(--triase-merah-ink);
+  --color-triase-kuning: var(--triase-kuning);
+  --color-triase-kuning-soft: var(--triase-kuning-soft);
+  --color-triase-kuning-ink: var(--triase-kuning-ink);
+  --color-triase-hijau: var(--triase-hijau);
+  --color-triase-hijau-soft: var(--triase-hijau-soft);
+  --color-triase-hijau-ink: var(--triase-hijau-ink);
 
   --color-chart-rj: var(--chart-rj);
   --color-chart-igd: var(--chart-igd);

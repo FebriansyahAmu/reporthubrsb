@@ -400,9 +400,9 @@ const CSS = `
 .tr-grid tr > :last-child { border-right: none; }
 .tr-g-head { font-size: 8.5pt; font-weight: 400; height: 5.5mm; padding: 0 1mm; text-align: center; }
 .tr-g-head.tr-g-lbl { font-family: Arial, sans-serif; font-size: 7.5pt; }
-.tr-merah { background: #f24b4b; }
-.tr-kuning { background: #ffff00; }
-.tr-hijau { background: #92d36e; }
+.tr-merah { background: var(--triase-merah); }
+.tr-kuning { background: var(--triase-kuning); }
+.tr-hijau { background: var(--triase-hijau); }
 .tr-g-lbl { font-size: 7.5pt; text-align: center; vertical-align: top; padding: 1mm .8mm; line-height: 1.2; }
 .tr-g-mid { vertical-align: middle; }
 .tr-g-cell { vertical-align: top; padding: .9mm 1mm 1mm; font-size: 7.3pt; line-height: 1.55; }

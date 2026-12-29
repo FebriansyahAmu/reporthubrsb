@@ -26,14 +26,15 @@ export const EMERGENCY_OPTS = ["True Emergency", "False Emergency"] as const;
 export const MAKS_ANAMNESE = 1000;
 
 export type TriaseKat = 1 | 2 | 3 | 4 | 5;
+/** Warna kolom kategori di formulir kertas; nilainya di globals.css (`--triase-*`). */
+export type TriaseWarna = "merah" | "kuning" | "hijau";
 
 /** Lima kolom kategori formulir — waktu respon & ruang observasi = baris tetap di kertas. */
 export const TRIASE_KATEGORI: readonly {
   no: TriaseKat;
   romawi: string;
   label: string;
-  /** Warna kolom di formulir kertas. */
-  warna: "merah" | "kuning" | "hijau";
+  warna: TriaseWarna;
   /** Teks baris "Kesadaran" (tanpa kotak centang di kertas — dilingkari). */
   gcs: string;
   respon: string;
