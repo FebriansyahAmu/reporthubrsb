@@ -71,6 +71,7 @@ export function nilaiRingkas(key: KomponenKey, it: PetugasSkorItem): string {
     case "ketepatanTtv":
       return it.ttv === 0 ? "—" : `${formatNumber(it.ttv - it.ttvTerlambat)}/${formatNumber(it.ttv)}`;
     case "integritas":
+      if (it.klinis + it.batal === 0) return "—";
       return it.batal === 0 ? "0 batal" : `${formatNumber(it.batal)} batal`;
   }
 }

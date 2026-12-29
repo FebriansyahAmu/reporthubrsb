@@ -1,5 +1,5 @@
 import "server-only";
-import { formatLama } from "@/lib/format";
+import { formatLama, formatNumber } from "@/lib/format";
 import {
   HARI_DINAS_MULAI_JAM,
   KATEGORI,
@@ -23,6 +23,7 @@ import {
   nilaiPenjelasan,
   rumusTerhitung,
   SKOR_SYARAT,
+  tanpaInput,
   type BandKey,
 } from "./skor";
 import {
@@ -89,6 +90,10 @@ const METODOLOGI: Lembar = {
           "Syarat dinilai",
           `Aktif ≥ ${SKOR_SYARAT.hariAktifMin} hari dinas dan ≥ ${SKOR_SYARAT.inputMin} input klinis. Pembanding = rekan seprofesi pada rentang & lokasi yang sama.`,
         ],
+        [
+          "Belum ada input",
+          "Petugas yang ditugaskan di lokasi terpilih (data Perawat Ruangan SIMGOS) tetap dicantumkan walau belum menginput. Mereka tidak diberi skor dan tidak memengaruhi skor rekannya.",
+        ],
         ["Hari dinas", `Dimulai pukul ${jam2(HARI_DINAS_MULAI_JAM)}.00 — ${SHIFTS.map((s) => `${s.label} ${jam2(s.start)}–${jam2(s.end)}`).join(" · ")} (WITA).`],
         ["Pita skor", `${BAND_TEKS}.`],
         ["Integritas", `Hanya pembatalan (STATUS 0) yang dinilai; nilai 0 pada ≥ ${INTEGRITAS_BATAS * 100}% input dibatalkan.`],
@@ -123,10 +128,14 @@ const KOLOM_PERINGKAT: Kolom[] = [
   { judul: "TTV tak wajar", lebar: 9, fmt: "angka" },
   { judul: "Hari-pasien RI", lebar: 9, fmt: "angka" },
   { judul: "Item tarif", lebar: 9, fmt: "angka" },
+  { judul: "Ruang tugas (SIMGOS)", lebar: 30, bungkus: true },
   { judul: "Keterangan", lebar: 40, pdf: 145, bungkus: true },
 ];
 
 function keterangan(it: PetugasSkorItem): string | null {
+  if (tanpaInput(it)) {
+    return it.inputLokasiLain > 0 ? `${it.alasan} di lokasi ini · ${formatNumber(it.inputLokasiLain)} input di lokasi lain` : it.alasan;
+  }
   if (!it.dinilai) return it.alasan;
   const { kuat, lemah } = komponenEkstrem(it);
   if (!kuat || !lemah || kuat === lemah) return null;
@@ -134,13 +143,13 @@ function keterangan(it: PetugasSkorItem): string | null {
 }
 
 function barisPeringkat(it: PetugasSkorItem): Sel[] {
-  const nada = it.band ? NADA_PITA[it.band] : "abu";
+  const nada = it.band ? NADA_PITA[it.band] : tanpaInput(it) ? "kuningLembut" : "abu";
   return [
     it.peringkat,
     it.nama ?? `Petugas #${it.id}`,
     it.login,
     { v: it.skor, nada: it.band ? nada : null, tebal: true },
-    { v: it.band ? bandLabel(it.band) : "Belum dinilai", nada },
+    { v: it.band ? bandLabel(it.band) : tanpaInput(it) ? "Belum ada input" : "Belum dinilai", nada },
     ...KOMPONEN_KEYS.map((k) => it.komponen[k].skor),
     it.komponen.aktivitas.nilai,
     it.komponen.kontribusiRi.nilai,
@@ -155,13 +164,14 @@ function barisPeringkat(it: PetugasSkorItem): Sel[] {
     it.ttvTakWajar,
     it.riHariPasien,
     it.tarif,
+    it.ruangTugas.join(", ") || null,
     keterangan(it),
   ];
 }
 
 export function dokumenKepatuhanPetugas(d: KepatuhanPetugas, ctx: KonteksEkspor): Dokumen {
   const jumlahPita = (list: PetugasSkorItem[], b: BandKey) => list.filter((x) => x.band === b).length;
-  const sum = (k: "total" | "dinilai" | "klinis" | "batal" | "ttv" | "ttvTerlambat" | "tarif") => d.profesi.reduce((s, p) => s + p[k], 0);
+  const sum = (k: "total" | "ditugaskan" | "tanpaInput" | "dinilai" | "klinis" | "batal" | "ttv" | "ttvTerlambat" | "tarif") => d.profesi.reduce((s, p) => s + p[k], 0);
 
   const ringkasan: Lembar = {
     nama: "Ringkasan",
@@ -169,23 +179,27 @@ export function dokumenKepatuhanPetugas(d: KepatuhanPetugas, ctx: KonteksEkspor)
     tabel: [
       {
         kolom: [
-          { judul: "Profesi", lebar: 22, pdf: 120 },
-          { judul: "Menginput", lebar: 11, pdf: 58, fmt: "angka" },
-          { judul: "Dinilai", lebar: 10, pdf: 50, fmt: "angka" },
-          { judul: "Median skor", lebar: 12, pdf: 56, fmt: "angka" },
-          ...BAND.map((b): Kolom => ({ judul: b.label, lebar: 12, pdf: 56, fmt: "angka" })),
-          { judul: "Input klinis", lebar: 12, pdf: 60, fmt: "angka" },
-          { judul: "Dibatalkan", lebar: 11, pdf: 56, fmt: "angka" },
-          { judul: "% batal", lebar: 9, pdf: 44, fmt: "persen1" },
-          { judul: "TTV", lebar: 8, pdf: 40, fmt: "angka" },
-          { judul: "% TTV tepat waktu", lebar: 12, pdf: 56, fmt: "persen1" },
-          { judul: "Item tarif (tak dinilai)", lebar: 14, pdf: 60, fmt: "angka" },
+          { judul: "Profesi", lebar: 22, pdf: 112 },
+          { judul: "Menginput", lebar: 11, pdf: 72, fmt: "angka" },
+          { judul: "Ditugaskan", lebar: 11, pdf: 76, fmt: "angka" },
+          { judul: "Belum ada input", lebar: 12, pdf: 62, fmt: "angka" },
+          { judul: "Dinilai", lebar: 10, pdf: 48, fmt: "angka" },
+          { judul: "Median skor", lebar: 12, pdf: 52, fmt: "angka" },
+          ...BAND.map((b): Kolom => ({ judul: b.label, lebar: 12, pdf: b.key === "PEMBINAAN" ? 74 : 52, fmt: "angka" })),
+          { judul: "Input klinis", lebar: 12, pdf: 48, fmt: "angka" },
+          { judul: "Dibatalkan", lebar: 11, pdf: 76, fmt: "angka" },
+          { judul: "% batal", lebar: 9, pdf: 48, fmt: "persen1" },
+          { judul: "TTV", lebar: 8, pdf: 44, fmt: "angka" },
+          { judul: "% TTV tepat waktu", lebar: 12, pdf: 78, fmt: "persen1" },
+          { judul: "Item tarif (tak dinilai)", lebar: 14, pdf: 76, fmt: "angka" },
         ],
         baris: d.profesi.map((p) => {
           const list = d.items.filter((x) => x.profesi === p.profesi);
           return [
             p.label,
-            p.total,
+            p.total - p.tanpaInput,
+            p.ditugaskan,
+            { v: p.tanpaInput, nada: p.tanpaInput ? "kuningLembut" : null },
             p.dinilai,
             p.medianSkor,
             ...BAND.map((b) => jumlahPita(list, b.key)),
@@ -199,7 +213,9 @@ export function dokumenKepatuhanPetugas(d: KepatuhanPetugas, ctx: KonteksEkspor)
         }),
         total: [
           "Semua profesi",
-          sum("total"),
+          sum("total") - sum("tanpaInput"),
+          sum("ditugaskan"),
+          sum("tanpaInput"),
           sum("dinilai"),
           null,
           ...BAND.map((b) => jumlahPita(d.items, b.key)),
@@ -210,7 +226,9 @@ export function dokumenKepatuhanPetugas(d: KepatuhanPetugas, ctx: KonteksEkspor)
           persen1(sum("ttv") - sum("ttvTerlambat"), sum("ttv")),
           sum("tarif"),
         ],
-        catatan: `Pita: ${BAND_TEKS}. Median = petugas yang dinilai saja.`,
+        catatan: `Pita: ${BAND_TEKS}. Median = petugas yang dinilai saja. Ditugaskan = data Perawat Ruangan SIMGOS untuk lokasi ini${
+          d.penugasan.tanpaAkun ? `; ${d.penugasan.tanpaAkun} petugas lain ditugaskan tetapi tidak punya akun SIMGOS aktif` : ""
+        }.`,
       },
     ],
   };

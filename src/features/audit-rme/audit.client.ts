@@ -7,6 +7,7 @@ import type { RiwayatEksporPage } from "@/server/modules/audit-rme/ekspor.servic
 // Hanya tipe (dihapus saat kompilasi) — tidak menarik kode server-only ke klien.
 import type { KunjunganPage, RuanganTree } from "@/server/modules/audit-rme/kunjungan.service";
 import type { KunjunganDetail, RekamIsi } from "@/server/modules/audit-rme/jejak.service";
+import type { LokasiJenis } from "@/server/modules/audit-rme/petugas.penugasan";
 import type { KepatuhanPetugas, ProfilPetugas } from "@/server/modules/audit-rme/petugas.service";
 import type { PetaRuangan } from "@/server/modules/audit-rme/peta.service";
 import type { LogPage } from "@/server/modules/audit-rme/log.service";
@@ -165,6 +166,9 @@ function petugasParams(f: PetugasFilter): string {
 
 export const fetchKepatuhanPetugas = (f: PetugasFilter) =>
   jsonCall<KepatuhanPetugas>(`/api/audit-rme/petugas?${petugasParams(f)}`).then((j) => j.data);
+
+/** Pilihan lokasi input: semua ruangan aktif, tidak bergantung pada rentang tanggal. */
+export const fetchLokasiInput = () => jsonCall<LokasiJenis[]>("/api/audit-rme/petugas/lokasi").then((j) => j.data);
 
 export const fetchProfilPetugas = (id: string, f: PetugasFilter) =>
   jsonCall<ProfilPetugas>(`/api/audit-rme/petugas/${encodeURIComponent(id)}?${petugasParams(f)}`).then((j) => j.data);

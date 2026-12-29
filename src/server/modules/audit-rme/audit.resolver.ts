@@ -2,6 +2,8 @@ import "server-only";
 import { queryAllUsers } from "./audit.dal";
 import { tarifLabel } from "./kunjungan.constants";
 import { queryRuanganMaster, queryTindakanMaster, type RuanganRow } from "./kunjungan.dal";
+import { queryPenugasanRuangan } from "./petugas.dal";
+import type { PenugasanRow } from "./petugas.penugasan";
 
 /**
  * Resolver pengguna (PENGGUNA id → nama/login) dengan cache in-process TTL pendek.
@@ -22,12 +24,14 @@ type Cache = { at: number; map: Map<string, UserMini>; list: UserMini[] };
 type RuanganCache = { at: number; map: Map<string, RuanganRow> };
 /** `tarifIds` = ID master.tindakan yang tergolong item tarif (`TINDAKAN_TARIF`). */
 type TindakanCache = { at: number; tarifIds: number[] };
+type PenugasanCache = { at: number; rows: PenugasanRow[] };
 const TTL_MS = 5 * 60_000;
 
 const globalForResolver = globalThis as unknown as {
   auditUserCache?: Cache;
   auditRuanganCache?: RuanganCache;
   auditTindakanCache?: TindakanCache;
+  auditPenugasanCache?: PenugasanCache;
 };
 
 /** Klasifikasi master tindakan → daftar ID item tarif (± 340 baris, cache TTL sama). */
@@ -47,6 +51,15 @@ export async function getRuanganResolver(): Promise<RuanganCache> {
   const rows = await queryRuanganMaster();
   const cache: RuanganCache = { at: Date.now(), map: new Map(rows.map((r) => [r.id, r])) };
   globalForResolver.auditRuanganCache = cache;
+  return cache;
+}
+
+/** Penugasan petugas per ruangan (`master.perawat_ruangan`, puluhan baris, cache TTL sama). */
+export async function getPenugasanResolver(): Promise<PenugasanCache> {
+  const hit = globalForResolver.auditPenugasanCache;
+  if (hit && Date.now() - hit.at < TTL_MS) return hit;
+  const cache: PenugasanCache = { at: Date.now(), rows: await queryPenugasanRuangan() };
+  globalForResolver.auditPenugasanCache = cache;
   return cache;
 }
 

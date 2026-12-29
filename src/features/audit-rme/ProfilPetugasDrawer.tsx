@@ -18,7 +18,7 @@ import {
   SUMBER,
   TTV_TERLAMBAT_MENIT,
 } from "@/server/modules/audit-rme/kunjungan.constants";
-import { KOMPONEN, KOMPONEN_KEYS, nilaiPenjelasan, rumusTerhitung } from "@/server/modules/audit-rme/skor";
+import { KOMPONEN, KOMPONEN_KEYS, nilaiPenjelasan, rumusTerhitung, tanpaInput } from "@/server/modules/audit-rme/skor";
 import {
   fetchProfilPetugas,
   type KunjunganPetugas,
@@ -97,8 +97,9 @@ function Header({ it, filter }: { it: PetugasSkorItem; filter: PetugasFilter }) 
           {it.dinilai ? (
             <span>Peringkat <b className="tabular text-fg">#{it.peringkat}</b> dari {it.pembanding} {it.profesiLabel.toLowerCase()}</span>
           ) : (
-            <span>Belum dinilai — {it.alasan}</span>
+            <span>{tanpaInput(it) ? it.alasan : `Belum dinilai — ${it.alasan}`}</span>
           )}
+          {it.ruangTugas.length > 0 && <span>Bertugas di {it.ruangTugas.join(", ")}</span>}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -195,6 +196,11 @@ function Ringkasan({ it, d }: { it: PetugasSkorItem; d: ProfilPetugas }) {
                 {rumus} = <b className="text-fg">{it.skor}</b>
               </p>
             </div>
+          ) : tanpaInput(it) ? (
+            <p className="text-sm text-fg-muted">
+              Ditugaskan di lokasi ini menurut SIMGOS, tetapi belum ada satu pun input pada rentang ini.
+              {it.inputLokasiLain > 0 && ` Di lokasi lain ada ${formatNumber(it.inputLokasiLain)} input klinis.`}
+            </p>
           ) : (
             <p className="text-sm text-fg-muted">Belum dinilai — {it.alasan}. Aktivitas tetap ditampilkan untuk ditelusuri.</p>
           )}
