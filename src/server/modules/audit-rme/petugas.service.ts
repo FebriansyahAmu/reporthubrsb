@@ -1,7 +1,7 @@
 import "server-only";
 import { NotFoundError } from "@/server/lib/errors";
 import { addDaysIso, todayWitaIso } from "./audit.constants";
-import { getRuanganResolver, getTindakanResolver, getUserResolver } from "./audit.resolver";
+import { getPenugasanResolver, getRuanganResolver, getTindakanResolver, getUserResolver } from "./audit.resolver";
 import {
   lacakPembatalan,
   peringatanTtv,
@@ -34,13 +34,15 @@ import type { PetugasQuery } from "./kunjungan.schema";
 import { resolveRange } from "./kunjungan.service";
 import {
   PETUGAS_RECORD_CAP,
+  queryInputSemuaLokasi,
   queryPetugasAgregat,
   queryPetugasRecords,
   type PetugasAgregatRow,
   type PetugasFilter,
   type PetugasRecordRow,
 } from "./petugas.dal";
-import { hitungSkor, type SkorPetugas } from "./skor";
+import { adaFilterLokasi, cocokkanPenugasan, petugasDitugaskan, pohonLokasi, type LokasiJenis } from "./petugas.penugasan";
+import { hitungSkor, tanpaInput, type MetrikPetugas, type SkorPetugas } from "./skor";
 
 /**
  * Kepatuhan pengimputan per PETUGAS (Fase 2 · K3) — dasar reward & punishment.
@@ -52,12 +54,25 @@ import { hitungSkor, type SkorPetugas } from "./skor";
 
 export type RentangHariDinas = { from: string; to: string; hari: number };
 
-export type PetugasSkorItem = SkorPetugas & { nama: string | null; login: string | null; profesiLabel: string };
+export type PetugasSkorItem = SkorPetugas & {
+  nama: string | null;
+  login: string | null;
+  profesiLabel: string;
+  /** Ruang tugasnya di lokasi yang dipilih menurut SIMGOS (kosong = tidak ditugaskan di sini). */
+  ruangTugas: string[];
+  /** Input klinis di lokasi LAIN — hanya dihitung bila di lokasi ini tidak ada input sama sekali. */
+  inputLokasiLain: number;
+};
 
 export type ProfesiRingkas = {
   profesi: number | null;
   label: string;
+  /** Yang menginput + yang ditugaskan tetapi belum menginput. */
   total: number;
+  /** Ditugaskan di lokasi ini menurut SIMGOS. */
+  ditugaskan: number;
+  /** Bagian dari `ditugaskan` yang belum punya satu pun input. */
+  tanpaInput: number;
   dinilai: number;
   medianSkor: number | null;
   klinis: number;
@@ -71,6 +86,8 @@ export type KepatuhanPetugas = {
   range: RentangHariDinas;
   items: PetugasSkorItem[];
   profesi: ProfesiRingkas[];
+  /** Penugasan SIMGOS di lokasi ini (semua profesi). */
+  penugasan: { orang: number; tanpaInput: number; tanpaAkun: number };
 };
 
 export type HarianPetugas = {
@@ -171,7 +188,27 @@ function median(xs: number[]): number | null {
 
 /* --------------------------------------------------------- papan peringkat */
 
-function toMetrik(r: PetugasAgregatRow, profesi: number | null) {
+/** Metrik petugas yang ditugaskan tetapi belum menginput. */
+const metrikKosong = (id: string, profesi: number | null): MetrikPetugas => ({
+  id,
+  profesi,
+  perKategori: nolKategori(),
+  klinis: 0,
+  cpptKeperawatan: 0,
+  cpptDokter: 0,
+  tarif: 0,
+  batal: 0,
+  ttv: 0,
+  ttvTerlambat: 0,
+  ttvTakWajar: 0,
+  hariAktif: 0,
+  pasien: 0,
+  riHariPasien: 0,
+  riShift: 0,
+  riVisite: 0,
+});
+
+function toMetrik(r: PetugasAgregatRow, profesi: number | null): MetrikPetugas {
   const perKategori: Record<KategoriKey, number> = {
     ASESMEN: r.asesmen,
     CPPT: r.cppt,
@@ -201,23 +238,48 @@ function toMetrik(r: PetugasAgregatRow, profesi: number | null) {
 
 /**
  * Skor & peringkat semua penginput dalam rentang (dikelompokkan per profesi di
- * UI). Biaya SIMGOS: 1 query agregat (+ resolver ter-cache).
+ * UI), DITAMBAH petugas yang ditugaskan di lokasi itu tetapi belum menginput
+ * (tanpa skor; tidak memengaruhi persentil rekannya). Biaya SIMGOS: 1 query
+ * agregat, +1 bila ada yang belum menginput di lokasi tersaring (+ resolver ter-cache).
  */
 export async function getKepatuhanPetugas(q: PetugasQuery): Promise<KepatuhanPetugas> {
   const { range, f } = toPetugasFilter(q);
   const tindakan = await getTindakanResolver();
-  const [rows, users] = await Promise.all([queryPetugasAgregat(f, tindakan.tarifIds), getUserResolver()]);
+  const [rows, users, ruangan, penugasan] = await Promise.all([
+    queryPetugasAgregat(f, tindakan.tarifIds),
+    getUserResolver(),
+    getRuanganResolver(),
+    getPenugasanResolver(),
+  ]);
 
-  const items: PetugasSkorItem[] = hitungSkor(rows.map((r) => toMetrik(r, users.map.get(r.oleh)?.profesi ?? null)))
+  const orang = petugasDitugaskan(penugasan.rows, ruangan.map, f);
+  const tugas = cocokkanPenugasan(orang, new Set(rows.map((r) => r.oleh)));
+  const lokasiLain = adaFilterLokasi(f)
+    ? await queryInputSemuaLokasi(f, tugas.tanpaInput, tindakan.tarifIds)
+    : new Map<string, number>();
+
+  const profesiOf = (id: string) => users.map.get(id)?.profesi ?? null;
+  const items: PetugasSkorItem[] = hitungSkor([
+    ...rows.map((r) => toMetrik(r, profesiOf(r.oleh))),
+    ...tugas.tanpaInput.map((id) => metrikKosong(id, profesiOf(id))),
+  ])
     .map((s) => {
       const u = users.map.get(s.id);
-      return { ...s, nama: u?.nama ?? null, login: u?.login ?? null, profesiLabel: profesiLabel(s.profesi) };
+      return {
+        ...s,
+        nama: u?.nama ?? null,
+        login: u?.login ?? null,
+        profesiLabel: profesiLabel(s.profesi),
+        ruangTugas: tugas.ruangTugas.get(s.id) ?? [],
+        inputLokasiLain: lokasiLain.get(s.id) ?? 0,
+      };
     })
     .sort(
       (a, b) =>
         profesiRank(a.profesi) - profesiRank(b.profesi) ||
         (a.peringkat ?? Infinity) - (b.peringkat ?? Infinity) ||
-        b.klinis - a.klinis,
+        b.klinis - a.klinis ||
+        (a.nama ?? "").localeCompare(b.nama ?? "", "id"),
     );
 
   const perProfesi = new Map<number | null, PetugasSkorItem[]>();
@@ -232,6 +294,8 @@ export async function getKepatuhanPetugas(q: PetugasQuery): Promise<KepatuhanPet
     profesi: p,
     label: profesiLabel(p),
     total: list.length,
+    ditugaskan: list.filter((x) => x.ruangTugas.length > 0).length,
+    tanpaInput: list.filter(tanpaInput).length,
     dinilai: list.filter((x) => x.dinilai).length,
     medianSkor: median(list.flatMap((x) => (x.skor == null ? [] : [x.skor]))),
     klinis: sum(list, "klinis"),
@@ -241,7 +305,18 @@ export async function getKepatuhanPetugas(q: PetugasQuery): Promise<KepatuhanPet
     ttvTerlambat: sum(list, "ttvTerlambat"),
   }));
 
-  return { range, items, profesi };
+  return {
+    range,
+    items,
+    profesi,
+    penugasan: { orang: orang.length, tanpaInput: tugas.tanpaInput.length, tanpaAkun: tugas.tanpaAkun },
+  };
+}
+
+/** Pilihan lokasi input dari master ruangan aktif beserta jumlah petugas yang ditugaskan (ter-cache). */
+export async function getLokasiInput(): Promise<LokasiJenis[]> {
+  const [ruangan, penugasan] = await Promise.all([getRuanganResolver(), getPenugasanResolver()]);
+  return pohonLokasi(ruangan.map, penugasan.rows);
 }
 
 /* ------------------------------------------------------------ profil petugas */

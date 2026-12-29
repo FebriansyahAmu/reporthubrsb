@@ -15,6 +15,7 @@ import {
   type SumberKey,
 } from "./kunjungan.constants";
 import { legKlinisSql, SUMBER_SQL } from "./kunjungan.dal";
+import type { PenugasanRow } from "./petugas.penugasan";
 
 /**
  * DAL Fase 2 · K3 — input aktual per PETUGAS (`OLEH`) dalam rentang hari dinas.
@@ -28,6 +29,7 @@ import { legKlinisSql, SUMBER_SQL } from "./kunjungan.dal";
 
 const PD = SIMGOS_DB.PENDAFTARAN;
 const MS = SIMGOS_DB.MASTER;
+const AP = SIMGOS_DB.APLIKASI;
 const CAP = "/*+ MAX_EXECUTION_TIME(8000) */";
 
 export type PetugasFilter = {
@@ -70,7 +72,7 @@ const fmtWaktu = (expr: string) => `DATE_FORMAT(${expr}, '%Y-%m-%dT%H:%i:%s')`;
 function bagianSumber(
   key: SumberKey,
   f: PetugasFilter,
-  o: { oleh?: string; tarifIds: readonly number[]; lengkap: boolean },
+  o: { oleh?: readonly string[]; tarifIds: readonly number[]; lengkap: boolean },
 ): { sql: string; params: unknown[] } {
   const s = SUMBER_SQL[key];
   const w = s.waktu;
@@ -78,8 +80,8 @@ function bagianSumber(
   const whereParams: unknown[] = [f.sejak, f.sampai];
   const cond = [`${w} >= ?`, `${w} < ?`];
   if (o.oleh) {
-    cond.push("t.OLEH = ?");
-    whereParams.push(o.oleh);
+    cond.push(`t.OLEH IN (${o.oleh.map(() => "?").join(",")})`);
+    whereParams.push(...o.oleh.map(Number));
   }
 
   let tarif = "0";
@@ -130,7 +132,7 @@ function bagianSumber(
   return { sql, params: [...selParams, ...whereParams] };
 }
 
-function unionSumber(f: PetugasFilter, o: { oleh?: string; tarifIds: readonly number[]; lengkap: boolean }) {
+function unionSumber(f: PetugasFilter, o: { oleh?: readonly string[]; tarifIds: readonly number[]; lengkap: boolean }) {
   const parts = SUMBER_KEYS.map((key) => bagianSumber(key, f, o));
   return { sql: parts.map((p) => `(${p.sql})`).join("\nUNION ALL\n"), params: parts.flatMap((p) => p.params) };
 }
@@ -233,6 +235,45 @@ export async function queryPetugasAgregat(f: PetugasFilter, tarifIds: readonly n
   }));
 }
 
+/**
+ * Jumlah input klinis aktif beberapa petugas di SELURUH lokasi — pembeda antara
+ * petugas yang tidak menginput sama sekali dan yang menginput di ruangan lain.
+ */
+export async function queryInputSemuaLokasi(
+  f: Pick<PetugasFilter, "sejak" | "sampai">,
+  oleh: readonly string[],
+  tarifIds: readonly number[],
+): Promise<Map<string, number>> {
+  if (oleh.length === 0) return new Map();
+  const u = unionSumber({ sejak: f.sejak, sampai: f.sampai }, { oleh, tarifIds, lengkap: false });
+  const sql = `SELECT ${CAP} oleh, COALESCE(SUM(st <> 0 AND tarif = 0), 0) AS n FROM (${u.sql}) x GROUP BY oleh`;
+  const rows = await getSimgos().$queryRawUnsafe<{ oleh: unknown; n: unknown }[]>(sql, ...u.params);
+  return new Map(rows.map((r) => [String(r.oleh), Number(r.n ?? 0)]));
+}
+
+/* ------------------------------------------------------ penugasan per ruangan */
+
+/**
+ * Petugas yang ditugaskan per ruangan (`master.perawat_ruangan`) beserta akun
+ * aktifnya. Jalur NIP sama dengan prosedur SIMGOS `master.getPenggunaRuangan`;
+ * perawat/pegawai nonaktif tidak ikut. Tabel kecil & jarang berubah → di-cache.
+ */
+export async function queryPenugasanRuangan(): Promise<PenugasanRow[]> {
+  const rows = await getSimgos().$queryRawUnsafe<{ perawat: unknown; ruangan: unknown; akun: unknown }[]>(
+    `SELECT ${CAP} pr.PERAWAT AS perawat, pr.RUANGAN AS ruangan, u.ID AS akun
+     FROM ${MS}.perawat_ruangan pr
+     JOIN ${MS}.perawat p ON p.ID = pr.PERAWAT AND p.STATUS = 1
+     LEFT JOIN ${MS}.pegawai pg ON pg.NIP = p.NIP
+     LEFT JOIN ${AP}.pengguna u ON u.NIP = p.NIP AND u.NIP <> '' AND u.STATUS = 1
+     WHERE pr.STATUS = 1 AND COALESCE(pg.STATUS, 1) = 1`,
+  );
+  return rows.map((r) => ({
+    perawat: String(r.perawat),
+    ruangan: String(r.ruangan).trim(),
+    akun: r.akun == null ? null : String(r.akun),
+  }));
+}
+
 /* ------------------------------------------------ record satu petugas (profil) */
 
 /** Batas baris profil satu petugas (perawat terpadat 31 hari ± 2.000 termasuk tarif). */
@@ -262,7 +303,7 @@ export async function queryPetugasRecords(
   oleh: string,
   tarifIds: readonly number[],
 ): Promise<PetugasRecordRow[]> {
-  const u = unionSumber(f, { oleh, tarifIds, lengkap: true });
+  const u = unionSumber(f, { oleh: [oleh], tarifIds, lengkap: true });
   const w = lokasiWhere(f);
   const sql = `SELECT ${CAP} * FROM (${u.sql}) x WHERE ${w.sql} ORDER BY waktu, sumber, id LIMIT ${PETUGAS_RECORD_CAP + 1}`;
   const rows = await getSimgos().$queryRawUnsafe<Record<string, unknown>[]>(sql, ...u.params, ...w.params);

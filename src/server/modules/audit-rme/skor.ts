@@ -151,7 +151,11 @@ function kontribusiRi(m: MetrikPetugas): number | null {
   return null;
 }
 
+/** Tanpa satu pun input (termasuk item tarif & yang dibatalkan) pada rentang & lokasi. */
+export const tanpaInput = (m: Pick<MetrikPetugas, "hariAktif">) => m.hariAktif === 0;
+
 function alasanTidakDinilai(m: MetrikPetugas): string | null {
+  if (tanpaInput(m)) return "Belum ada input";
   if (m.hariAktif < SKOR_SYARAT.hariAktifMin) return `Aktif < ${SKOR_SYARAT.hariAktifMin} hari dinas`;
   if (m.klinis < SKOR_SYARAT.inputMin) return `Input klinis < ${SKOR_SYARAT.inputMin}`;
   return null;
