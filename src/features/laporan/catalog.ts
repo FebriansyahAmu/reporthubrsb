@@ -17,6 +17,7 @@ import {
   NotebookText,
   Pill,
   ShieldCheck,
+  ShieldPlus,
   Smile,
   Stethoscope,
   TrendingUp,
@@ -259,6 +260,14 @@ export const LAPORAN_CATALOG: ReportGroup[] = [
     title: "Farmasi & Penunjang",
     description: "Laporan unit penunjang.",
     items: [
+      {
+        title: "Penggunaan Antibiotik (PPRA)",
+        description: "Resep antibiotik per pasien: obat, DPJP, diagnosa, tindakan, tanggal rawat inap & LOS. Ekspor Excel sesuai format tarikan data PPRA.",
+        icon: ShieldPlus,
+        status: "tersedia",
+        href: "/laporan/ppra",
+        moduleKey: "laporan.ppra",
+      },
       {
         title: "10 Obat Terbanyak",
         description: "Peringkat obat & alkes paling banyak dikeluarkan farmasi — filter jenis layanan, kategori & cara bayar.",

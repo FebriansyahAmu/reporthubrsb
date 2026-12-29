@@ -29,13 +29,16 @@ export function stampWita(d: Date): string {
 export type ExcelColumn<T> = {
   header: string;
   width: number;
-  value: (row: T, index: number) => string | number | null | undefined;
+  /** `Date` dibaca sebagai UTC: isi dengan jam dinding RS + "Z" agar tidak bergeser. */
+  value: (row: T, index: number) => string | number | Date | null | undefined;
   align?: "left" | "center" | "right";
-  /** Format angka Excel, mis. "#,##0" atau '"Rp"#,##0'. */
+  /** Format angka/tanggal Excel, mis. "#,##0", '"Rp"#,##0', atau "dd/mm/yyyy". */
   numFmt?: string;
   /** Paksa teks (mis. kode/NIK agar tak jadi notasi ilmiah). */
   text?: boolean;
   bold?: boolean;
+  /** Teks panjang turun baris (tinggi baris menyesuaikan), bukan terpotong. */
+  wrap?: boolean;
 };
 
 export type BuildReportOptions<T> = {
@@ -147,12 +150,12 @@ function addReportSheet<T>(wb: ExcelJS.Workbook, opts: BuildReportOptions<T>): v
       const v = c.value(row, ri);
       cell.value = v ?? "";
       if (c.text) cell.numFmt = "@";
-      else if (typeof v === "number" && c.numFmt) cell.numFmt = c.numFmt;
+      else if ((typeof v === "number" || v instanceof Date) && c.numFmt) cell.numFmt = c.numFmt;
       cell.font = { name: "Calibri", size: 10, bold: !!c.bold, color: { argb: INK } };
       cell.alignment = {
         vertical: "middle",
         horizontal: c.align ?? (typeof v === "number" ? "right" : "left"),
-        wrapText: false,
+        wrapText: !!c.wrap,
       };
       cell.border = {
         top: { style: "thin", color: { argb: BORDER } },
