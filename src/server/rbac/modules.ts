@@ -33,6 +33,7 @@ import {
   NotebookPen,
   PackageSearch,
   Paperclip,
+  Pill,
   ReceiptText,
   Scale,
   ShieldCheck,
@@ -59,6 +60,7 @@ import {
   MODUL_KOMKEP_PENGATURAN,
   MODUL_KOMKEP_TENAGA,
 } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { MODUL_PPRA } from "@/server/modules/ppra/ppra.constants";
 
 export type ModuleAction = "view" | "create" | "update" | "delete" | "print";
 
@@ -267,6 +269,19 @@ export const MODULES: readonly AppModule[] = [
     apiPrefixes: ["/api/laporan/pendapatan-unit"],
     actions: ["view", "print"],
     order: 61,
+  },
+  // Nama pasien beserta diagnosanya → izin terpisah dari `laporan` (least privilege).
+  // update = menentukan obat yang dihitung sebagai antibiotik.
+  {
+    key: MODUL_PPRA,
+    group: "Laporan",
+    label: "Laporan PPRA (Antibiotik)",
+    description: "Resep antibiotik per pasien beserta diagnosa, tindakan, dan lama rawat (data pasien) — lihat, unduh Excel, atur daftar obat",
+    icon: Pill,
+    navHref: "/laporan/ppra",
+    apiPrefixes: ["/api/laporan/ppra"],
+    actions: ["view", "update", "print"],
+    order: 61.5,
   },
   // Pemetaan ruangan → jenis pelayanan laporan RL (pengganti tabel pemetaan SIMGOS
   // yang salah isi). Mengubah angka laporan resmi → izin terpisah dari `laporan`.

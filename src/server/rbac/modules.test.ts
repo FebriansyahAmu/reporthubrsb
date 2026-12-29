@@ -41,6 +41,12 @@ describe("katalog modul RBAC", () => {
     expect(isValidModuleAction("laporan.pemetaan-rl", "delete")).toBe(false);
   });
 
+  it("Laporan PPRA terpisah dari Pusat Laporan: barisnya memuat nama pasien dan diagnosa", () => {
+    for (const p of ["/api/laporan/ppra", "/api/laporan/ppra/export", "/api/laporan/ppra/obat"]) expect(moduleKeyForApiPath(p)).toBe("laporan.ppra");
+    for (const a of ["view", "print", "update"]) expect(isValidModuleAction("laporan.ppra", a)).toBe(true);
+    expect(isValidModuleAction("laporan.ppra", "delete")).toBe(false);
+  });
+
   it("Audit Surat Kontrol terpisah dari Audit Trail RME (least privilege)", () => {
     expect(moduleKeyForApiPath("/api/audit-rme/surat-kontrol")).toBe("audit-rme.surat-kontrol");
     expect(moduleKeyForApiPath("/api/audit-rme/surat-kontrol/ekspor")).toBe("audit-rme.surat-kontrol");

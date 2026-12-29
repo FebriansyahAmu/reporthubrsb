@@ -25,7 +25,7 @@ describe("halamanAwal (tujuan setelah masuk)", () => {
 
   it("setiap modul ber-navHref punya item menu (tak ada halaman yatim tanpa menu)", () => {
     // Sengaja tanpa item sidebar: dibuka dari kartu Pusat Laporan / rute lama.
-    const lewatKatalog = new Set(["kunjungan", "laporan.pendapatan"]);
+    const lewatKatalog = new Set(["kunjungan", "laporan.pendapatan", "laporan.ppra"]);
     const hrefMenu = new Set(WORKSPACES.flatMap((w) => w.items.map((i) => i.href)));
     const yatim = MODULES.filter((m) => m.navHref && !lewatKatalog.has(m.key) && !hrefMenu.has(m.navHref)).map(
       (m) => `${m.key} → ${m.navHref}`,

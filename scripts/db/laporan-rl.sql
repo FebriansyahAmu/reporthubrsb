@@ -1,5 +1,5 @@
 -- ============================================================================
--- DDL LAPORAN RL → DB APLIKASI `reporthub` (RW). BUKAN SIMGOS.
+-- DDL LAPORAN RL & PPRA → DB APLIKASI `reporthub` (RW). BUKAN SIMGOS.
 -- Idempoten: CREATE TABLE IF NOT EXISTS (tanpa DROP → AMAN diulang).
 -- Runner: scripts/db/migrate-laporan-rl.mjs (membaca file INI — sumber tunggal).
 -- ============================================================================
@@ -122,6 +122,21 @@ CREATE TABLE IF NOT EXISTS rl319_penjamin_peta (
   penjamin_id       SMALLINT     NOT NULL PRIMARY KEY,
   rl_id             INT          NULL,
   penjamin_nama     VARCHAR(191) NOT NULL,
+  diubah_oleh_id    VARCHAR(191) NULL,
+  diubah_oleh_nama  VARCHAR(191) NULL,
+  created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Obat yang dihitung sebagai antibiotik di laporan PPRA (docs/laporan-ppra.md), per
+-- barang SIMGOS (inventory.barang.ID). Penanda "Antibiotik" di SIMGOS
+-- (inventory.penggolongan_barang) hanya diisi untuk sebagian kecil barang. dihitung 1 =
+-- masuk laporan, 0 = tidak; tanpa baris = menurut nama obatnya (ppra.constants.ts).
+-- Perubahan tercatat di audit_log.
+CREATE TABLE IF NOT EXISTS ppra_obat_peta (
+  barang_id         INT          NOT NULL PRIMARY KEY,
+  dihitung          TINYINT(1)   NOT NULL,
+  barang_nama       VARCHAR(191) NOT NULL,
   diubah_oleh_id    VARCHAR(191) NULL,
   diubah_oleh_nama  VARCHAR(191) NULL,
   created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
