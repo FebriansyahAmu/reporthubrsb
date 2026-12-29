@@ -54,6 +54,7 @@ import {
   type TriaseAspekKey,
   type TriaseKat,
   type TriaseKriteria,
+  type TriaseWarna,
 } from "@/features/form-rm/triase.constants";
 import { cn } from "@/lib/cn";
 import type { FormRmHeader, TriaseForm, TriaseSimrs } from "@/server/modules/form-rm/form-rm.types";
@@ -81,32 +82,38 @@ const TUJUAN_SYARAT: Record<SyaratTriase["kolom"], string> = {
 /* ------------------------------------------------------------------ warna */
 
 /**
- * Warna kategori mengikuti formulir kertas (I–II merah, III–IV kuning, V hijau) —
- * warna domain triase, bukan warna status aplikasi. Kolom berpasangan dibedakan
- * pekat vs muda, dan selalu disertai label romawi (tak hanya warna).
+ * Warna kategori sama persis dengan cetakannya (I–II merah, III–IV kuning, V hijau, teks
+ * hitam) — warna domain triase, bukan warna status aplikasi. Kategori yang sewarna
+ * dibedakan label romawinya. `centang`: `:has(:checked)` lebih spesifik dari warna dasar
+ * → menang di semua ukuran.
  */
-const TONE: Record<TriaseKat, { head: string; soft: string; border: string; text: string }> = {
-  1: { head: "bg-danger text-white", soft: "bg-danger-soft", border: "border-danger/45", text: "text-danger" },
-  2: { head: "bg-[#f8cfc9] text-[#8a2114]", soft: "bg-danger-soft", border: "border-danger/45", text: "text-danger" },
-  3: { head: "bg-[#f2c230] text-[#3d2c00]", soft: "bg-[#fdf5d6]", border: "border-[#e0b020]", text: "text-[#7a5700]" },
-  4: { head: "bg-[#fae7a0] text-[#5c4300]", soft: "bg-[#fdf5d6]", border: "border-[#e0b020]", text: "text-[#7a5700]" },
-  5: { head: "bg-success text-white", soft: "bg-success-soft", border: "border-success/45", text: "text-success" },
+const TONE: Record<TriaseWarna, { head: string; soft: string; border: string; text: string; centang: string; aksen: string }> = {
+  merah: {
+    head: "bg-triase-merah text-black",
+    soft: "bg-triase-merah-soft",
+    border: "border-triase-merah-ink/45",
+    text: "text-triase-merah-ink",
+    centang: "has-checked:border-triase-merah-ink/60 has-checked:bg-triase-merah-soft",
+    aksen: "accent-triase-merah-ink",
+  },
+  kuning: {
+    head: "bg-triase-kuning text-black",
+    soft: "bg-triase-kuning-soft",
+    border: "border-triase-kuning-ink/45",
+    text: "text-triase-kuning-ink",
+    centang: "has-checked:border-triase-kuning-ink/60 has-checked:bg-triase-kuning-soft",
+    aksen: "accent-triase-kuning-ink",
+  },
+  hijau: {
+    head: "bg-triase-hijau text-black",
+    soft: "bg-triase-hijau-soft",
+    border: "border-triase-hijau-ink/45",
+    text: "text-triase-hijau-ink",
+    centang: "has-checked:border-triase-hijau-ink/60 has-checked:bg-triase-hijau-soft",
+    aksen: "accent-triase-hijau-ink",
+  },
 };
-/** Sorotan butir tercentang per kategori (`:has(:checked)` lebih spesifik dari warna dasar → menang di semua ukuran). */
-const CENTANG: Record<TriaseKat, string> = {
-  1: "has-checked:border-danger has-checked:bg-danger-soft",
-  2: "has-checked:border-danger/60 has-checked:bg-danger-soft",
-  3: "has-checked:border-[#c99400] has-checked:bg-[#fdf5d6]",
-  4: "has-checked:border-[#e0b020] has-checked:bg-[#fdf5d6]",
-  5: "has-checked:border-success has-checked:bg-success-soft",
-};
-const AKSEN: Record<TriaseKat, string> = {
-  1: "accent-danger",
-  2: "accent-danger",
-  3: "accent-[#c99400]",
-  4: "accent-[#c99400]",
-  5: "accent-success",
-};
+const tone = (kat: TriaseKat) => TONE[TRIASE_KATEGORI[kat - 1].warna];
 
 /** Batas kewajaran input (salah ketik), BUKAN penilaian klinis. */
 const RENTANG: Record<KunciTtv, [number, number]> = {
@@ -827,9 +834,10 @@ function KatPill({ kat, prefix, suffix, compact }: { kat: TriaseKat; prefix?: st
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full font-semibold",
+        // Garis tipis: kuning cetakan nyaris tak berbatas di atas putih.
+        "inline-flex shrink-0 items-center gap-1 rounded-full font-semibold ring-1 ring-inset ring-black/15",
         compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
-        TONE[kat].head,
+        tone(kat).head,
       )}
     >
       {prefix && <span className="font-medium opacity-85">{prefix}:</span>}
@@ -1005,7 +1013,7 @@ function MatriksTriase({
               <th
                 key={k.no}
                 scope="col"
-                className={cn("border-b border-l border-border px-3 py-2 text-left align-top font-normal xl:sticky xl:top-16 xl:z-[1]", TONE[k.no].head)}
+                className={cn("border-b border-l border-border px-3 py-2 text-left align-top font-normal xl:sticky xl:top-16 xl:z-[1]", tone(k.no).head)}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold">{k.label}</span>
@@ -1047,7 +1055,7 @@ function MatriksTriase({
             {TRIASE_KATEGORI.map((k) => (
               // Bertumpuk: sel sebaris (inline-block) → lima pil GCS mengalir dalam satu kartu.
               <td key={k.no} className="inline-block p-1 align-top @3xl:table-cell @3xl:border-b @3xl:border-l @3xl:border-border @3xl:p-1.5">
-                <label className={cn(BUTIR, CENTANG[k.no], "@3xl:border-transparent")}>
+                <label className={cn(BUTIR, tone(k.no).centang, "@3xl:border-transparent")}>
                   <input
                     id={`rm04-gcs-${k.no}`}
                     type="radio"
@@ -1055,7 +1063,7 @@ function MatriksTriase({
                     value={String(k.no)}
                     checked={form.kesadaran === String(k.no)}
                     onChange={() => onKesadaran(String(k.no))}
-                    className={cn(KONTROL_PILIHAN, "mt-0.5", AKSEN[k.no])}
+                    className={cn(KONTROL_PILIHAN, "mt-0.5", tone(k.no).aksen)}
                   />
                   <span className="tabular-nums">
                     {k.gcs}
@@ -1116,7 +1124,7 @@ function MatriksTriase({
                   className={cn(
                     "border-l border-border px-3 py-2 text-[13px] transition-colors",
                     !b.akhir && "border-b",
-                    kategori === k.no ? cn(TONE[k.no].soft, "font-semibold", TONE[k.no].text) : "text-fg-muted",
+                    kategori === k.no ? cn(tone(k.no).soft, "font-semibold", tone(k.no).text) : "text-fg-muted",
                   )}
                 >
                   {b.teks(k)}
@@ -1153,13 +1161,13 @@ function ButirKriteria({
 }) {
   const disarankan = !!saran && !checked;
   return (
-    <label className={cn(BUTIR, CENTANG[kr.kat], disarankan ? "border-dashed border-brand/60 bg-brand-soft/40" : "@3xl:border-transparent")}>
+    <label className={cn(BUTIR, tone(kr.kat).centang, disarankan ? "border-dashed border-brand/60 bg-brand-soft/40" : "@3xl:border-transparent")}>
       <input
         id={idKriteria(kr.id)}
         type="checkbox"
         checked={checked}
         onChange={(e) => onUbah(e.target.checked)}
-        className={cn(KONTROL_PILIHAN, "mt-0.5", AKSEN[kr.kat])}
+        className={cn(KONTROL_PILIHAN, "mt-0.5", tone(kr.kat).aksen)}
       />
       {/* Label tanpa spasi (mis. "Stridor/Gurgling/Snoring"): titik patah setelah "/", cadangan overflow-wrap → tak meluber ke kolom sebelah. */}
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -1179,16 +1187,21 @@ function ButirKriteria({
           — {TRIASE_KATEGORI[kr.kat - 1].label}
           {disarankan ? `, disarankan dari tanda vital (${saran})` : ""}
         </span>
+        {/* Mengalir di belakang teks, bukan kolom sendiri: di sel sempit kolom itu memakan separuh lebar label.
+            Jaraknya spasi, bukan margin → tetap rata kiri saat tanda turun ke baris berikutnya. */}
+        {disarankan && (
+          <>
+            {" "}
+            <span
+              aria-hidden
+              className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-brand px-1.5 align-[1px] text-[10px] font-semibold leading-4 text-brand-fg"
+            >
+              <Activity className="size-2.5" />
+              TTV
+            </span>
+          </>
+        )}
       </span>
-      {disarankan && (
-        <span
-          aria-hidden
-          className="mt-px inline-flex shrink-0 items-center gap-0.5 rounded-full bg-brand px-1.5 text-[10px] font-semibold leading-4 text-brand-fg"
-        >
-          <Activity className="size-2.5" />
-          TTV
-        </span>
-      )}
     </label>
   );
 }
@@ -1215,7 +1228,7 @@ function HasilPanel({
         {k ? `Hasil triase ${k.label}, waktu respon ${k.respon}.` : ""}
       </p>
       {k ? (
-        <div className={cn("rounded-[var(--radius-lg)] p-4 shadow-xs", TONE[k.no].head)}>
+        <div className={cn("rounded-[var(--radius-lg)] p-4 shadow-xs ring-1 ring-inset ring-black/10", tone(k.no).head)}>
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[11px] font-semibold opacity-80">Hasil triase</p>
@@ -1248,9 +1261,9 @@ function HasilPanel({
           return (
             <div
               key={kt.no}
-              className={cn("rounded-[var(--radius-sm)] border px-1 py-1 text-center", n > 0 ? cn(TONE[kt.no].soft, TONE[kt.no].border) : "border-border")}
+              className={cn("rounded-[var(--radius-sm)] border px-1 py-1 text-center", n > 0 ? cn(tone(kt.no).soft, tone(kt.no).border) : "border-border")}
             >
-              <dt className={cn("text-[11px] font-bold", n > 0 ? TONE[kt.no].text : "text-fg-subtle")}>
+              <dt className={cn("text-[11px] font-bold", n > 0 ? tone(kt.no).text : "text-fg-subtle")}>
                 <span aria-hidden>{kt.romawi}</span>
                 <span className="sr-only">Temuan {kt.label}</span>
               </dt>
