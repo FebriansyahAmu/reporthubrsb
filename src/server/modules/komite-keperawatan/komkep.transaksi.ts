@@ -37,6 +37,13 @@ export function pastikanVersi(lama: { versi: number }, versi: number, kini?: obj
   );
 }
 
+/** P2002 = indeks unik (NIP, nomor izin, satu jadwal per bulan, …); P2034 = saling mengunci, atau P2010 bila terjadi di kueri pengunci. */
+function berebut(e: unknown): boolean {
+  if (!(e instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  if (e.code === "P2002" || e.code === "P2034") return true;
+  return e.code === "P2010" && (e.meta?.driverAdapterError as Error | undefined)?.message === "TransactionWriteConflict";
+}
+
 async function transaksi<C extends { aksi: string }, T>(
   aktor: AktorKomkep,
   simpan: (tx: Tx, c: C) => Promise<unknown>,
@@ -55,10 +62,7 @@ async function transaksi<C extends { aksi: string }, T>(
       { maxWait: 10_000, timeout: 15_000 },
     );
   } catch (e) {
-    // P2002 = indeks unik (NIP, nomor izin, satu jadwal per bulan, …); P2034 = saling mengunci.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && (e.code === "P2002" || e.code === "P2034")) {
-      throw new ConflictError("Data yang sama baru saja disimpan orang lain. Muat ulang halaman, lalu periksa lagi.");
-    }
+    if (berebut(e)) throw new ConflictError("Data yang sama baru saja disimpan orang lain. Muat ulang halaman, lalu periksa lagi.");
     throw e;
   }
   // Tanpa nama, NIP, atau isi perubahan: audit_log dibaca lebih banyak orang.

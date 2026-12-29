@@ -1,10 +1,9 @@
 import "server-only";
 import type { Prisma } from "@/generated/app/client";
 import { getAppDb } from "@/server/db/app.client";
-import type { DataKredensial, IzinRingkas } from "./komkep.aturan";
+import type { DataKredensial, HentiSip, IzinRingkas } from "./komkep.aturan";
 import { AWALAN_DISIPLIN } from "./komkep.constants";
 import type { DataDasbor } from "./komkep.dasbor";
-import { JENIS_HENTI, sifatJenis } from "./komkep.disiplin.constants";
 import { namaLengkap, type KonteksImpor } from "./komkep.impor";
 
 /** Kolom DATE ↔ "YYYY-MM-DD" (Prisma memakai tengah malam UTC). */
@@ -22,7 +21,7 @@ const PILIH_KREDENSIAL = {
   izin: { where: { dihapusAt: null }, select: { jenis: true, nomor: true, tanggalTerbit: true, berlakuSampai: true } },
   proses: { where: { selesaiAt: null }, select: { id: true } },
   // Hanya yang memengaruhi SIP; selebihnya dibaca komkep.disiplin.service.ts untuk pemegang izinnya.
-  disiplin: { where: { dihapusAt: null, dicabutAt: null, jenis: { in: JENIS_HENTI } }, select: { jenis: true, mulai: true, sampai: true } },
+  disiplin: { where: { dihapusAt: null, selesaiAt: null, henti: { not: "" } }, select: { henti: true, tanggal: true } },
 } satisfies Prisma.KomkepTenagaSelect;
 
 type BarisKredensial = Prisma.KomkepTenagaGetPayload<{ select: typeof PILIH_KREDENSIAL }>;
@@ -42,10 +41,7 @@ const keKredensial = (b: BarisKredensial): DataKredensial => ({
     terbit: keIso(i.tanggalTerbit),
     sampai: keIso(i.berlakuSampai),
   })),
-  hentiSip: b.disiplin.flatMap((t) => {
-    const sebab = sifatJenis(t.jenis)?.henti;
-    return sebab ? [{ sebab, mulai: keIso(t.mulai)!, sampai: keIso(t.sampai) }] : [];
-  }),
+  hentiSip: b.disiplin.map((t) => ({ sebab: t.henti as HentiSip["sebab"], mulai: keIso(t.tanggal)! })),
   prosesBerjalan: b.proses.length > 0,
 });
 

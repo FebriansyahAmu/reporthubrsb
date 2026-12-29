@@ -78,7 +78,7 @@ const keUnit = (u: UnitRingkas | null): UnitRingkas | null => u && { id: u.id, n
 
 export async function daftarTenaga(disiplin: boolean): Promise<DaftarTenaga> {
   const hariIni = tanggalHariIniWita();
-  const [orang, unit, tindakan] = await Promise.all([bacaDaftar(), bacaUnitSemua(), disiplin ? ringkasDisiplinSemua(hariIni) : null]);
+  const [orang, unit, tindakan] = await Promise.all([bacaDaftar(), bacaUnitSemua(), disiplin ? ringkasDisiplinSemua() : null]);
   return {
     disiplin,
     hariIni,
@@ -103,7 +103,7 @@ export async function daftarTenaga(disiplin: boolean): Promise<DaftarTenaga> {
         tahap: (o.proses[0]?.tahap as TahapProses | undefined) ?? null,
         melayaniTanpaSip: h.melayaniTanpaSip,
         dihentikan: h.dihentikan,
-        temuan: periksaData(o.kredensial, hariIni),
+        temuan: periksaData(o.kredensial),
         ...(catatan && { disiplin: catatan }),
       };
     }),
@@ -252,7 +252,7 @@ export async function detailTenaga(id: string, disiplin: boolean): Promise<Detai
     hariIni,
     ambangBulan: AMBANG_BULAN,
     hasil,
-    temuan: periksaData(o.kredensial, hariIni),
+    temuan: periksaData(o.kredensial),
     sip: kini,
     sipLama: izin.filter((i) => i.jenis === "SIP" && i !== kini),
     str: izin.filter((i) => i.jenis === "STR"),

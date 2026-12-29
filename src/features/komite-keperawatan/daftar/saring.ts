@@ -28,9 +28,9 @@ export const PERLU_TINDAKAN = {
 } as const;
 export type Perhatian = keyof typeof PERLU_TINDAKAN | TemuanData;
 
-/** Saringan tindakan disiplin, di luar tahun keputusannya. Hanya untuk pemegang izinnya. */
+/** Saringan tindakan disiplin, di luar tahun pencatatannya. Hanya untuk pemegang izinnya. */
 export const CATATAN_DISIPLIN = {
-  BERLAKU: "Sedang menjalani tindakan",
+  BERJALAN: "Belum selesai",
   PERNAH: "Pernah mendapat tindakan",
   BELUM: "Belum pernah",
 } as const;
@@ -50,7 +50,7 @@ export type SaringTenaga = {
   /** ID unit, nama kelompok unit, atau `BELUM_DITEMPATKAN`. */
   unit: string;
   kepegawaian: Kepegawaian | "";
-  /** Kunci `CATATAN_DISIPLIN` atau tahun keputusan. */
+  /** Kunci `CATATAN_DISIPLIN` atau tahun pencatatan. */
   disiplin: string;
   /** Rentang tanggal berakhirnya SIP, inklusif; "" = tak berbatas. */
   dari: string;
@@ -141,7 +141,7 @@ function cocokPerhatian(b: BarisTenaga, p: Perhatian): boolean {
 
 function cocokDisiplin({ disiplin: d }: BarisTenaga, nilai: string): boolean {
   if (nilai === "BELUM") return !d;
-  if (nilai === "BERLAKU") return d?.keadaan === "BERLAKU";
+  if (nilai === "BERJALAN") return Boolean(d?.berjalan);
   return d !== undefined && (nilai === "PERNAH" || d.tahun.includes(Number(nilai)));
 }
 
@@ -227,7 +227,7 @@ export function opsiDisiplin(baris: readonly BarisTenaga[]): { label?: string; o
   const tahun = [...new Set(baris.flatMap((b) => b.disiplin?.tahun ?? []))].sort((a, b) => b - a).map(String);
   return [
     { opsi: kunci(CATATAN_DISIPLIN).map((k) => ({ value: k, label: CATATAN_DISIPLIN[k] })) },
-    ...(tahun.length > 0 ? [{ label: "Tahun keputusan", opsi: tahun.map((t) => ({ value: t, label: t })) }] : []),
+    ...(tahun.length > 0 ? [{ label: "Tahun dicatat", opsi: tahun.map((t) => ({ value: t, label: t })) }] : []),
   ];
 }
 

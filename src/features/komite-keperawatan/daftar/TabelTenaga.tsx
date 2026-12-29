@@ -43,6 +43,9 @@ const KANAN = "@xl:@max-3xl:col-start-2 @xl:@max-3xl:pl-0";
 const KOLOM_DISIPLIN = "@3xl:@max-5xl:hidden";
 const MENUMPANG = "hidden @3xl:@max-5xl:inline-flex";
 
+/** Baris orang yang tindakan disiplinnya belum selesai. */
+const SOROT = "bg-warning-soft/55 shadow-[inset_4px_0_0_var(--warning)] hover:bg-warning-soft";
+
 /**
  * Tabel tenaga. Wadah < 48rem → tiap orang menjadi blok berlabel (dua kolom mulai 36rem),
  * sehingga tidak pernah perlu digeser mendatar, dan seluruh bloknya bisa diketuk.
@@ -131,8 +134,10 @@ function KepalaUrut({
 
 function Baris({ b, kunci, hariIni, disiplin }: { b: BarisTenaga; kunci: string; hariIni: string; disiplin: boolean }) {
   const href = `${PATH_TENAGA}/${b.id}`;
+  // Hanya terisi bagi pemegang izin disiplin: bagi yang lain barisnya sama dengan baris lain.
+  const disorot = Boolean(b.disiplin?.berjalan);
   return (
-    <TableRow data-tenaga={b.id} className="group/baris hover:bg-muted/60 @max-3xl:relative @max-3xl:block @max-3xl:py-3 @max-3xl:pr-9 @max-3xl:pl-4 @xl:@max-3xl:grid @xl:@max-3xl:grid-cols-[minmax(0,1fr)_17rem] @xl:@max-3xl:grid-rows-[auto_1fr] @xl:@max-3xl:gap-x-4">
+    <TableRow data-tenaga={b.id} data-disorot={disorot ? "" : undefined} className={cn(disorot ? SOROT : "hover:bg-muted/60", "group/baris @max-3xl:relative @max-3xl:block @max-3xl:py-3 @max-3xl:pr-9 @max-3xl:pl-4 @xl:@max-3xl:grid @xl:@max-3xl:grid-cols-[minmax(0,1fr)_17rem] @xl:@max-3xl:grid-rows-[auto_1fr] @xl:@max-3xl:gap-x-4")}>
       <TableHead scope="row" className="h-auto py-2.5 pl-4 font-normal whitespace-normal @max-3xl:block @max-3xl:px-0 @max-3xl:pt-0 @max-3xl:pb-1">
         <div className="flex items-center gap-3 @max-3xl:items-start">
           <Avatar aria-hidden>

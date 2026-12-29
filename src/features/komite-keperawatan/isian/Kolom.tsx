@@ -3,6 +3,14 @@
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { CalendarDays, CircleAlert } from "lucide-react";
 import { id as localeId } from "react-day-picker/locale";
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+} from "@/components/shadcn/autocomplete";
 import { Button } from "@/components/shadcn/button";
 import { Calendar } from "@/components/shadcn/calendar";
 import { Checkbox } from "@/components/shadcn/checkbox";
@@ -132,6 +140,60 @@ export function KolomTeks<T extends Teks>({
             </datalist>
           )}
         </>
+      )}
+    </Kolom>
+  );
+}
+
+/** Teks bebas dengan daftar saran: dipilih, atau diketik sendiri. Ketikan menyaring daftarnya. */
+export function KolomSaran<T extends Teks>({ saran, maxLength, ...kolom }: DasarKolom<T> & { saran: readonly string[]; maxLength?: number }) {
+  const { f, kolom: k, wajib, label = labelKolom(k) } = kolom;
+  // Hanya ketikan yang menyaring; membuka daftar dari isian yang sudah ada menampilkan semuanya.
+  const [cari, setCari] = useState("");
+  const kata = cari.toLocaleLowerCase("id").split(/\s+/).filter(Boolean);
+  const cocok = saran.filter((s) => kata.every((x) => s.toLocaleLowerCase("id").includes(x)));
+  return (
+    <Kolom {...kolom}>
+      {(a, idLabel) => (
+        <Autocomplete
+          items={cocok}
+          mode="none"
+          openOnInputClick
+          value={f.nilai[k]}
+          onValueChange={(v, rincian) => {
+            // Bawaan Base UI: Esc saat daftar tertutup mengosongkan kolom. Di sini Esc milik dialognya.
+            if (rincian.reason === "escape-key") return rincian.allowPropagation();
+            setCari(rincian.reason === "input-change" ? v : "");
+            f.ubah(k, v);
+          }}
+          onOpenChangeComplete={(buka) => {
+            if (!buka) setCari("");
+          }}
+        >
+          <AutocompleteInput
+            {...a}
+            // Selama daftarnya terbuka, <label>-nya tersembunyi dari pembaca layar.
+            aria-labelledby={idLabel}
+            name={k}
+            required={wajib}
+            maxLength={maxLength}
+            placeholder="Pilih atau ketik sendiri"
+            autoComplete="off"
+            spellCheck={false}
+            triggerLabel={`Buka pilihan ${label.toLowerCase()}`}
+            className="pointer-coarse:h-11 pointer-coarse:**:data-[slot=autocomplete-trigger]:size-11"
+          />
+          <AutocompleteContent>
+            <AutocompleteEmpty>{cocok.length === 0 ? "Tidak ada di daftar. Yang Anda ketik tetap dipakai." : null}</AutocompleteEmpty>
+            <AutocompleteList aria-label={label}>
+              {(s: string) => (
+                <AutocompleteItem key={s} value={s}>
+                  {s}
+                </AutocompleteItem>
+              )}
+            </AutocompleteList>
+          </AutocompleteContent>
+        </Autocomplete>
       )}
     </Kolom>
   );

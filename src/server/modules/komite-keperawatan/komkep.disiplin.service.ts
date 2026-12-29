@@ -9,24 +9,16 @@ import { bacaBerkas, sha256, simpanBerkas } from "@/server/lib/storage";
 import { EKSTENSI, periksaLampiran, sanitasiNama } from "@/server/modules/verifikasi-klaim/paket.berkas";
 import { buangBilaBatal } from "./komkep.berkas.service";
 import { keDate, keIso } from "./komkep.dal";
-import { keadaanTindakan, memberhentikan, ringkasDisiplin, type RingkasDisiplin } from "./komkep.disiplin.aturan";
-import {
-  sifatJenis,
-  type JalurDisiplin,
-  type JenisTindakan,
-  type KategoriPelanggaran,
-  type KeadaanTindakan,
-  type MasaTindakan,
-  type TingkatDisiplin,
-} from "./komkep.disiplin.constants";
-import { isianDisiplin, sebutanTindakan, type IsianDisiplin } from "./komkep.disiplin.isian";
+import type { HentiSip } from "./komkep.aturan";
+import { hentiDari, memberhentikan, ringkasDisiplin, type RingkasDisiplin } from "./komkep.disiplin.aturan";
+import type { IsianDisiplin } from "./komkep.disiplin.constants";
 import type { NilaiDisiplin, skemaDisiplinBaru, skemaDisiplinUbah } from "./komkep.disiplin.schema";
 import { bedaIsian } from "./komkep.isian";
 import type { AktorKomkep } from "./komkep.jaga";
 import { kunciTenaga } from "./komkep.kunci";
 import type { skemaAlasan } from "./komkep.schema";
 import type { BerkasIzin } from "./komkep.tenaga.service";
-import { idBaru, jalankan, naik, pastikanVersi, salahIsi, type Tx } from "./komkep.transaksi";
+import { idBaru, jalankan, naik, pastikanVersi, type Tx } from "./komkep.transaksi";
 
 /**
  * Tindakan disiplin (PRD Laporan §7). Pemanggilnya wajib sudah memeriksa izin disiplin DAN izin
@@ -41,38 +33,19 @@ const TIDAK_ADA = "Tindakan ini tidak ada atau sudah dihapus. Muat ulang halaman
 
 /* -------------------------------------------------------------------- baca */
 
-export type TindakanDisiplin = {
+export type TindakanDisiplin = IsianDisiplin & {
   id: string;
   versi: number;
-  jalur: JalurDisiplin;
-  jenis: JenisTindakan;
-  /** Nama tindakannya sebagaimana dibaca orang. */
-  sebutan: string;
-  tingkat: TingkatDisiplin | "";
-  masa: MasaTindakan;
-  kategori: KategoriPelanggaran;
-  uraian: string;
-  nomorSk: string;
-  tanggalSk: string;
-  penetap: string;
-  mulai: string;
-  sampai: string | null;
-  keadaan: KeadaanTindakan;
-  /** Keputusannya dibatalkan pejabat. `waktu` = saat ditandai, ISO. */
-  dicabut: { waktu: string; alasan: string } | null;
+  /** Hari pencatatannya. */
+  tanggal: string;
+  /** Sudah berakhir atau tidak berlaku lagi. `waktu` = saat ditandai, ISO. */
+  selesai: { waktu: string; alasan: string } | null;
+  /** Izin yang dihentikannya selama belum selesai. */
+  henti: HentiSip["sebab"] | "";
   memberhentikan: boolean;
   surat: BerkasIzin | null;
-  /** Isi formulir perbaikan. */
-  isian: IsianDisiplin;
 };
 export type DisiplinTenaga = { tindakan: TindakanDisiplin[]; terhapus: TindakanDisiplin[] };
-
-const waktuDari = (t: KomkepDisiplin) => ({
-  masa: t.masa as MasaTindakan,
-  mulai: keIso(t.mulai)!,
-  sampai: keIso(t.sampai),
-  dicabut: t.dicabutAt !== null,
-});
 
 const keSurat = (d: KomkepDokumen | undefined): BerkasIzin | null =>
   d
@@ -87,52 +60,40 @@ const keSurat = (d: KomkepDokumen | undefined): BerkasIzin | null =>
       }
     : null;
 
-function keTindakan(t: KomkepDisiplin, surat: KomkepDokumen | undefined, hariIni: string): TindakanDisiplin {
-  const jenis = t.jenis as JenisTindakan;
-  const waktu = waktuDari(t);
-  const tanggalSk = keIso(t.tanggalSk)!;
-  return {
-    id: t.id,
-    versi: t.versi,
-    jalur: t.jalur as JalurDisiplin,
-    jenis,
-    sebutan: sebutanTindakan(t),
-    tingkat: t.tingkat as TingkatDisiplin | "",
-    masa: waktu.masa,
-    kategori: t.kategori as KategoriPelanggaran,
-    uraian: t.uraian,
-    nomorSk: t.nomorSk,
-    tanggalSk,
-    penetap: t.penetap,
-    mulai: waktu.mulai,
-    sampai: waktu.sampai,
-    keadaan: keadaanTindakan(waktu, hariIni),
-    dicabut: t.dicabutAt && { waktu: t.dicabutAt.toISOString(), alasan: t.alasanCabut },
-    memberhentikan: memberhentikan({ jenis, jenisTeks: t.jenisTeks, masa: waktu.masa }),
-    surat: keSurat(surat),
-    isian: isianDisiplin({ ...t, tanggalSk, mulai: waktu.mulai, sampai: waktu.sampai }),
-  };
-}
+const isianDari = ({ tindakan, keterangan }: KomkepDisiplin): IsianDisiplin => ({ tindakan, keterangan });
 
-/** Semua tindakan satu orang, keputusan terbaru dulu, beserta surat keputusannya. */
+const keTindakan = (t: KomkepDisiplin, surat: KomkepDokumen | undefined): TindakanDisiplin => ({
+  id: t.id,
+  versi: t.versi,
+  ...isianDari(t),
+  tanggal: keIso(t.tanggal)!,
+  selesai: t.selesaiAt && { waktu: t.selesaiAt.toISOString(), alasan: t.alasanSelesai },
+  henti: t.henti as TindakanDisiplin["henti"],
+  memberhentikan: memberhentikan(t.tindakan),
+  surat: keSurat(surat),
+});
+
+/** Semua tindakan satu orang, terbaru dulu, beserta surat keputusannya. */
 export async function disiplinTenaga(tenagaId: string): Promise<DisiplinTenaga> {
   const db = getAppDb();
   const baris = await db.komkepDisiplin.findMany({
     where: { tenagaId, tenaga: { dihapusAt: null } },
-    orderBy: [{ tanggalSk: "desc" }, { createdAt: "desc" }],
+    orderBy: [{ tanggal: "desc" }, { createdAt: "desc" }],
   });
   const surat = await db.komkepDokumen.findMany({ where: { tautan: TAUTAN, tautanId: { in: baris.map((t) => t.id) }, dihapusAt: null } });
-  const hariIni = tanggalHariIniWita();
-  const tampil = (t: KomkepDisiplin) => keTindakan(t, surat.find((d) => d.tautanId === t.id), hariIni);
+  const tampil = (t: KomkepDisiplin) => keTindakan(t, surat.find((d) => d.tautanId === t.id));
   return { tindakan: baris.filter((t) => !t.dihapusAt).map(tampil), terhapus: baris.filter((t) => t.dihapusAt).map(tampil) };
 }
 
 /** Isi kolom Disiplin tiap orang di daftar tenaga; yang belum pernah tidak ada di peta. */
-export async function ringkasDisiplinSemua(hariIni: string): Promise<Map<string, RingkasDisiplin>> {
-  const baris = await getAppDb().komkepDisiplin.findMany({ where: { dihapusAt: null, dicabutAt: null, tenaga: { dihapusAt: null } } });
+export async function ringkasDisiplinSemua(): Promise<Map<string, RingkasDisiplin>> {
+  const baris = await getAppDb().komkepDisiplin.findMany({
+    where: { dihapusAt: null, tenaga: { dihapusAt: null } },
+    select: { tenagaId: true, tanggal: true, selesaiAt: true },
+  });
   const hasil = new Map<string, RingkasDisiplin>();
   for (const [tenagaId, milik] of Map.groupBy(baris, (t) => t.tenagaId)) {
-    const r = ringkasDisiplin(milik.map((t) => ({ ...waktuDari(t), tanggalSk: keIso(t.tanggalSk)! })), hariIni);
+    const r = ringkasDisiplin(milik.map((t) => ({ tanggal: keIso(t.tanggal)!, selesai: t.selesaiAt !== null })));
     if (r) hasil.set(tenagaId, r);
   }
   return hasil;
@@ -140,23 +101,10 @@ export async function ringkasDisiplinSemua(hariIni: string): Promise<Map<string,
 
 /* -------------------------------------------------------------------- ubah */
 
-const kolomDisiplin = (d: NilaiDisiplin) => ({
-  jalur: d.jalur,
-  tingkat: d.tingkat,
-  jenis: d.jenis,
-  jenisTeks: d.jenisTeks,
-  masa: d.masa,
-  kategori: d.kategori,
-  uraian: d.uraian,
-  nomorSk: d.nomorSk,
-  tanggalSk: keDate(d.tanggalSk),
-  penetap: d.penetap,
-  mulai: keDate(d.mulai),
-  sampai: d.sampai ? keDate(d.sampai) : null,
-});
+const kolomDisiplin = ({ tindakan, keterangan }: NilaiDisiplin) => ({ tindakan, keterangan, henti: hentiDari(tindakan) });
 
 /** Yang ditulis di riwayat supaya terbaca kelak walau tindakannya sudah diubah. */
-const rincianIsi = (t: { jenis: string; jenisTeks: string; nomorSk: string }) => ({ tindakan: sebutanTindakan(t), nomor: t.nomorSk });
+const rincianIsi = ({ tindakan }: { tindakan: string }) => ({ tindakan });
 
 /** Tindakan yang belum dihapus, milik orang yang belum dihapus. */
 async function cari(db: Pick<Tx, "komkepDisiplin">, id: string, dihapus = false): Promise<KomkepDisiplin> {
@@ -165,36 +113,19 @@ async function cari(db: Pick<Tx, "komkepDisiplin">, id: string, dihapus = false)
   return t;
 }
 
-/** Satu keputusan hanya dicatat sekali untuk satu orang. */
-async function tolakKembar(
-  tx: Tx,
-  tenagaId: string,
-  { jenis, jenisTeks, nomorSk, tanggalSk, mulai }: Pick<KomkepDisiplin, "jenis" | "jenisTeks" | "nomorSk" | "tanggalSk" | "mulai">,
-  kecuali?: string,
-) {
-  const kembar = await tx.komkepDisiplin.count({
-    where: { tenagaId, jenis, jenisTeks, nomorSk, tanggalSk, mulai, dihapusAt: null, ...(kecuali && { id: { not: kecuali } }) },
-  });
+/** Catatan yang persis sama pada hari yang sama hampir pasti terkirim dua kali. */
+async function tolakKembar(tx: Tx, { tenagaId, tindakan, keterangan, tanggal, id }: Pick<KomkepDisiplin, "tenagaId" | "tindakan" | "keterangan" | "tanggal" | "id">) {
+  const kembar = await tx.komkepDisiplin.count({ where: { tenagaId, tindakan, keterangan, tanggal, dihapusAt: null, id: { not: id } } });
   if (kembar > 0) throw new BusinessRuleError("Tindakan ini sudah dicatat untuk orang yang sama. Muat ulang halaman untuk melihatnya.");
-}
-
-/** Aturan yang bergantung pada orangnya, hari ini, dan tindakan lain yang sudah tercatat. */
-async function periksaIsian(tx: Tx, tenagaId: string, d: NilaiDisiplin, lama?: KomkepDisiplin) {
-  // Hanya keputusan yang sudah ada yang dicatat (K6).
-  if (d.tanggalSk > tanggalHariIniWita()) throw salahIsi("tanggalSk", "Tidak boleh setelah hari ini: yang dicatat hanya keputusan yang sudah terbit.");
-  if (sifatJenis(d.jenis)?.pns && d.jenis !== lama?.jenis) {
-    const { kepegawaian } = await tx.komkepTenaga.findUniqueOrThrow({ where: { id: tenagaId }, select: { kepegawaian: true } });
-    if (kepegawaian !== "PNS") throw salahIsi("jenis", "Jenis ini hanya untuk PNS. Pilih Lainnya, lalu tulis tindakannya seperti di surat.");
-  }
-  await tolakKembar(tx, tenagaId, kolomDisiplin(d), lama?.id);
 }
 
 export async function tambahDisiplin({ tenagaId, ...d }: z.output<typeof skemaDisiplinBaru>, aktor: AktorKomkep): Promise<{ id: string }> {
   return jalankan(aktor, async (tx, catat) => {
     await kunciTenaga(tx, tenagaId);
-    await periksaIsian(tx, tenagaId, d);
     const id = idBaru();
-    await tx.komkepDisiplin.create({ data: { id, tenagaId, ...kolomDisiplin(d) } });
+    const baru = { id, tenagaId, tanggal: keDate(tanggalHariIniWita()), ...kolomDisiplin(d) };
+    await tolakKembar(tx, baru);
+    await tx.komkepDisiplin.create({ data: baru });
     await catat({ tenagaId, sasaran: id, aksi: "DISIPLIN_TAMBAH", rincian: { isi: rincianIsi(d) } });
     return { id };
   });
@@ -216,41 +147,40 @@ async function dalamKunci<T>(
 
 export async function ubahDisiplin(id: string, { versi, ...d }: z.output<typeof skemaDisiplinUbah>, aktor: AktorKomkep): Promise<{ berubah: boolean }> {
   return dalamKunci(id, aktor, async (tx, lama, catat) => {
-    const kini = isianDisiplin({ ...lama, tanggalSk: keIso(lama.tanggalSk)!, mulai: keIso(lama.mulai)!, sampai: keIso(lama.sampai) });
+    const kini = isianDari(lama);
     pastikanVersi(lama, versi, kini);
-    if (lama.dicabutAt) throw new BusinessRuleError("Tindakan ini sudah ditandai dicabut, jadi tidak bisa diperbaiki lagi.");
-    const beda = bedaIsian(kini, isianDisiplin(d));
+    const beda = bedaIsian(kini, d);
     if (!beda) return { berubah: false };
-    await periksaIsian(tx, lama.tenagaId, d, lama);
+    await tolakKembar(tx, { ...lama, ...d });
     await tx.komkepDisiplin.update({ where: { id }, data: { ...kolomDisiplin(d), ...naik } });
-    await catat({ tenagaId: lama.tenagaId, sasaran: id, aksi: "DISIPLIN_UBAH", rincian: { isi: { tindakan: sebutanTindakan(lama) }, ubah: beda } });
+    await catat({ tenagaId: lama.tenagaId, sasaran: id, aksi: "DISIPLIN_UBAH", rincian: { isi: rincianIsi(lama), ubah: beda } });
     return { berubah: true };
   });
 }
 
 type Alasan = z.output<typeof skemaAlasan>;
 
-/** Keputusannya dibatalkan pejabat (mis. keberatan dikabulkan): catatannya tetap ada, tetapi tidak dihitung lagi. */
-export async function cabutDisiplin(id: string, d: Alasan, aktor: AktorKomkep): Promise<void> {
+/** Masanya habis: sorotan dan pengaruhnya pada SIP berhenti, tetapi orangnya tetap terhitung pernah mendapat tindakan. */
+export async function selesaikanDisiplin(id: string, d: Alasan, aktor: AktorKomkep): Promise<void> {
   await dalamKunci(id, aktor, async (tx, lama, catat) => {
     pastikanVersi(lama, d.versi);
-    if (lama.dicabutAt) throw new BusinessRuleError("Tindakan ini sudah ditandai dicabut.");
-    await tx.komkepDisiplin.update({ where: { id }, data: { dicabutAt: new Date(), alasanCabut: d.alasan, ...naik } });
-    await catat({ tenagaId: lama.tenagaId, sasaran: id, aksi: "DISIPLIN_CABUT", rincian: { isi: rincianIsi(lama), alasan: d.alasan } });
+    if (lama.selesaiAt) throw new BusinessRuleError("Tindakan ini sudah ditandai selesai.");
+    await tx.komkepDisiplin.update({ where: { id }, data: { selesaiAt: new Date(), alasanSelesai: d.alasan, ...naik } });
+    await catat({ tenagaId: lama.tenagaId, sasaran: id, aksi: "DISIPLIN_SELESAI", rincian: { isi: rincianIsi(lama), alasan: d.alasan } });
   });
 }
 
-/** Membatalkan tanda dicabut yang keliru. */
-export async function berlakukanDisiplin(id: string, d: Alasan, aktor: AktorKomkep): Promise<void> {
+/** Membatalkan tanda selesai yang keliru. */
+export async function lanjutkanDisiplin(id: string, d: Alasan, aktor: AktorKomkep): Promise<void> {
   await dalamKunci(id, aktor, async (tx, lama, catat) => {
     pastikanVersi(lama, d.versi);
-    if (!lama.dicabutAt) throw new BusinessRuleError("Tindakan ini tidak sedang ditandai dicabut.");
-    await tx.komkepDisiplin.update({ where: { id }, data: { dicabutAt: null, alasanCabut: "", ...naik } });
-    await catat({ tenagaId: lama.tenagaId, sasaran: id, aksi: "DISIPLIN_BERLAKUKAN", rincian: { isi: rincianIsi(lama), alasan: d.alasan } });
+    if (!lama.selesaiAt) throw new BusinessRuleError("Tindakan ini belum ditandai selesai.");
+    await tx.komkepDisiplin.update({ where: { id }, data: { selesaiAt: null, alasanSelesai: "", ...naik } });
+    await catat({ tenagaId: lama.tenagaId, sasaran: id, aksi: "DISIPLIN_LANJUTKAN", rincian: { isi: rincianIsi(lama), alasan: d.alasan } });
   });
 }
 
-/** Hanya untuk salah catat. Surat keputusannya ikut tidak bisa dibuka selama terhapus. */
+/** Salah catat, atau keputusannya dibatalkan. Surat keputusannya ikut tidak bisa dibuka selama terhapus. */
 export async function hapusDisiplin(id: string, d: Alasan, aktor: AktorKomkep): Promise<void> {
   await dalamKunci(id, aktor, async (tx, lama, catat) => {
     pastikanVersi(lama, d.versi);
@@ -264,7 +194,7 @@ export async function pulihkanDisiplin(id: string, aktor: AktorKomkep): Promise<
     id,
     aktor,
     async (tx, lama, catat) => {
-      await tolakKembar(tx, lama.tenagaId, lama);
+      await tolakKembar(tx, lama);
       await tx.komkepDisiplin.update({ where: { id }, data: { dihapusAt: null, ...naik } });
       await catat({ tenagaId: lama.tenagaId, sasaran: id, aksi: "DISIPLIN_PULIHKAN", rincian: { isi: rincianIsi(lama) } });
     },
@@ -298,8 +228,8 @@ export async function unggahSurat(id: string, berkas: { nama: string; isi: Uint8
           id: suratId,
           jenis: "SK",
           judul: "Surat keputusan disiplin",
-          tanggal: t.tanggalSk,
-          tahun: t.tanggalSk.getUTCFullYear(),
+          tanggal: t.tanggal,
+          tahun: t.tanggal.getUTCFullYear(),
           tautan: TAUTAN,
           tautanId: id,
           terbatas: true,
@@ -317,7 +247,7 @@ export async function unggahSurat(id: string, berkas: { nama: string; isi: Uint8
         tenagaId: t.tenagaId,
         sasaran: id,
         aksi: lama ? "DISIPLIN_SURAT_GANTI" : "DISIPLIN_SURAT_UNGGAH",
-        rincian: { isi: { tindakan: sebutanTindakan(t), berkas: nama } },
+        rincian: { isi: { ...rincianIsi(t), berkas: nama } },
       });
       return { id: suratId, berubah: true };
     });
@@ -364,7 +294,7 @@ export async function hapusSurat(suratId: string, alasan: string, aktor: AktorKo
       tenagaId: t.tenagaId,
       sasaran: tautanId,
       aksi: "DISIPLIN_SURAT_HAPUS",
-      rincian: { isi: { tindakan: sebutanTindakan(t), berkas: surat.nama }, alasan },
+      rincian: { isi: { ...rincianIsi(t), berkas: surat.nama }, alasan },
     });
   });
 }

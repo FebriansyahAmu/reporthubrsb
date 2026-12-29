@@ -17,21 +17,30 @@ export function LencanaStatus({ status, className }: { status: StatusKredensial;
   );
 }
 
-/** Catatan disiplin seseorang di daftar; jenis tindakannya hanya di halaman orangnya. Kuning, bukan merah: merah untuk SIP. */
+/** Lencana orang yang tindakan disiplinnya belum selesai. Kuning, bukan merah: merah untuk SIP. */
+export function LencanaDisiplin({ className }: { className?: string }) {
+  return (
+    <Badge variant="outline" className={cn("border-warning/60 bg-background text-warning-ink", className)}>
+      <Scale aria-hidden />
+      Tindakan disiplin
+    </Badge>
+  );
+}
+
+/** Catatan disiplin seseorang di daftar; tindakannya sendiri hanya di halaman orangnya. */
 export function TandaDisiplin({ d, className }: { d: RingkasDisiplin; className?: string }) {
-  if (d.keadaan === "BERLAKU") {
+  if (d.berjalan) {
     return (
-      <Badge variant="warning" className={cn("tabular-nums", className)}>
-        <Scale aria-hidden />
-        <span className="sr-only">Sedang menjalani tindakan disiplin, </span>
-        {d.tanggal ? `s.d. ${tanggalPendek(d.tanggal)}` : "Menetap"}
-      </Badge>
+      <span className={cn("inline-flex flex-col items-start gap-0.5", className)}>
+        <LencanaDisiplin />
+        <span className="text-xs text-muted-foreground tabular-nums">{tanggalPendek(d.berjalan)}</span>
+      </span>
     );
   }
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums", className)}>
       <Scale className="size-3.5 shrink-0" aria-hidden />
-      {d.keadaan === "BELUM" ? `Mulai ${tanggalPendek(d.tanggal!)}` : `Pernah, ${d.tahun[0]}`}
+      Pernah, {d.tahun[0]}
       <span className="sr-only"> (tindakan disiplin)</span>
     </span>
   );

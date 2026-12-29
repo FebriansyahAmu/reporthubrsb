@@ -23,7 +23,7 @@ import type { IsianIzin, IsianTenaga } from "@/server/modules/komite-keperawatan
 import type { BolehDisiplin } from "@/server/modules/komite-keperawatan/komkep.jaga";
 import type { BerkasIzin, DetailTenaga, IzinTenaga, ProsesTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { AlasanDialog } from "../AlasanDialog";
-import { LencanaStatus } from "../bagian";
+import { LencanaDisiplin, LencanaStatus } from "../bagian";
 import { BerkasTersimpan } from "../berkas/BerkasTersimpan";
 import { PratinjauSip } from "../berkas/PratinjauSip";
 import { kirimBerkasSip } from "../berkas/useBerkas";
@@ -228,7 +228,14 @@ function Kepala({ d }: { d: DetailTenaga }) {
             <p className="mt-1 text-sm text-muted-foreground">{d.jabatan || PROFESI[d.profesi]}</p>
             {tempat && <p className="text-sm text-muted-foreground">{tempat}</p>}
           </div>
-          <LencanaStatus status={d.hasil.status} className="h-6 px-2.5 text-[13px]" />
+          <div className="flex flex-wrap items-center gap-2">
+            <LencanaStatus status={d.hasil.status} className="h-6 px-2.5 text-[13px]" />
+            {d.disiplin?.tindakan.some((t) => !t.selesai) && (
+              <a href={`#${ID_DISIPLIN}`} className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-2.5">
+                <LencanaDisiplin className="h-6 bg-warning-soft px-2.5 text-[13px] hover:border-warning" />
+              </a>
+            )}
+          </div>
         </div>
         <div className="min-w-0 border-t pt-4 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-8">
           <h2 className="text-sm text-muted-foreground">Masa berlaku SIP</h2>

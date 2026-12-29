@@ -121,21 +121,21 @@ describe("saringan daftar tenaga", () => {
 });
 
 describe("saringan disiplin dan SIP yang dihentikan", () => {
-  const X = orang("x", { disiplin: { keadaan: "BERLAKU", tanggal: "2027-03-12", tahun: [2026, 2024] } });
-  const Y = orang("y", { disiplin: { keadaan: "PERNAH", tanggal: null, tahun: [2025] } });
+  const X = orang("x", { disiplin: { berjalan: "2026-03-12", tahun: [2026, 2024] } });
+  const Y = orang("y", { disiplin: { berjalan: null, tahun: [2025] } });
   const Z = orang("z", { status: "TIDAK_BERLAKU", dihentikan: true, melayaniTanpaSip: true });
   const cari = (s: Partial<SaringTenaga>) =>
     saringTenaga([X, Y, Z], { ...SARING_BAWAAN, ...s }, "", URUTAN_UNIT).baris.map((b) => b.id).join("");
 
-  it("sedang menjalani, pernah, belum pernah, dan tahun keputusan", () => {
-    expect(cari({ disiplin: "BERLAKU" })).toBe("x");
+  it("belum selesai, pernah, belum pernah, dan tahun dicatat", () => {
+    expect(cari({ disiplin: "BERJALAN" })).toBe("x");
     expect(cari({ disiplin: "PERNAH" })).toBe("xy");
     expect(cari({ disiplin: "BELUM" })).toBe("z");
     expect(cari({ disiplin: "2024" })).toBe("x");
     expect(cari({ disiplin: "2025" })).toBe("y");
   });
   it("pilihan tahun diambil dari catatan yang ada", () => {
-    expect(opsiDisiplin([X, Y, Z]).map((g) => g.opsi.map((o) => o.value))).toEqual([["BERLAKU", "PERNAH", "BELUM"], ["2026", "2025", "2024"]]);
+    expect(opsiDisiplin([X, Y, Z]).map((g) => g.opsi.map((o) => o.value))).toEqual([["BERJALAN", "PERNAH", "BELUM"], ["2026", "2025", "2024"]]);
     expect(opsiDisiplin([Z])).toHaveLength(1);
   });
   it("SIP yang dihentikan tidak ikut di rentang berakhir, tetapi ikut di Melayani tanpa SIP", () => {
@@ -147,7 +147,7 @@ describe("saringan disiplin dan SIP yang dihentikan", () => {
 
 describe("saringan di alamat halaman", () => {
   const sah = new Set(["Rawat Inap", ICU.id, TANPA_UNIT]);
-  const urai = (q: string) => uraiSaring(new URLSearchParams(q), sah, new Set(["BERLAKU", "2026"]));
+  const urai = (q: string) => uraiSaring(new URLSearchParams(q), sah, new Set(["BERJALAN", "2026"]));
 
   it("bolak-balik tanpa kehilangan isi; nilai bawaan tidak ditulis", () => {
     const s: SaringTenaga = {
@@ -175,9 +175,9 @@ describe("saringan di alamat halaman", () => {
   });
 
   it("saringan disiplin di alamat diabaikan bagi yang tidak berizin", () => {
-    expect(urai("disiplin=BERLAKU").disiplin).toBe("BERLAKU");
+    expect(urai("disiplin=BERJALAN").disiplin).toBe("BERJALAN");
     expect(urai("disiplin=2019").disiplin).toBe("");
-    expect(uraiSaring(new URLSearchParams("disiplin=BERLAKU"), sah)).toEqual(SARING_BAWAAN);
+    expect(uraiSaring(new URLSearchParams("disiplin=BERJALAN"), sah)).toEqual(SARING_BAWAAN);
   });
 });
 

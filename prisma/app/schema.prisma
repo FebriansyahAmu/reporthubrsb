@@ -1147,36 +1147,25 @@ model KomkepRapatTindak {
 
 /// Tindakan disiplin yang sudah diputuskan; hanya untuk pemegang izin disiplin.
 model KomkepDisiplin {
-  id          String    @id @db.VarChar(30)
-  tenagaId    String    @map("tenaga_id") @db.VarChar(30)
-  /// KEPEGAWAIAN | RS | MDP
-  jalur       String    @db.VarChar(12)
-  /// RINGAN | SEDANG | BERAT, atau "" di jalur profesi.
-  tingkat     String    @default("") @db.VarChar(8)
-  /// Kode di komkep.disiplin.constants.ts; LAIN = bunyinya di `jenisTeks`.
-  jenis       String    @db.VarChar(24)
-  jenisTeks   String    @default("") @map("jenis_teks") @db.VarChar(200)
-  /// SEKALI | BERJANGKA | MENETAP
-  masa        String    @db.VarChar(10)
-  kategori    String    @db.VarChar(12)
-  uraian      String    @default("") @db.VarChar(500)
-  nomorSk     String    @default("") @map("nomor_sk") @db.VarChar(100)
-  tanggalSk   DateTime  @map("tanggal_sk") @db.Date
-  penetap     String    @db.VarChar(150)
-  mulai       DateTime  @db.Date
-  /// Hanya untuk BERJANGKA.
-  sampai      DateTime? @db.Date
-  /// Keputusannya dibatalkan pejabat.
-  dicabutAt   DateTime? @map("dicabut_at")
-  alasanCabut String    @default("") @map("alasan_cabut") @db.VarChar(300)
-  versi       Int       @default(1)
-  dihapusAt   DateTime? @map("dihapus_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  id            String    @id @db.VarChar(30)
+  tenagaId      String    @map("tenaga_id") @db.VarChar(30)
+  /// Teks bebas: dipilih dari saran atau diketik.
+  tindakan      String    @db.VarChar(200)
+  keterangan    String    @default("") @db.VarChar(500)
+  /// Hari pencatatannya (WITA).
+  tanggal       DateTime  @db.Date
+  /// Izin yang dihentikannya: STR | SIP | "". Dikenali dari bunyi tindakannya saat disimpan.
+  henti         String    @default("") @db.VarChar(3)
+  selesaiAt     DateTime? @map("selesai_at")
+  alasanSelesai String    @default("") @map("alasan_selesai") @db.VarChar(300)
+  versi         Int       @default(1)
+  dihapusAt     DateTime? @map("dihapus_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
   tenaga KomkepTenaga @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_disiplin_tenaga")
 
-  @@index([tenagaId, tanggalSk], map: "idx_komkep_disiplin_tenaga")
+  @@index([tenagaId, tanggal], map: "idx_komkep_disiplin_tenaga")
   @@map("komkep_disiplin")
 }
 

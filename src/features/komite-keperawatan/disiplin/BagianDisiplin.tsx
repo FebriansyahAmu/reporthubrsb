@@ -2,21 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, CircleAlert, EllipsisVertical, FilePenLine, Lock, Plus, RotateCcw, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Ban, Check, EllipsisVertical, FilePenLine, Lock, Plus, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { STATUS_KERJA } from "@/server/modules/komite-keperawatan/komkep.constants";
-import {
-  JALUR_DISIPLIN,
-  KATEGORI_PELANGGARAN,
-  KEADAAN_TINDAKAN,
-  sifatJenis,
-  TINGKAT_DISIPLIN,
-  type KeadaanTindakan,
-} from "@/server/modules/komite-keperawatan/komkep.disiplin.constants";
 import type { DisiplinTenaga, TindakanDisiplin } from "@/server/modules/komite-keperawatan/komkep.disiplin.service";
 import type { BolehDisiplin } from "@/server/modules/komite-keperawatan/komkep.jaga";
 import type { BerkasIzin, DetailTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
@@ -24,25 +16,17 @@ import { AlasanDialog } from "../AlasanDialog";
 import { BerkasTersimpan } from "../berkas/BerkasTersimpan";
 import { Pratinjau } from "../berkas/Pratinjau";
 import { kirimBerkas } from "../berkas/useBerkas";
-import { Bagian, Kosong, Rinci } from "../detail/bagian";
+import { Bagian, Kosong } from "../detail/bagian";
 import { PulihkanTombol } from "../PulihkanTombol";
-import { sisaWaktu, tanggalPanjang, waktuWita } from "../tampilan";
-import { API_DISIPLIN, DisiplinDialog } from "./DisiplinDialog";
+import { tanggalPanjang, waktuWita } from "../tampilan";
+import { API_DISIPLIN, DisiplinDialog, sampaiKapan } from "./DisiplinDialog";
 
 export const ID_DISIPLIN = "tindakan-disiplin";
 
 type Terbuka =
   | { dialog: "isi"; tindakan?: TindakanDisiplin }
-  | { dialog: "cabut" | "berlakukan" | "hapus"; tindakan: TindakanDisiplin }
+  | { dialog: "selesai" | "lanjutkan" | "hapus"; tindakan: TindakanDisiplin }
   | { dialog: "lihat-surat" | "hapus-surat"; tindakan: TindakanDisiplin; surat: BerkasIzin };
-
-/** Garis di tepi kiri dan lencana tiap keadaan. Merah tidak dipakai: merah untuk masalah SIP. */
-const GAYA: Record<KeadaanTindakan, { garis: string; lencana: "warning" | "info" | "outline" }> = {
-  BERLAKU: { garis: "border-l-warning", lencana: "warning" },
-  BELUM: { garis: "border-l-brand", lencana: "info" },
-  SELESAI: { garis: "border-l-border-strong", lencana: "outline" },
-  DICABUT: { garis: "border-l-border", lencana: "outline" },
-};
 
 /**
  * Tindakan disiplin seseorang. Hanya dirender bagi pemegang izinnya; server tidak mengirim isinya
@@ -60,7 +44,7 @@ export function BagianDisiplin({
   onBerhenti?: () => void;
 }) {
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
-  const berhenti = d.statusKerja === "BERHENTI" ? undefined : tindakan.find((t) => t.memberhentikan && t.keadaan !== "DICABUT");
+  const diberhentikan = d.statusKerja !== "BERHENTI" && tindakan.some((t) => t.memberhentikan && !t.selesai);
   return (
     <Bagian
       id={ID_DISIPLIN}
@@ -82,15 +66,11 @@ export function BagianDisiplin({
       }
     >
       <div className="space-y-4">
-        {berhenti && (
+        {diberhentikan && (
           <div data-uji="tawaran-berhenti" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-warning-soft px-3 py-2 text-warning-ink">
             <TriangleAlert className="size-4 shrink-0" aria-hidden />
-            <p className="min-w-0 flex-1 basis-56">
-              {berhenti.keadaan === "BELUM"
-                ? `Pemberhentiannya berlaku mulai ${tanggalPanjang(berhenti.mulai)}. Ubah status kerjanya setelah tanggal itu.`
-                : `Pemberhentiannya sudah berlaku, tetapi status kerjanya masih "${STATUS_KERJA[d.statusKerja]}".`}
-            </p>
-            {onBerhenti && berhenti.keadaan !== "BELUM" && (
+            <p className="min-w-0 flex-1 basis-56">Sudah diberhentikan, tetapi status kerjanya masih &ldquo;{STATUS_KERJA[d.statusKerja]}&rdquo;.</p>
+            {onBerhenti && (
               <Button size="sm" variant="outline" className="text-foreground pointer-coarse:h-11" onClick={onBerhenti}>
                 Ubah menjadi Berhenti
               </Button>
@@ -102,7 +82,7 @@ export function BagianDisiplin({
         ) : (
           <ul className="space-y-3">
             {tindakan.map((t) => (
-              <Tindakan key={t.id} t={t} hariIni={d.hariIni} boleh={boleh} buka={setTerbuka} />
+              <Tindakan key={t.id} t={t} boleh={boleh} buka={setTerbuka} />
             ))}
           </ul>
         )}
@@ -115,98 +95,76 @@ export function BagianDisiplin({
               {terhapus.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
                   <p className="min-w-0 wrap-anywhere">
-                    {t.sebutan}
-                    <span className="text-muted-foreground">, keputusan {tanggalPanjang(t.tanggalSk)}</span>
+                    {t.tindakan}
+                    <span className="text-muted-foreground">, dicatat {tanggalPanjang(t.tanggal)}</span>
                   </p>
-                  <PulihkanTombol url={`${API_DISIPLIN}/${t.id}/pulihkan`} apa={t.sebutan} />
+                  <PulihkanTombol url={`${API_DISIPLIN}/${t.id}/pulihkan`} apa={t.tindakan} />
                 </li>
               ))}
             </ul>
           </details>
         )}
       </div>
-      {terbuka && <DialogAktif t={terbuka} d={d} boleh={boleh} tutup={() => setTerbuka(null)} />}
+      {terbuka && <DialogAktif t={terbuka} d={d} tutup={() => setTerbuka(null)} />}
     </Bagian>
   );
 }
 
-function masaTertulis(t: TindakanDisiplin, hariIni: string): string {
-  if (t.masa === "SEKALI") return `Berlaku ${tanggalPanjang(t.mulai)}`;
-  if (t.masa === "MENETAP") return `Menetap sejak ${tanggalPanjang(t.mulai)}`;
-  const sisa = t.keadaan === "BERLAKU" ? ` (${sisaWaktu(hariIni, t.sampai!).toLowerCase()})` : "";
-  return `${tanggalPanjang(t.mulai)} sampai ${tanggalPanjang(t.sampai!)}${sisa}`;
-}
-
-function Tindakan({ t, hariIni, boleh, buka }: { t: TindakanDisiplin; hariIni: string; boleh: BolehDisiplin; buka: (t: Terbuka) => void }) {
-  const { surat } = t;
-  const { garis, lencana } = GAYA[t.keadaan];
-  const dicabut = t.keadaan === "DICABUT";
-  const henti = sifatJenis(t.jenis)?.henti;
-  // Teguran lisan memang tidak bersurat: tidak ada yang perlu dilengkapi.
-  const lisan = t.jenis === "TEGURAN_LISAN";
+/** Satu catatan. Yang belum selesai disorot kuning; merah hanya untuk akibatnya pada SIP. */
+function Tindakan({ t, boleh, buka }: { t: TindakanDisiplin; boleh: BolehDisiplin; buka: (t: Terbuka) => void }) {
+  const { surat, selesai } = t;
   return (
-    <li data-tindakan={t.id} data-keadaan={t.keadaan} className={cn("rounded-lg border border-l-4 px-3.5 py-3", garis)}>
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
+    <li
+      data-tindakan={t.id}
+      data-selesai={selesai ? "" : undefined}
+      className={cn("rounded-lg border border-l-4 px-3.5 py-3", selesai ? "border-l-border-strong" : "border-warning/40 border-l-warning bg-warning-soft/40")}
+    >
+      <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
+        <div className="min-w-0 flex-1 basis-48">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className={cn("font-medium wrap-anywhere", dicabut && "text-muted-foreground")}>{t.sebutan}</h3>
-            <Badge variant={lencana}>{KEADAAN_TINDAKAN[t.keadaan]}</Badge>
-            {!surat && !lisan && !dicabut && (
-              <Badge variant="warning">
-                <CircleAlert aria-hidden />
-                Surat belum diunggah
-              </Badge>
-            )}
+            <h3 className={cn("font-medium wrap-anywhere", selesai && "text-muted-foreground")}>{t.tindakan}</h3>
+            {selesai && <Badge variant="outline">Selesai</Badge>}
           </div>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {JALUR_DISIPLIN[t.jalur]}
-            {t.tingkat && `, tingkat ${TINGKAT_DISIPLIN[t.tingkat].toLowerCase()}`}
-          </p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">Dicatat {tanggalPanjang(t.tanggal)}</p>
         </div>
-        {(boleh.ubah || boleh.hapus) && <MenuTindakan t={t} boleh={boleh} buka={buka} />}
+        <div className="flex shrink-0 items-center gap-1">
+          {boleh.ubah && !selesai && (
+            <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={() => buka({ dialog: "selesai", tindakan: t })}>
+              <Check data-icon="inline-start" aria-hidden />
+              Tandai selesai
+              <span className="sr-only">, {t.tindakan}</span>
+            </Button>
+          )}
+          {(boleh.ubah || boleh.hapus) && <MenuTindakan t={t} boleh={boleh} buka={buka} />}
+        </div>
       </div>
 
-      <p className="mt-2 tabular-nums">{masaTertulis(t, hariIni)}</p>
-      {henti && t.keadaan === "BERLAKU" && (
-        <p className="mt-1 flex items-start gap-1.5 text-[13px] text-danger-ink">
+      {t.keterangan && <p className="mt-2 max-w-prose whitespace-pre-line wrap-anywhere">{t.keterangan}</p>}
+      {t.henti && !selesai && (
+        <p className="mt-2 flex items-start gap-1.5 text-[13px] text-danger-ink">
           <Ban className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          {henti === "STR"
-            ? "Selama STR dinonaktifkan, SIP-nya dihitung tidak berlaku."
-            : "SIP-nya dihitung tidak berlaku sampai SIP baru yang terbit sesudahnya dicatat, lengkap dengan tanggal terbitnya."}
+          SIP-nya dihitung tidak berlaku {sampaiKapan(t.henti)}.
         </p>
       )}
-      {t.dicabut && (
-        <p className="mt-1 text-[13px] wrap-anywhere text-muted-foreground">
-          Ditandai dicabut {waktuWita(t.dicabut.waktu)}. Alasan: {t.dicabut.alasan}
+      {selesai && (
+        <p className="mt-2 text-[13px] wrap-anywhere text-muted-foreground">
+          Ditandai selesai {waktuWita(selesai.waktu)}. Alasan: {selesai.alasan}
         </p>
       )}
-
-      <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-x-4 gap-y-2.5">
-        {(t.nomorSk || !lisan) && (
-          <Rinci label="Nomor surat">
-            <span className="tabular-nums wrap-anywhere">{t.nomorSk}</span>
-          </Rinci>
-        )}
-        <Rinci label="Tanggal keputusan">{tanggalPanjang(t.tanggalSk)}</Rinci>
-        <Rinci label="Penetap">{t.penetap}</Rinci>
-        <Rinci label="Kategori pelanggaran">{KATEGORI_PELANGGARAN[t.kategori]}</Rinci>
-        {t.uraian && (
-          <Rinci label="Uraian" className="col-span-full">
-            <span className="whitespace-pre-line">{t.uraian}</span>
-          </Rinci>
-        )}
-        <Rinci label="Surat keputusan" className="col-span-full">
+      {(surat || boleh.ubah) && (
+        <div className="mt-3 border-t pt-2.5">
+          <p className="text-[13px] text-muted-foreground">Surat keputusan</p>
           <BerkasTersimpan
             nama="Surat keputusan"
-            milik={`${t.sebutan}, ${tanggalPanjang(t.tanggalSk)}`}
+            milik={`${t.tindakan}, ${tanggalPanjang(t.tanggal)}`}
             berkas={surat}
             kirim={(siap, maju) => kirimBerkas(`${API_DISIPLIN}/${t.id}/berkas`, siap, maju)}
             boleh={boleh}
             onLihat={() => surat && buka({ dialog: "lihat-surat", tindakan: t, surat })}
             onHapus={() => surat && buka({ dialog: "hapus-surat", tindakan: t, surat })}
           />
-        </Rinci>
-      </dl>
+        </div>
+      )}
     </li>
   );
 }
@@ -218,29 +176,23 @@ function MenuTindakan({ t, boleh, buka }: { t: TindakanDisiplin; boleh: BolehDis
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button size="icon-sm" variant="ghost" aria-label={`Pilihan untuk ${t.sebutan}`} className="-mr-1.5 shrink-0 text-muted-foreground pointer-coarse:size-11">
+          <Button size="icon-sm" variant="ghost" aria-label={`Pilihan untuk ${t.tindakan}`} className="-mr-1.5 text-muted-foreground pointer-coarse:size-11">
             <EllipsisVertical aria-hidden />
           </Button>
         }
       />
-      <DropdownMenuContent align="end" className="w-48">
-        {boleh.ubah && t.dicabut && (
-          <DropdownMenuItem className={BUTIR} onClick={() => buka({ dialog: "berlakukan", tindakan: t })}>
-            <RotateCcw aria-hidden />
-            Berlakukan lagi
+      <DropdownMenuContent align="end" className="w-52">
+        {boleh.ubah && (
+          <DropdownMenuItem className={BUTIR} onClick={() => buka({ dialog: "isi", tindakan: t })}>
+            <FilePenLine aria-hidden />
+            Perbaiki
           </DropdownMenuItem>
         )}
-        {boleh.ubah && !t.dicabut && (
-          <>
-            <DropdownMenuItem className={BUTIR} onClick={() => buka({ dialog: "isi", tindakan: t })}>
-              <FilePenLine aria-hidden />
-              Perbaiki
-            </DropdownMenuItem>
-            <DropdownMenuItem className={BUTIR} onClick={() => buka({ dialog: "cabut", tindakan: t })}>
-              <Undo2 aria-hidden />
-              Tandai dicabut
-            </DropdownMenuItem>
-          </>
+        {boleh.ubah && t.selesai && (
+          <DropdownMenuItem className={BUTIR} onClick={() => buka({ dialog: "lanjutkan", tindakan: t })}>
+            <RotateCcw aria-hidden />
+            Batalkan tanda selesai
+          </DropdownMenuItem>
         )}
         {boleh.ubah && boleh.hapus && <DropdownMenuSeparator />}
         {boleh.hapus && (
@@ -254,7 +206,7 @@ function MenuTindakan({ t, boleh, buka }: { t: TindakanDisiplin; boleh: BolehDis
   );
 }
 
-function DialogAktif({ t, d, boleh, tutup }: { t: Terbuka; d: DetailTenaga; boleh: BolehDisiplin; tutup: () => void }) {
+function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const segarkan = (pesan: string) => () => {
@@ -262,38 +214,37 @@ function DialogAktif({ t, d, boleh, tutup }: { t: Terbuka; d: DetailTenaga; bole
     router.refresh();
     tutup();
   };
-  const tindakan = t.tindakan;
-  if (t.dialog === "isi") return <DisiplinDialog tenaga={d} tindakan={tindakan} bolehUnggah={boleh.ubah} onTutup={tutup} />;
-  if (!tindakan) return null;
-  const { sebutan } = tindakan;
-  const url = `${API_DISIPLIN}/${tindakan.id}`;
+  const catatan = t.tindakan;
+  if (t.dialog === "isi") return <DisiplinDialog tenaga={d} tindakan={catatan} onTutup={tutup} />;
+  if (!catatan) return null;
+  const sebutan = <span className="wrap-anywhere">{catatan.tindakan}</span>;
+  const url = `${API_DISIPLIN}/${catatan.id}`;
   switch (t.dialog) {
-    case "cabut":
+    case "selesai":
       return (
         <AlasanDialog
-          judul="Tandai tindakan ini dicabut?"
+          judul="Tandai tindakan ini selesai?"
           keterangan={
             <>
-              {sebutan}. Untuk keputusan yang dibatalkan pejabat, misalnya keberatannya dikabulkan. Catatannya tetap ada, tetapi tidak dihitung
-              lagi.
+              {sebutan}. Catatannya tetap ada, tetapi orangnya tidak disorot lagi di daftar{catatan.henti && " dan SIP-nya kembali dihitung menurut tanggalnya"}.
             </>
           }
-          label="Tandai dicabut"
-          url={`${url}/cabut`}
-          versi={tindakan.versi}
-          onSelesai={segarkan("Tindakan ditandai dicabut")}
+          label="Tandai selesai"
+          url={`${url}/selesai`}
+          versi={catatan.versi}
+          onSelesai={segarkan("Tindakan ditandai selesai")}
           onTutup={tutup}
         />
       );
-    case "berlakukan":
+    case "lanjutkan":
       return (
         <AlasanDialog
-          judul="Berlakukan lagi tindakan ini?"
-          keterangan={<>{sebutan}. Hanya bila tanda dicabutnya keliru. Tindakannya dihitung lagi menurut masa berlakunya.</>}
-          label="Berlakukan lagi"
-          url={`${url}/berlakukan`}
-          versi={tindakan.versi}
-          onSelesai={segarkan("Tindakan diberlakukan lagi")}
+          judul="Batalkan tanda selesai?"
+          keterangan={<>{sebutan}. Orangnya disorot lagi di daftar{catatan.henti && " dan SIP-nya kembali dihitung tidak berlaku"}.</>}
+          label="Batalkan tanda selesai"
+          url={`${url}/lanjutkan`}
+          versi={catatan.versi}
+          onSelesai={segarkan("Tanda selesai dibatalkan")}
           onTutup={tutup}
         />
       );
@@ -301,10 +252,10 @@ function DialogAktif({ t, d, boleh, tutup }: { t: Terbuka; d: DetailTenaga; bole
       return (
         <AlasanDialog
           judul="Hapus tindakan ini?"
-          keterangan={<>{sebutan}. Hapus hanya bila salah catat. Untuk keputusan yang dibatalkan pejabat, pakai Tandai dicabut.</>}
+          keterangan={<>{sebutan}. Untuk yang salah catat atau keputusannya dibatalkan. Bila masanya sudah habis, pakai Tandai selesai.</>}
           label="Hapus"
           url={`${url}/hapus`}
-          versi={tindakan.versi}
+          versi={catatan.versi}
           onSelesai={segarkan("Tindakan dihapus")}
           onTutup={tutup}
         />
