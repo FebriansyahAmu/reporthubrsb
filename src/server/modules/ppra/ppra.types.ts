@@ -36,7 +36,8 @@ export type ItemResep = {
   barang: number;
   nopen: string;
   norm: number;
-  dokter: number;
+  /** ID `master.dokter` DPJP pasien, menurut kunjungan tempat resep ditulis; 0 = tidak tercatat. */
+  dpjp: number;
   jk: number;
   ruangan: string;
   statusResep: number;

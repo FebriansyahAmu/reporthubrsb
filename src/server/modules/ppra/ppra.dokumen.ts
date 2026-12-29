@@ -26,6 +26,7 @@ export function catatanPpra(r: PpraResult): string[] {
   return [
     r.periode.berjalan && "Periode ini belum berakhir: resep dihitung sampai saat ini.",
     "Satu baris adalah satu antibiotik di satu resep. Nama obat menurut yang diresepkan dokter; farmasi bisa menyerahkan merek, kekuatan, atau sediaan lain.",
+    "DPJP adalah dokter penanggung jawab pasien di tempat resep ditulis; dokter yang tercantum di resepnya bisa berbeda.",
     "Tanggal masuk, tanggal keluar, dan LOS adalah masa rawat inap (tanggal keluar dikurangi tanggal masuk). Resep IGD mengikuti rawat inapnya bila pasien kemudian dirawat; pasien rawat jalan dikosongkan, pasien yang masih dirawat belum punya tanggal keluar.",
     "Diagnosa dan tindakan mengikuti rekam medis yang sudah dikode, diagnosa utama lebih dulu. Kosong berarti belum dicatat di SIMGOS.",
     luar.length > 0 && `Tidak dihitung pada periode ini: ${luar.join("; ")}.`,
