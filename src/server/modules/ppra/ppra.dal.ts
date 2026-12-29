@@ -64,6 +64,8 @@ export async function queryObat(): Promise<ObatSimgos[]> {
  * dihapus (`STATUS = 0`) kebanyakan tetap diserahkan farmasi, jadi hanya yang benar-benar tidak
  * diserahkan yang dianggap dihapus. `ID_ORDER_DETAIL` baru diisi SIMGOS sejak Mei 2026; sebelum
  * itu penyerahan dicocokkan lewat kunjungan farmasi resep itu (`kunjungan.REF`) dan obatnya.
+ * DPJP pasien = `kunjungan.DPJP` tempat resep ditulis (selalu terisi di poliklinik, IGD, dan ruang
+ * rawat inap). `order_resep.DOKTER_DPJP` sering dokter lain, jadi tidak dipakai.
  */
 export async function queryItemResep(dari: string, sebelum: string, barang: readonly number[], cari: string): Promise<ItemResep[]> {
   if (barang.length === 0) return [];
@@ -71,12 +73,12 @@ export async function queryItemResep(dari: string, sebelum: string, barang: read
   const saring = !cari ? "" : Number.isSafeInteger(norm) ? "AND pd.NORM = ?" : `AND EXISTS (SELECT 1 FROM ${MASTER}.pasien ps WHERE ps.NORM = pd.NORM AND ps.NAMA LIKE ?)`;
   const nilaiCari = !cari ? [] : [Number.isSafeInteger(norm) ? norm : `%${escapeLike(cari)}%`];
   type Row = {
-    id: Num; resep: string; tanggal: string; barang: Num; nopen: string; norm: Num; dokter: Num;
+    id: Num; resep: string; tanggal: string; barang: Num; nopen: string; norm: Num; dpjp: Num;
     jk: Num; ruangan: string | null; statusResep: Num; dihapus: Num; kunjunganBatal: Num;
   };
   const rows = await query<Row>(
     `SELECT ${CAP} d.ID AS id, o.NOMOR AS resep, DATE_FORMAT(o.TANGGAL, ${WAKTU}) AS tanggal, d.FARMASI AS barang,
-            pd.NOMOR AS nopen, pd.NORM AS norm, COALESCE(NULLIF(o.DOKTER_DPJP, 0), ka.DPJP) AS dokter,
+            pd.NOMOR AS nopen, pd.NORM AS norm, ka.DPJP AS dpjp,
             r.JENIS_KUNJUNGAN AS jk, r.DESKRIPSI AS ruangan, o.\`STATUS\` AS statusResep,
             (ka.\`STATUS\` = 0 OR pd.\`STATUS\` = 0) AS kunjunganBatal,
             (d.\`STATUS\` = 0 AND NOT EXISTS (
@@ -101,7 +103,7 @@ export async function queryItemResep(dari: string, sebelum: string, barang: read
     barang: angka(r.barang),
     nopen: String(r.nopen),
     norm: angka(r.norm),
-    dokter: angka(r.dokter),
+    dpjp: angka(r.dpjp),
     jk: angka(r.jk),
     ruangan: teks(r.ruangan),
     statusResep: angka(r.statusResep),

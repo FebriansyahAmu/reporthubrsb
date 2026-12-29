@@ -50,7 +50,7 @@ async function lengkapi(items: readonly ItemResep[], obat: ReadonlyMap<number, O
   const nopen = unik(items.map((i) => i.nopen));
   const [pasien, dokter, inapSendiri] = await Promise.all([
     queryNamaPasien(unik(items.map((i) => i.norm))),
-    queryNamaDokter(unik(items.map((i) => i.dokter).filter((id) => id > 0))),
+    queryNamaDokter(unik(items.map((i) => i.dpjp).filter((id) => id > 0))),
     queryKunjunganInap(nopen),
   ]);
 
@@ -83,7 +83,7 @@ async function lengkapi(items: readonly ItemResep[], obat: ReadonlyMap<number, O
       obat: obat.get(i.barang)!.nama,
       pasien: pasien.get(i.norm) ?? "",
       norm: String(i.norm).padStart(8, "0"),
-      dpjp: dokter.get(i.dokter) ?? "",
+      dpjp: dokter.get(i.dpjp) ?? "",
       layanan: layananDari(i.jk),
       ruangan: i.ruangan,
       tindakan: teks("tindakan"),
