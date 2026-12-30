@@ -24,22 +24,25 @@ const SEL = cn(
 const KEPALA = "h-9 text-xs text-muted-foreground";
 
 /**
- * Sebelas kolom format PPRA, dipasangkan supaya muat tanpa digeser: tanggal resep, obat, pasien
- * + No RM, DPJP, diagnosa + tindakan, dan rawat inap (masuk, keluar, LOS). Urutan aslinya ada di Excel.
+ * Kolom format PPRA, dipasangkan supaya muat tanpa digeser: tanggal resep, obat, dosis + aturan
+ * pakai, pasien + No RM, DPJP, diagnosa + tindakan, dan rawat inap (masuk, keluar, LOS). Urutan aslinya ada di Excel.
  */
 export function TabelPpra({ baris, mulai, idJudul }: { baris: BarisPpra[]; mulai: number; idJudul: string }) {
   return (
     <Table aria-labelledby={idJudul} className="@max-4xl:block @4xl:table-fixed">
       <TableHeader className="@max-4xl:hidden">
         <TableRow className="bg-muted/60 hover:bg-muted/60">
-          <TableHead scope="col" className={cn(KEPALA, "w-13 pl-4 text-right")}>
+          <TableHead scope="col" className={cn(KEPALA, "w-11 pl-3 text-right")}>
             No
           </TableHead>
-          <TableHead scope="col" className={cn(KEPALA, "w-26 pl-4")}>
+          <TableHead scope="col" className={cn(KEPALA, "w-25 pl-3")}>
             Tgl resep
           </TableHead>
-          <TableHead scope="col" className={KEPALA}>
+          <TableHead scope="col" className={cn(KEPALA, "w-[15%]")}>
             Antibiotik
+          </TableHead>
+          <TableHead scope="col" className={cn(KEPALA, "w-[12%] leading-tight whitespace-normal")}>
+            Dosis, aturan pakai
           </TableHead>
           <TableHead scope="col" className={KEPALA}>
             Pasien
@@ -47,7 +50,7 @@ export function TabelPpra({ baris, mulai, idJudul }: { baris: BarisPpra[]; mulai
           <TableHead scope="col" className={KEPALA}>
             DPJP
           </TableHead>
-          <TableHead scope="col" className={cn(KEPALA, "w-[25%]")}>
+          <TableHead scope="col" className={cn(KEPALA, "w-[21%]")}>
             Diagnosa dan tindakan
           </TableHead>
           <TableHead scope="col" className={cn(KEPALA, "w-38 pr-4")}>
@@ -58,8 +61,8 @@ export function TabelPpra({ baris, mulai, idJudul }: { baris: BarisPpra[]; mulai
       <TableBody className="@max-4xl:block">
         {baris.map((b, i) => (
           <TableRow key={b.id} data-baris={b.id} className="@max-4xl:block @max-4xl:px-4 @max-4xl:py-3">
-            <TableCell className="py-3 pl-4 text-right align-top text-muted-foreground tabular-nums @max-4xl:hidden">{formatNumber(mulai + i)}</TableCell>
-            <TableCell data-label="Tgl resep" className={cn(SEL, "tabular-nums @4xl:pl-4")}>
+            <TableCell className="py-3 pl-3 text-right align-top text-muted-foreground tabular-nums @max-4xl:hidden">{formatNumber(mulai + i)}</TableCell>
+            <TableCell data-label="Tgl resep" className={cn(SEL, "tabular-nums @4xl:pl-3")}>
               <Isi>
                 {tgl(b.tanggal)}
                 <Bawah className="@max-4xl:ml-2 @max-4xl:inline">{jam(b.tanggal)}</Bawah>
@@ -72,6 +75,12 @@ export function TabelPpra({ baris, mulai, idJudul }: { baris: BarisPpra[]; mulai
                   <span className={cn("size-1.5 shrink-0 -translate-y-px rounded-full", TITIK[b.layanan ?? "lain"])} aria-hidden />
                   <span className="min-w-0">{asalResep(b)}</span>
                 </Bawah>
+              </Isi>
+            </TableCell>
+            <TableCell data-label="Dosis" className={SEL}>
+              <Isi>
+                {b.dosis || <Kosong>Tidak ditulis</Kosong>}
+                {b.aturanPakai && <Bawah>{b.aturanPakai}</Bawah>}
               </Isi>
             </TableCell>
             <TableCell data-label="Pasien" className={SEL}>

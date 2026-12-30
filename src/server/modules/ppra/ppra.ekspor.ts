@@ -13,11 +13,13 @@ import type { BarisPpra, PpraResult } from "./ppra.types";
 const tanggal = (waktu: string | null) => (waktu ? new Date(`${waktu.slice(0, 10)}T00:00:00Z`) : null);
 const FORMAT_TANGGAL = "dd/mm/yyyy";
 
-/** Urutan dan judul kolom sama dengan "Format Tarikan data PPRA". */
+/** Urutan dan judul kolom sama dengan "Format Tarikan data PPRA", ditambah Dosis dan Aturan Pakai. */
 export const KOLOM_PPRA: ExcelColumn<BarisPpra>[] = [
   { header: "No", width: 6, value: (_b, i) => i + 1, align: "center" },
   { header: "Tanggal Resep", width: 13, value: (b) => tanggal(b.tanggal), align: "center", numFmt: FORMAT_TANGGAL },
   { header: "Nama Obat", width: 34, value: (b) => b.obat, wrap: true },
+  { header: "Dosis", width: 14, value: (b) => b.dosis || "Tidak ditulis", wrap: true, text: true },
+  { header: "Aturan Pakai", width: 26, value: (b) => b.aturanPakai, wrap: true, text: true },
   { header: "Nama Pasien", width: 28, value: (b) => b.pasien, wrap: true },
   { header: "No RM", width: 11, value: (b) => b.norm, align: "center", text: true },
   { header: "DPJP", width: 30, value: (b) => b.dpjp, wrap: true },

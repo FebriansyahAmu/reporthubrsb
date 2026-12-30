@@ -1,10 +1,10 @@
 # Laporan Penggunaan Antibiotik (PPRA)
 
-Pusat Laporan › Farmasi & Penunjang › **Penggunaan Antibiotik (PPRA)** (`/laporan/ppra`). Dibuat 29 Des 2026.
+Pusat Laporan › Farmasi & Penunjang › **Penggunaan Antibiotik (PPRA)** (`/laporan/ppra`). Dibuat 29 Des 2026; dosis dan aturan pakai ditambahkan 30 Des 2026.
 
-Satu baris adalah satu antibiotik di satu resep, untuk Program Pengendalian Resistensi Antimikroba. Kolomnya mengikuti dokumen "Format Tarikan data PPRA": No, Tanggal Resep, Nama Obat, Nama Pasien, No RM, DPJP, Tindakan, Diagnosa, Tanggal Masuk RS, Tanggal Keluar RS, LOS.
+Satu baris adalah satu antibiotik di satu resep, untuk Program Pengendalian Resistensi Antimikroba. Kolomnya mengikuti dokumen "Format Tarikan data PPRA", ditambah Dosis dan Aturan Pakai: No, Tanggal Resep, Nama Obat, Dosis, Aturan Pakai, Nama Pasien, No RM, DPJP, Tindakan, Diagnosa, Tanggal Masuk RS, Tanggal Keluar RS, LOS.
 
-Di layar kolomnya dipasangkan supaya muat tanpa digeser (pasien + No RM, diagnosa + tindakan, masuk + keluar + LOS). Berkas Excel memakai sebelas kolom dengan urutan aslinya. Bisa disaring menurut periode (bulan, triwulan, atau rentang sampai 366 hari), layanan, antibiotik, dan pasien.
+Di layar kolomnya dipasangkan supaya muat tanpa digeser (dosis + aturan pakai, pasien + No RM, diagnosa + tindakan, masuk + keluar + LOS). Berkas Excel memakai ketiga belas kolomnya. Bisa disaring menurut periode (bulan, triwulan, atau rentang sampai 366 hari), layanan, antibiotik, dan pasien.
 
 ## Sumber data (SIMGOS, hanya dibaca)
 
@@ -12,6 +12,8 @@ Di layar kolomnya dipasangkan supaya muat tanpa digeser (pasien + No RM, diagnos
 |---|---|
 | Tanggal Resep | `layanan.order_resep.TANGGAL` |
 | Nama Obat | `layanan.order_detil_resep.FARMASI` → `inventory.barang`: obat yang **diresepkan** dokter. Farmasi bisa menyerahkan merek, kekuatan, atau sediaan lain |
+| Dosis | `order_detil_resep.DOSIS`, persis seperti ditulis dokter |
+| Aturan Pakai | Frekuensi (`FREKUENSI` → `master.frekuensi_aturan_resep`), rute (`RUTE_PEMBERIAN` → `master.referensi` jenis 217), lalu `KETERANGAN`. Contoh: "per 12 jam, Oral (habiskan)" |
 | Nama Pasien, No RM | `order_resep.KUNJUNGAN` → `pendaftaran.kunjungan` → `pendaftaran.pendaftaran` → `master.pasien` |
 | DPJP | `pendaftaran.kunjungan.DPJP` pada kunjungan tempat resep ditulis: DPJP pasiennya |
 | Diagnosa, Tindakan | `medicalrecord.diagnosa` dan `medicalrecord.prosedur` pendaftaran itu, diagnosa utama lebih dulu. Kode klinis didahulukan; bila tidak ada, kode grouper INA-CBG ([sumber diagnosa](laporan-rl-sumber-diagnosa.md)) |
@@ -20,6 +22,14 @@ Di layar kolomnya dipasangkan supaya muat tanpa digeser (pasien + No RM, diagnos
 Diagnosa atau tindakan yang belum dicatat dibiarkan kosong.
 
 **DPJP** tidak diambil dari `order_resep.DOKTER_DPJP`, karena isinya sering dokter lain: pada resep Oktober–Desember 2026 berbeda dari DPJP pasien di 1.845 dari 1.848 resep IGD dan 3.072 dari 3.353 resep rawat inap. Dalam satu pendaftaran, `kunjungan.DPJP` hanya terisi di poliklinik, IGD, dan ruang rawat inap (farmasi dan laboratorium selalu 0). Resep selalu ditulis dari salah satunya, sehingga DPJP-nya selalu ada (28.223 resep sejak 2023, tanpa kecuali) dan tidak perlu kueri tambahan. Bila satu pendaftaran punya lebih dari satu DPJP (misalnya konsul ke poliklinik saat dirawat), yang dipakai adalah DPJP di tempat resep itu ditulis.
+
+**Dosis** adalah teks bebas. Dari 2.019 item Juli–Desember 2026, hanya 29% memuat takaran ("500 mg", "2x1 gr"), 31% hanya pola pakai ("2x1"), 9% angka saja, 2% teks lain ("topikal"), dan 28% kosong atau "-", hampir semuanya dari rawat inap. Yang kosong, "-", atau "0" ditulis "Tidak ditulis", dan jumlahnya disebut di *Catatan data*. Dosis tidak pernah ditebak dari kekuatan obatnya.
+
+- **Aturan pakai** disusun seperti di cetakan resep SIMGOS, karena `order_detil_resep.ATURAN_PAKAI` tidak pernah diisi. Frekuensi dan rute dipilih dari daftar dan hampir selalu ada (6.671 dari 6.677 item sejak Juli 2024). Sesekali frekuensinya berbeda dengan pola di dosisnya (16 dari 805 item); keduanya ditampilkan apa adanya.
+- **Keterangan** yang hanya mengulang dosisnya tidak ditulis dua kali.
+- **`layanan.farmasi` tidak dipakai** untuk dosis: isinya sama dengan resep, kecuali bila obatnya diganti (32 dari 34 perbedaan), dan dosis itu milik obat penggantinya.
+
+Aturan lain:
 
 - **Resep IGD** mengikuti rawat inapnya bila pasien kemudian dirawat: rawat inap yang ditautkan SIMGOS, atau yang didaftarkan sampai 24 jam setelah pasien keluar dari IGD (aturan RL 3.19).
 - **Rawat jalan** tidak punya tanggal masuk, tanggal keluar, dan LOS.

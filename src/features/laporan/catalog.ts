@@ -262,7 +262,7 @@ export const LAPORAN_CATALOG: ReportGroup[] = [
     items: [
       {
         title: "Penggunaan Antibiotik (PPRA)",
-        description: "Resep antibiotik per pasien: obat, DPJP, diagnosa, tindakan, tanggal rawat inap & LOS. Ekspor Excel sesuai format tarikan data PPRA.",
+        description: "Resep antibiotik per pasien: obat, dosis, aturan pakai, DPJP, diagnosa, tindakan, tanggal rawat inap & LOS. Ekspor Excel sesuai format tarikan data PPRA.",
         icon: ShieldPlus,
         status: "tersedia",
         href: "/laporan/ppra",

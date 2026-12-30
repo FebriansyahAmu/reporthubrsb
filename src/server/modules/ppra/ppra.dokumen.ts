@@ -18,6 +18,7 @@ export const teksCek = (r: PpraResult) => r.luar.cek.map((o) => `${o.nama} (${an
 /** Hal pada data yang memengaruhi cara membaca laporannya. */
 export function catatanPpra(r: PpraResult): string[] {
   const { batal, ditulisUlang, dihapus } = r.luar;
+  const { item, tanpaDosis } = r.ringkas;
   const luar = [
     batal > 0 && `${angkaId(batal)} item dari resep atau kunjungan yang dibatalkan`,
     ditulisUlang > 0 && `${angkaId(ditulisUlang)} item dari resep yang tidak pernah sampai di farmasi (biasanya ditulis ulang di resep lain)`,
@@ -26,6 +27,8 @@ export function catatanPpra(r: PpraResult): string[] {
   return [
     r.periode.berjalan && "Periode ini belum berakhir: resep dihitung sampai saat ini.",
     "Satu baris adalah satu antibiotik di satu resep. Nama obat menurut yang diresepkan dokter; farmasi bisa menyerahkan merek, kekuatan, atau sediaan lain.",
+    "Dosis ditulis persis seperti di resep. Aturan pakai disusun dari frekuensi, rute, dan keterangan yang dipilih dokter, sehingga kadang berbeda dengan pola di dosisnya.",
+    tanpaDosis > 0 && `Dosis tidak ditulis dokter pada ${angkaId(tanpaDosis)} dari ${angkaId(item)} item di laporan ini.`,
     "DPJP adalah dokter penanggung jawab pasien di tempat resep ditulis; dokter yang tercantum di resepnya bisa berbeda.",
     "Tanggal masuk, tanggal keluar, dan LOS adalah masa rawat inap (tanggal keluar dikurangi tanggal masuk). Resep IGD mengikuti rawat inapnya bila pasien kemudian dirawat; pasien rawat jalan dikosongkan, pasien yang masih dirawat belum punya tanggal keluar.",
     "Diagnosa dan tindakan mengikuti rekam medis yang sudah dikode, diagnosa utama lebih dulu. Kosong berarti belum dicatat di SIMGOS.",

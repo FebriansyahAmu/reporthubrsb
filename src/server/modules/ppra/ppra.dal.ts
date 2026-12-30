@@ -20,6 +20,8 @@ const CAP = "/*+ MAX_EXECUTION_TIME(20000) */";
 const WAKTU = "'%Y-%m-%d %H:%i'";
 /** Kategori "Obat" SIMGOS (`inventory.kategori` 101…): tanpa alkes, gas medik, dan ATK. */
 const KATEGORI_OBAT = "101%";
+/** Jenis referensi "Rute Pemberian Obat". */
+const REF_RUTE = 217;
 
 type Num = bigint | number | string | null;
 const angka = (n: Num) => Number(n ?? 0);
@@ -66,6 +68,8 @@ export async function queryObat(): Promise<ObatSimgos[]> {
  * itu penyerahan dicocokkan lewat kunjungan farmasi resep itu (`kunjungan.REF`) dan obatnya.
  * DPJP pasien = `kunjungan.DPJP` tempat resep ditulis (selalu terisi di poliklinik, IGD, dan ruang
  * rawat inap). `order_resep.DOKTER_DPJP` sering dokter lain, jadi tidak dipakai.
+ * Dosis dan aturan pakai dari resepnya, bukan dari `farmasi`: yang berbeda di sana hampir selalu
+ * milik obat penggantinya. `order_detil_resep.ATURAN_PAKAI` tidak pernah diisi.
  */
 export async function queryItemResep(dari: string, sebelum: string, barang: readonly number[], cari: string): Promise<ItemResep[]> {
   if (barang.length === 0) return [];
@@ -74,12 +78,13 @@ export async function queryItemResep(dari: string, sebelum: string, barang: read
   const nilaiCari = !cari ? [] : [Number.isSafeInteger(norm) ? norm : `%${escapeLike(cari)}%`];
   type Row = {
     id: Num; resep: string; tanggal: string; barang: Num; nopen: string; norm: Num; dpjp: Num;
-    jk: Num; ruangan: string | null; statusResep: Num; dihapus: Num; kunjunganBatal: Num;
+    jk: Num; ruangan: string | null; dosis: string | null; frekuensi: string | null; rute: string | null; keterangan: string | null; statusResep: Num; dihapus: Num; kunjunganBatal: Num;
   };
   const rows = await query<Row>(
     `SELECT ${CAP} d.ID AS id, o.NOMOR AS resep, DATE_FORMAT(o.TANGGAL, ${WAKTU}) AS tanggal, d.FARMASI AS barang,
             pd.NOMOR AS nopen, pd.NORM AS norm, ka.DPJP AS dpjp,
-            r.JENIS_KUNJUNGAN AS jk, r.DESKRIPSI AS ruangan, o.\`STATUS\` AS statusResep,
+            r.JENIS_KUNJUNGAN AS jk, r.DESKRIPSI AS ruangan,
+            d.DOSIS AS dosis, fr.FREKUENSI AS frekuensi, rt.DESKRIPSI AS rute, d.KETERANGAN AS keterangan, o.\`STATUS\` AS statusResep,
             (ka.\`STATUS\` = 0 OR pd.\`STATUS\` = 0) AS kunjunganBatal,
             (d.\`STATUS\` = 0 AND NOT EXISTS (
                SELECT 1 FROM ${PEND}.kunjungan kf
@@ -92,6 +97,8 @@ export async function queryItemResep(dari: string, sebelum: string, barang: read
      JOIN ${PEND}.kunjungan ka ON ka.NOMOR = o.KUNJUNGAN
      JOIN ${PEND}.pendaftaran pd ON pd.NOMOR = ka.NOPEN
      JOIN ${MASTER}.ruangan r ON r.ID = ka.RUANGAN
+     LEFT JOIN ${MASTER}.frekuensi_aturan_resep fr ON fr.ID = d.FREKUENSI
+     LEFT JOIN ${MASTER}.referensi rt ON rt.JENIS = ${REF_RUTE} AND rt.ID = d.RUTE_PEMBERIAN
      WHERE o.TANGGAL >= ? AND o.TANGGAL < ? ${saring}
      ORDER BY o.TANGGAL, o.NOMOR, d.ID`,
     [...barang, `${dari} 00:00:00`, `${sebelum} 00:00:00`, ...nilaiCari],
@@ -106,6 +113,10 @@ export async function queryItemResep(dari: string, sebelum: string, barang: read
     dpjp: angka(r.dpjp),
     jk: angka(r.jk),
     ruangan: teks(r.ruangan),
+    dosis: teks(r.dosis),
+    frekuensi: teks(r.frekuensi),
+    rute: teks(r.rute),
+    keterangan: teks(r.keterangan),
     statusResep: angka(r.statusResep),
     itemDihapus: angka(r.dihapus) === 1,
     kunjunganBatal: angka(r.kunjunganBatal) === 1,

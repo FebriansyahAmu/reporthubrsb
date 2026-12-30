@@ -6,7 +6,7 @@ import { judulPeriode, tambahHari } from "@/server/modules/rl32/rl32.periode";
 import { queryIcdKode } from "@/server/modules/verifikasi-klaim/koding.dal";
 import { JK_IGD, MAKS_EKSPOR_PPRA } from "./ppra.constants";
 import { queryItemResep, queryKode, queryKunjunganInap, queryLanjutInap, queryNamaDokter, queryNamaPasien } from "./ppra.dal";
-import { layananDari, pilah, rawatInapPer, saring, susunKode } from "./ppra.hitung";
+import { aturanPakai, dosisTertulis, layananDari, pilah, rawatInapPer, saring, susunKode } from "./ppra.hitung";
 import { bacaObatDinilai } from "./ppra.pemetaan";
 import { UKURAN_HALAMAN_PPRA, type PpraEkspor, type PpraQuery } from "./ppra.schema";
 import type { BarisKode, BarisPpra, ItemResep, ObatDinilai, PpraResult } from "./ppra.types";
@@ -81,6 +81,8 @@ async function lengkapi(items: readonly ItemResep[], obat: ReadonlyMap<number, O
       id: i.id,
       tanggal: i.tanggal,
       obat: obat.get(i.barang)!.nama,
+      dosis: dosisTertulis(i),
+      aturanPakai: aturanPakai(i),
       pasien: pasien.get(i.norm) ?? "",
       norm: String(i.norm).padStart(8, "0"),
       dpjp: dokter.get(i.dpjp) ?? "",
