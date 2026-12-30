@@ -54,8 +54,8 @@ export function DaftarRiwayat({ url, className }: { url: string; className?: str
           {r.keterangan && <p className="text-muted-foreground wrap-anywhere">{r.keterangan}</p>}
           {r.perubahan.length > 0 && (
             <ul className="mt-0.5 space-y-0.5">
-              {r.perubahan.map((p) => (
-                <li key={p.kolom} className="whitespace-pre-line wrap-anywhere">
+              {r.perubahan.map((p, i) => (
+                <li key={i} className="whitespace-pre-line wrap-anywhere">
                   <span className="text-muted-foreground">
                     {p.kolom}: {p.lama || "kosong"}
                   </span>

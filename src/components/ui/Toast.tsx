@@ -22,6 +22,8 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
  *   toast.success("Tersimpan", "Data satuan berhasil disimpan.");
  *   toast.error("Gagal", e.message);
  *
+ * Tindakan yang bisa dibatalkan memakai `aksi`: toast.show("success", { title, aksi: { label: "Urungkan", jalankan } }).
+ *
  * Toast menumpuk di kanan-atas (ponsel: atas, selebar layar), auto-hilang
  * (jeda selama kursor/fokus di atasnya), bisa ditutup manual, dan aman-CVD
  * (warna + ikon + teks). Wadah = `popover="manual"` (lapisan teratas, tanpa
@@ -32,14 +34,18 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
 
 type Tone = "success" | "danger" | "warning" | "brand";
 
+/** Satu tombol di dalam toast; menekannya menutup toast-nya. */
+type ToastAksi = { label: string; jalankan: () => void };
+
 type ToastItem = {
   id: string;
   tone: Tone;
   title: string;
   description?: string;
+  aksi?: ToastAksi;
 };
 
-type ToastInput = { title: string; description?: string; duration?: number };
+type ToastInput = { title: string; description?: string; duration?: number; aksi?: ToastAksi };
 
 type ToastApi = {
   show: (tone: Tone, input: ToastInput) => string;
@@ -69,6 +75,8 @@ const TONE_META: Record<
 };
 
 const DEFAULT_DURATION = 4200;
+/** Yang bertombol perlu waktu untuk dibaca dan diputuskan. */
+const DURATION_AKSI = 9000;
 /** Sisa waktu setelah kursor/fokus meninggalkan toast. */
 const DURATION_LANJUT = 2500;
 
@@ -133,8 +141,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const show = useCallback(
     (tone: Tone, input: ToastInput) => {
       const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      setItems((prev) => [...prev.slice(-4), { id, tone, title: input.title, description: input.description }]);
-      pasangTimer(id, input.duration ?? (tone === "danger" ? 6000 : DEFAULT_DURATION));
+      setItems((prev) => [...prev.slice(-4), { id, tone, title: input.title, description: input.description, aksi: input.aksi }]);
+      pasangTimer(id, input.duration ?? (input.aksi ? DURATION_AKSI : tone === "danger" ? 6000 : DEFAULT_DURATION));
       umumkan(tone, [input.title, input.description].filter(Boolean).join(". "));
       return id;
     },
@@ -246,6 +254,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">{t.description}</p>
                   )}
                 </div>
+                {t.aksi && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      t.aksi?.jalankan();
+                      tutupManual(t.id);
+                    }}
+                    className="-my-0.5 shrink-0 rounded-md border border-border px-2 py-1 text-xs font-semibold text-brand-soft-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring pointer-coarse:min-h-11 pointer-coarse:px-3"
+                  >
+                    {t.aksi.label}
+                  </button>
+                )}
                 <button
                   type="button"
                   data-tutup

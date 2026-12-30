@@ -8,6 +8,8 @@ export const MODUL_KOMKEP_TENAGA = "komite-keperawatan.tenaga";
 export const MODUL_KOMKEP_PENGATURAN = "komite-keperawatan.pengaturan";
 /** Program Kerja, Rapat, dan Dokumen. */
 export const MODUL_KOMKEP_KEGIATAN = "komite-keperawatan.kegiatan";
+/** Kebutuhan pelatihan perawat dan bidan. */
+export const MODUL_KOMKEP_PELATIHAN = "komite-keperawatan.pelatihan";
 /** Tindakan disiplin, dokumen terbatas, dan rincian kasus etik. */
 export const MODUL_KOMKEP_DISIPLIN = "komite-keperawatan.disiplin";
 

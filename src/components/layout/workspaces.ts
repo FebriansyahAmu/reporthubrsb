@@ -13,6 +13,7 @@ import {
   Fingerprint,
   FolderCheck,
   FolderOpen,
+  GraduationCap,
   HeartPulse,
   History,
   Hourglass,
@@ -33,7 +34,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MODUL_AKSES_FORM_RM, MODUL_FORM_RM, MODUL_PERANGKAT_TTD } from "@/features/form-rm/kategori";
-import { MODUL_KOMKEP, MODUL_KOMKEP_KEGIATAN, MODUL_KOMKEP_PENGATURAN, MODUL_KOMKEP_TENAGA } from "@/server/modules/komite-keperawatan/komkep.constants";
+import {
+  MODUL_KOMKEP,
+  MODUL_KOMKEP_KEGIATAN,
+  MODUL_KOMKEP_PELATIHAN,
+  MODUL_KOMKEP_PENGATURAN,
+  MODUL_KOMKEP_TENAGA,
+} from "@/server/modules/komite-keperawatan/komkep.constants";
 
 /**
  * TAKSONOMI MODUL (workspace) — struktur navigasi "per modul".
@@ -372,6 +379,13 @@ export const WORKSPACES: Workspace[] = [
         icon: UsersRound,
         description: "Cari & saring perawat dan bidan menurut status kredensialing",
         moduleKey: MODUL_KOMKEP_TENAGA,
+      },
+      {
+        href: "/komite-keperawatan/pelatihan",
+        label: "Pelatihan",
+        icon: GraduationCap,
+        description: "Kebutuhan pelatihan, prioritasnya & siapa yang belum dilatih",
+        moduleKey: MODUL_KOMKEP_PELATIHAN,
       },
       {
         href: "/komite-keperawatan/program-kerja",

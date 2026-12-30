@@ -2,8 +2,9 @@
 // Runner DDL Komite Keperawatan → DB aplikasi `reporthub` (RW). BUKAN SIMGOS.
 // Menjalankan scripts/db/komite-keperawatan.sql (idempoten: CREATE TABLE IF NOT
 // EXISTS komkep_*), lalu mengisi unit penempatan bawaan HANYA bila tabel unit
-// masih kosong (unit yang diubah/dihapus pengguna tidak dihidupkan lagi), dan jadwal
-// Program Kerja 2026 (Poin M) HANYA bila belum ada program kerja satu tahun pun.
+// masih kosong (unit yang diubah/dihapus pengguna tidak dihidupkan lagi), jadwal
+// Program Kerja 2026 (Poin M) HANYA bila belum ada program kerja satu tahun pun, dan
+// nama-nama pelatihan HANYA bila tabelnya belum pernah terisi.
 // Data pegawai TIDAK ada di sini (tidak boleh masuk git) → lewat Impor Excel.
 // Jalankan:
 //   dev (host): node scripts/db/migrate-komite-keperawatan.mjs
@@ -39,6 +40,8 @@ const TABLES = [
   "komkep_rapat_agenda",
   "komkep_rapat_tindak",
   "komkep_disiplin",
+  "komkep_pelatihan",
+  "komkep_pelatihan_peserta",
 ];
 
 /** Unit bawaan: [nama, kelompok rekap, melayani pasien]. Urutan = urutan tampil. */
@@ -82,6 +85,48 @@ const PROKER_2026 = [
   ["ETIK", "Pengawasan kode etik keperawatan dan kebidanan", SETIAP_BULAN],
   ["ETIK", "Evaluasi bila terjadi pelanggaran etik keperawatan dan kebidanan", SETIAP_BULAN, true],
   ["ETIK", "Menyusun rencana tindak lanjut (RTL) atas temuan masalah atau hambatan", [7, 12]],
+];
+
+/**
+ * Kebutuhan pelatihan menurut perencanaan komite 2025–2027, yang bernama ganda digabung:
+ * [nama, untuk, prioritas, keterangan]. Prioritas hanya diisi bila ada dasarnya (aturan atau
+ * Skala Prioritas 2025, lihat Lampiran PRD Kebutuhan Pelatihan); sisanya dinilai komite.
+ */
+const PELATIHAN_AWAL = [
+  ["Keperawatan kanker dasar", "PERAWAT"],
+  ["Perioperatif kamar bedah", "PERAWAT", "TINGGI"],
+  ["Endoskopi", "PERAWAT"],
+  ["Kemoterapi", "PERAWAT"],
+  ["Kardiovaskular", "PERAWAT"],
+  ["Kateterisasi jantung", "PERAWAT"],
+  ["Saraf dasar", "PERAWAT"],
+  ["Neuro", "PERAWAT"],
+  ["Asuhan keperawatan neuro/stroke", "PERAWAT"],
+  ["Hemodialisis", "PERAWAT", "TINGGI"],
+  ["Kamar bedah urologi", "PERAWAT"],
+  ["Mata dasar", "PERAWAT", "TINGGI"],
+  ["ICU/ICCU", "PERAWAT", "TINGGI"],
+  ["PONEK", "KEDUANYA", "TINGGI"],
+  ["Anestesi", "PERAWAT"],
+  ["PPI dasar", "KEDUANYA", "TINGGI"],
+  ["IPCN", "PERAWAT", "TINGGI"],
+  ["BTCLS", "PERAWAT", "TINGGI"],
+  ["Radiologi", "PERAWAT", "SEDANG"],
+  ["Contraception Technology Update (CTU)", "BIDAN"],
+  ["NICU", "KEDUANYA", "SEDANG"],
+  ["PICU", "KEDUANYA", "SEDANG"],
+  ["Asuhan Persalinan Normal (APN)", "BIDAN"],
+  ["PPGDON", "BIDAN"],
+  ["Manajemen kepala ruangan", "KEDUANYA"],
+  ["Konseling menyusui", "BIDAN"],
+  ["Pelayanan ANC, persalinan, nifas, dan SHK", "BIDAN"],
+  ["Pengelola imunisasi", "BIDAN"],
+  ["Manajer pelayanan pasien (MPP/case manager)", "KEDUANYA"],
+  ["Asesor kredensialing", "KEDUANYA", null, "Kuota 1 perawat dan 1 bidan"],
+  ["ACLS", "PERAWAT", "TINGGI"],
+  ["Emergency Nursing Intermediate Level (ENIL)", "PERAWAT"],
+  ["USG", "PERAWAT"],
+  ["AMED dan AFAMS", "PERAWAT"],
 ];
 
 // Env: utamakan process.env (env_file Docker), fallback baca .env dari root.
@@ -172,6 +217,17 @@ try {
     console.log(`— Program kerja 2026: ${kegiatan.length} kegiatan, ${kegiatan.reduce((n, k) => n + k.bulan.length, 0)} jadwal ditambahkan`);
   } else {
     console.log("— Program kerja: sudah ada, tidak diubah");
+  }
+
+  // Yang sudah dihapus komite ikut dihitung, supaya tidak muncul lagi.
+  if (Number((await conn.query("SELECT COUNT(*) n FROM komkep_pelatihan"))[0].n) === 0) {
+    await conn.batch(
+      "INSERT INTO komkep_pelatihan (id, nama, untuk, prioritas, keterangan) VALUES (?, ?, ?, ?, ?)",
+      PELATIHAN_AWAL.map(([nama, untuk, prioritas = null, keterangan = ""]) => [randomBytes(12).toString("hex"), nama, untuk, prioritas, keterangan]),
+    );
+    console.log(`— Kebutuhan pelatihan: ${PELATIHAN_AWAL.length} nama ditambahkan`);
+  } else {
+    console.log("— Kebutuhan pelatihan: sudah ada, tidak diubah");
   }
 
   console.log("\n— Ringkasan baris:");

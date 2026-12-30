@@ -33,6 +33,11 @@
   /* Aksen hangat pengimbang teal, untuk pembeda kategori (mis. bidan). Bukan status. */
   --plum-soft: #f5e8f1;
   --plum-ink: #74345f;
+  /* Prioritas sedang: kuning yang terbaca kuning. --warning di atas cokelat, karena dipakai sebagai warna tulisan. */
+  --kuning: #eab308;
+  --kuning-soft: #fdf3c7;
+  --kuning-tepi: #b07d00;
+  --kuning-ink: #6a4d00;
 
   /* Subkomite di Program Kerja: identitas, bukan status, dan selalu bersama namanya.
      Tiga warnanya tervalidasi terbedakan juga oleh buta warna (ΔE ≥ 9,7 antarpasangan). */
@@ -81,6 +86,10 @@
   --color-teal-ink: var(--teal-ink);
   --color-plum-soft: var(--plum-soft);
   --color-plum-ink: var(--plum-ink);
+  --color-kuning: var(--kuning);
+  --color-kuning-soft: var(--kuning-soft);
+  --color-kuning-tepi: var(--kuning-tepi);
+  --color-kuning-ink: var(--kuning-ink);
 }
 
 /* Radius token Maritime (14/20 px) terlalu bulat untuk kontrol shadcn yang tinggi

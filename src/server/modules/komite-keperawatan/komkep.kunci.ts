@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma } from "@/generated/app/client";
+import { Prisma } from "@/generated/app/client";
 import { NotFoundError } from "@/server/lib/errors";
 
 /**
@@ -36,6 +36,17 @@ export async function kunciRapat(tx: Prisma.TransactionClient, id: string): Prom
 /** Rapat yang mengubah jadwal program kerja; tahunnya boleh belum punya program kerja. */
 export async function kunciProkerBilaAda(tx: Prisma.TransactionClient, tahun: readonly number[]): Promise<void> {
   for (const t of [...new Set(tahun)].sort((a, b) => a - b)) await tx.$queryRaw`SELECT tahun FROM komkep_proker WHERE tahun = ${t} FOR UPDATE`;
+}
+
+/** Isi satu pelatihan, penghapusannya, dan penambahan pesertanya. */
+export async function kunciPelatihan(tx: Prisma.TransactionClient, id: string): Promise<void> {
+  const ada = await tx.$queryRaw<unknown[]>`SELECT id FROM komkep_pelatihan WHERE id = ${id} AND dihapus_at IS NULL FOR UPDATE`;
+  if (ada.length === 0) throw new NotFoundError("Pelatihan ini tidak ada atau sudah dihapus. Muat ulang halaman.");
+}
+
+/** Beberapa peserta sekaligus, selalu urut ID supaya dua permintaan tidak saling menunggu. Ada tidaknya diperiksa pemanggil. */
+export async function kunciPeserta(tx: Prisma.TransactionClient, id: readonly string[]): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM komkep_pelatihan_peserta WHERE id IN (${Prisma.join([...id])}) ORDER BY id FOR UPDATE`;
 }
 
 /** Semua perubahan atas satu program kerja: kegiatan, jadwal, pelaksanaan, dan berkasnya. */

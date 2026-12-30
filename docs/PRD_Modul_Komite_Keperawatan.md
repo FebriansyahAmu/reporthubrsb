@@ -8,7 +8,7 @@
 | Halaman | `/komite-keperawatan` |
 | Data | DB aplikasi `reporthub` (6 tabel `komkep_*`) dan folder penyimpanan berkas. SIMGOS **hanya dibaca**, dan hanya untuk membantu mengisi data pegawai. |
 | Status | **T0–T4 selesai**: tabel, hak akses, aturan status, impor Excel, 122 data awal, daftar dan detail tenaga, pengelolaan data (tambah, ubah, hapus, pulihkan, STR/SIP, pengurusan, unit), serta dashboard analitik dan mode presentasi. Dari T5, **unggah scan SIP selesai**; ekspor dan pengingat berikutnya. |
-| Lanjutan | Program kerja dan dokumen (T7): [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md). Rapat, tindakan disiplin, dan laporan tahunan (T8–T10): [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md) |
+| Lanjutan | Program kerja dan dokumen (T7): [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md). Rapat, tindakan disiplin, dan laporan tahunan (T8–T10): [PRD Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md). Kebutuhan pelatihan (T11, lalu T12–T13 yang masih usulan): [PRD Pelatihan](PRD_Komite_Keperawatan_Kebutuhan_Pelatihan.md) |
 
 Dokumen ini masuk git, jadi **tidak memuat nama, NIP, atau nomor SIP**. Temuan data dirujuk dengan nomor urut pada "Daftar SIP Komite Keperawatan dan Kebidanan".
 
@@ -364,6 +364,8 @@ Tiap tahap selesai = `tsc`, ESLint, dan unit test hijau, uji API dan layar lolos
 | **T8** (selesai, digabung ke `main` 27 Desember 2026) | Rapat: jadwal, peserta, hasil, tindak lanjut, dokumen, cetak notula dan daftar hadir, hubungan ke program kerja | [PRD Rapat §8](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#8-fitur-3-rapat) |
 | **T9** (selesai dibuat 29 Desember 2026, belum dirilis) | Tindakan disiplin: catatan dan surat keputusan, sorotan dan saringan di daftar tenaga, pengaruhnya pada SIP | [PRD Rapat §7](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#7-fitur-2-tindakan-disiplin) |
 | **T10** (selesai dibuat) | Laporan tahunan beserta ekspornya | [PRD Rapat §6](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#6-fitur-1-laporan-tahunan) |
+| **T11** (selesai dibuat) | Kebutuhan pelatihan: daftar pelatihan dan prioritasnya, peserta dan statusnya | [PRD Pelatihan](PRD_Komite_Keperawatan_Kebutuhan_Pelatihan.md) |
+| **T12–T13** (usulan, belum dibuat) | Biaya dan usulan pelatihan, lalu sertifikat dan pengingat | [PRD Pelatihan §11](PRD_Komite_Keperawatan_Kebutuhan_Pelatihan.md#11-tahapan) |
 
 ---
 

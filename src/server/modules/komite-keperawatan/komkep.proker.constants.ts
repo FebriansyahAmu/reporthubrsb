@@ -112,5 +112,11 @@ export const AKSI_KEGIATAN = {
   RAPAT_TETAPKAN: "Notula ditetapkan",
   RAPAT_BUKA: "Notula dibuka kembali",
   RAPAT_TINDAK: "Tindak lanjut diperbarui",
+  PELATIHAN_TAMBAH: "Pelatihan ditambahkan",
+  PELATIHAN_UBAH: "Pelatihan diubah",
+  PELATIHAN_HAPUS: "Pelatihan dihapus",
+  PESERTA_TAMBAH: "Peserta ditambahkan",
+  PESERTA_UBAH: "Peserta diperbarui",
+  PESERTA_HAPUS: "Peserta dikeluarkan",
 } as const;
 export type AksiKegiatan = keyof typeof AKSI_KEGIATAN;
