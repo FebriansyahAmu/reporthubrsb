@@ -83,10 +83,29 @@ export function saring(items: readonly ItemResep[], obat: ReadonlyMap<number, Ob
       item: baris.length,
       resep: new Set(baris.map((i) => i.resep)).size,
       pasien: new Set(baris.map((i) => i.norm)).size,
+      tanpaDosis: baris.filter((i) => !dosisTertulis(i)).length,
       layanan,
       obat: [...zat].map(([id, item]) => ({ id, nama: namaZat(id), item })).sort((a, b) => b.item - a.item || a.nama.localeCompare(b.nama)),
     },
   };
+}
+
+/** Isian tanpa huruf atau angka yang berarti ("-", "-+", "0") sama dengan tidak diisi. */
+const berisi = (s: string) => /[a-z1-9]/i.test(s);
+const tanpaSpasi = (s: string) => s.toLowerCase().replace(/\s/g, "");
+
+/** Dosis persis seperti ditulis dokter; kosong bila tidak ditulis. Tidak pernah ditebak dari nama obatnya. */
+export const dosisTertulis = ({ dosis }: Pick<ItemResep, "dosis">): string => (berisi(dosis) ? dosis : "");
+
+/**
+ * "per 12 jam, Oral (habiskan)": frekuensi dan rute yang dipilih dokter, lalu keterangannya. Dokter
+ * sering mengetik ulang dosisnya di keterangan; yang sama tidak diulang.
+ */
+export function aturanPakai(i: Pick<ItemResep, "dosis" | "frekuensi" | "rute" | "keterangan">): string {
+  const pokok = [i.frekuensi, i.rute].filter(berisi).join(", ");
+  const ket = berisi(i.keterangan) && tanpaSpasi(i.keterangan) !== tanpaSpasi(i.dosis) ? i.keterangan.replace(/^\(([^()]*)\)$/, "$1") : "";
+  if (!pokok || !ket) return pokok || ket;
+  return /[()]/.test(ket) ? `${pokok}, ${ket}` : `${pokok} (${ket})`;
 }
 
 const hari = (waktu: string) => waktu.slice(0, 10);

@@ -40,6 +40,12 @@ export type ItemResep = {
   dpjp: number;
   jk: number;
   ruangan: string;
+  /** Teks bebas dokter apa adanya: "500 mg", "2x1", "-". */
+  dosis: string;
+  /** "per 12 jam" dan "Oral"; kosong bila tidak dipilih. */
+  frekuensi: string;
+  rute: string;
+  keterangan: string;
   statusResep: number;
   /** Item dihapus dari resep dan farmasi tidak menyerahkannya. */
   itemDihapus: boolean;
@@ -57,6 +63,9 @@ export type BarisPpra = {
   id: string;
   tanggal: string;
   obat: string;
+  /** Seperti ditulis dokter; kosong = tidak ditulis. */
+  dosis: string;
+  aturanPakai: string;
   pasien: string;
   norm: string;
   dpjp: string;
@@ -75,6 +84,8 @@ export type RingkasPpra = {
   item: number;
   resep: number;
   pasien: number;
+  /** Item yang dosisnya tidak ditulis dokter. */
+  tanpaDosis: number;
   /** Item per layanan (mengikuti saringan obat) dan per zat (mengikuti saringan layanan). */
   layanan: Record<LayananPpra | "semua", number>;
   obat: { id: string; nama: string; item: number }[];

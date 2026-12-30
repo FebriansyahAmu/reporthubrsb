@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ZAT, ZAT_LAIN } from "./ppra.constants";
-import { layananDari, nilaiObat, pilah, rawatInapPer, saring, susunKode } from "./ppra.hitung";
+import { aturanPakai, dosisTertulis, layananDari, nilaiObat, pilah, rawatInapPer, saring, susunKode } from "./ppra.hitung";
 import { ppraQuerySchema, simpanPetaObatSchema } from "./ppra.schema";
 import type { BarisKode, ItemResep, ObatSimgos } from "./ppra.types";
 
@@ -90,7 +90,7 @@ const OBAT = new Map(nilaiObat([obat("Cefixime 200 mg", "", { id: 1 }), obat("Me
 let urut = 0;
 const item = (x: Partial<ItemResep> = {}): ItemResep => ({
   id: String(++urut), resep: `R${urut}`, tanggal: "2026-11-03 09:15", barang: 1, nopen: "P1", norm: 1, dpjp: 1, jk: 3, ruangan: "Interna",
-  statusResep: 2, itemDihapus: false, kunjunganBatal: false, ...x,
+  dosis: "200 mg", frekuensi: "per 12 jam", rute: "Oral", keterangan: "", statusResep: 2, itemDihapus: false, kunjunganBatal: false, ...x,
 });
 
 describe("memilah item resep", () => {
@@ -131,6 +131,30 @@ describe("saringan & ringkasan", () => {
     expect(ringkas.obat.map((o) => [o.id, o.item])).toEqual([["meropenem", 1], ["sefiksim", 1]]);
   });
   it("jenis ruang di luar RJ/IGD/RI tidak dipaksakan", () => expect([1, 2, 3, 7].map(layananDari)).toEqual(["rj", "igd", "ri", null]));
+});
+
+describe("dosis & aturan pakai", () => {
+  it.each(["500 mg", "2x1", "1", "topikal", "0,5 ml", "½ tab"])("ditulis apa adanya: %s", (dosis) => expect(dosisTertulis({ dosis })).toBe(dosis));
+  it.each(["", "-", "--", "-+", ".", "0"])("dianggap tidak ditulis: '%s'", (dosis) => expect(dosisTertulis({ dosis })).toBe(""));
+
+  it.each<[Partial<ItemResep>, string]>([
+    [{}, "per 12 jam, Oral"],
+    [{ keterangan: "habiskan" }, "per 12 jam, Oral (habiskan)"],
+    [{ keterangan: "-" }, "per 12 jam, Oral"],
+    [{ keterangan: "(ST)" }, "per 12 jam, Oral (ST)"],
+    [{ keterangan: "sesudah makan (habiskan)" }, "per 12 jam, Oral, sesudah makan (habiskan)"],
+    [{ dosis: "1 x 2 gr", keterangan: "1x2 GR" }, "per 12 jam, Oral"],
+    [{ dosis: "-", keterangan: "2x200mg" }, "per 12 jam, Oral (2x200mg)"],
+    [{ frekuensi: "" }, "Oral"],
+    [{ frekuensi: "", rute: "", keterangan: "oles tipis" }, "oles tipis"],
+    [{ frekuensi: "", rute: "" }, ""],
+  ])("%j → %s", (x, hasil) => expect(aturanPakai(item(x))).toBe(hasil));
+
+  it("jumlah yang tidak ditulis mengikuti saringan", () => {
+    const items = [item({ dosis: "-", jk: 3 }), item({ dosis: "", jk: 2 }), item({ jk: 3 })];
+    expect(saring(items, OBAT, { layanan: "semua", obat: "" }).ringkas.tanpaDosis).toBe(2);
+    expect(saring(items, OBAT, { layanan: "ri", obat: "" }).ringkas.tanpaDosis).toBe(1);
+  });
 });
 
 describe("rawat inap", () => {
