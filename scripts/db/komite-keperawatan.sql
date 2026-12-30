@@ -383,3 +383,43 @@ CREATE TABLE IF NOT EXISTS komkep_disiplin (
   KEY idx_komkep_disiplin_tenaga (tenaga_id, tanggal),
   CONSTRAINT fk_komkep_disiplin_tenaga FOREIGN KEY (tenaga_id) REFERENCES komkep_tenaga(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Kebutuhan pelatihan. untuk: PERAWAT | BIDAN | KEDUANYA. prioritas: TINGGI | SEDANG |
+-- RENDAH, NULL = belum dinilai komite. nama_aktif (kolom turunan): satu nama aktif saja,
+-- tanpa membedakan huruf besar (collation). Riwayatnya di komkep_kegiatan_log (objek
+-- PELATIHAN dan PESERTA, objek_id = pelatihannya).
+CREATE TABLE IF NOT EXISTS komkep_pelatihan (
+  id          VARCHAR(30)  NOT NULL PRIMARY KEY,
+  nama        VARCHAR(200) NOT NULL,
+  untuk       VARCHAR(8)   NOT NULL,
+  prioritas   VARCHAR(8)   NULL,
+  keterangan  VARCHAR(500) NOT NULL DEFAULT '',
+  versi       INT          NOT NULL DEFAULT 1,
+  dihapus_at  DATETIME(3)  NULL,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  nama_aktif  VARCHAR(200) GENERATED ALWAYS AS (IF(dihapus_at IS NULL, nama, NULL)) VIRTUAL,
+  UNIQUE KEY uq_komkep_pelatihan_nama (nama_aktif)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Satu baris = satu orang di satu pelatihan pada satu tahun; pelatihan yang diulang = baris
+-- baru dengan tahun baru. tahun = rencananya selama belum dilatih, pelaksanaannya setelah
+-- SUDAH. status: BELUM | DIJADWALKAN | SUDAH | TIDAK_BERSEDIA. tahun_aktif (kolom turunan):
+-- satu baris aktif per pelatihan, orang, dan tahun.
+CREATE TABLE IF NOT EXISTS komkep_pelatihan_peserta (
+  id            VARCHAR(30)  NOT NULL PRIMARY KEY,
+  pelatihan_id  VARCHAR(30)  NOT NULL,
+  tenaga_id     VARCHAR(30)  NOT NULL,
+  tahun         SMALLINT     NOT NULL,
+  status        VARCHAR(16)  NOT NULL DEFAULT 'BELUM',
+  catatan       VARCHAR(300) NOT NULL DEFAULT '',
+  versi         INT          NOT NULL DEFAULT 1,
+  dihapus_at    DATETIME(3)  NULL,
+  created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  tahun_aktif   SMALLINT     GENERATED ALWAYS AS (IF(dihapus_at IS NULL, tahun, NULL)) VIRTUAL,
+  UNIQUE KEY uq_komkep_pelatihan_peserta_aktif (pelatihan_id, tenaga_id, tahun_aktif),
+  KEY idx_komkep_pelatihan_peserta_tenaga (tenaga_id),
+  CONSTRAINT fk_komkep_pelatihan_peserta_pelatihan FOREIGN KEY (pelatihan_id) REFERENCES komkep_pelatihan(id),
+  CONSTRAINT fk_komkep_pelatihan_peserta_tenaga FOREIGN KEY (tenaga_id) REFERENCES komkep_tenaga(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -126,7 +126,7 @@ export const tautanDaftar = (s: Partial<SaringTenaga>): string => {
   return q ? `${PATH_TENAGA}?${q}` : PATH_TENAGA;
 };
 
-const cocokUnit = (u: UnitRingkas | null, nilai: string) => u !== null && (u.id === nilai || u.kelompok === nilai);
+export const cocokUnit = (u: UnitRingkas | null, nilai: string) => u !== null && (u.id === nilai || u.kelompok === nilai);
 
 /** Orang yang masuk saringan unit ini hanya karena merangkap di sana. */
 export const hanyaMerangkap = (b: BarisTenaga, unit: string): boolean =>
@@ -207,7 +207,7 @@ export type OpsiUnit = { kelompok: string; opsi: { value: string; label: string 
  * Pilihan unit per kelompok, hanya yang ada orangnya. Kelompok berisi beberapa unit
  * mendapat pilihan "Semua …"; nilai pilihan kelompok = nama kelompoknya.
  */
-export function susunOpsiUnit(unit: readonly UnitRingkas[], baris: readonly BarisTenaga[]): OpsiUnit[] {
+export function susunOpsiUnit(unit: readonly UnitRingkas[], baris: readonly Pick<BarisTenaga, "unit" | "rangkap">[]): OpsiUnit[] {
   const dipakai = new Set(baris.flatMap((b) => [b.unit?.id, b.rangkap?.id]));
   const kelompok = Map.groupBy(
     unit.filter((u) => dipakai.has(u.id)),

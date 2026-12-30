@@ -45,7 +45,7 @@ export function DialogIsian({
   kunci?: boolean;
   /** Panel kiri; tampil bila dialognya cukup lebar. */
   samping?: ReactNode;
-  /** Keterangan di kiri tombol (hanya dialog `kunci`). */
+  /** Keterangan di kiri tombol. */
   info?: ReactNode;
   onTutup: () => void;
   className?: string;
@@ -181,7 +181,7 @@ export function DialogIsian({
                 </Button>
               </div>
             )}
-            {kunci && (
+            {(kunci || info) && (
               // Pesan dan `info` bergantian di tempat yang sama, jadi tombolnya tidak bergeser.
               <div className="flex min-h-7 w-full min-w-0 items-center @lg/dialog:mr-auto @lg/dialog:w-auto">
                 <p id={`${id}-tertahan`} role="status" data-uji="tertahan" className="font-medium">

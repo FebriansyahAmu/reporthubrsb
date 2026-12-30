@@ -20,7 +20,8 @@ import {
   type TemuanData,
 } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { IsianIzin, IsianTenaga } from "@/server/modules/komite-keperawatan/komkep.isian";
-import type { BolehDisiplin } from "@/server/modules/komite-keperawatan/komkep.jaga";
+import type { BolehDisiplin, BolehPelatihan } from "@/server/modules/komite-keperawatan/komkep.jaga";
+import type { PelatihanOrang } from "@/server/modules/komite-keperawatan/komkep.pelatihan.service";
 import type { BerkasIzin, DetailTenaga, IzinTenaga, ProsesTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { AlasanDialog } from "../AlasanDialog";
 import { LencanaDisiplin, LencanaStatus } from "../bagian";
@@ -29,6 +30,7 @@ import { PratinjauSip } from "../berkas/PratinjauSip";
 import { kirimBerkasSip } from "../berkas/useBerkas";
 import { PATH_TENAGA } from "../daftar/saring";
 import { BagianDisiplin, ID_DISIPLIN } from "../disiplin/BagianDisiplin";
+import { BagianPelatihan } from "../pelatihan/BagianPelatihan";
 import { PulihkanTombol } from "../PulihkanTombol";
 import { bulanPenuh, tanggalPanjang, waktuWita } from "../tampilan";
 import { TenagaDialog } from "../TenagaDialog";
@@ -54,7 +56,18 @@ type PropsBagian = { d: DetailTenaga; boleh: Boleh; buka: (t: Terbuka) => void }
 const urlApi = (id: string) => `/api/komite-keperawatan/tenaga/${id}`;
 
 /** Detail satu orang. Tata letak mengikuti lebar wadah, bukan lebar layar. */
-export function ProfilTenaga({ d, boleh, bolehDisiplin }: { d: DetailTenaga; boleh: Boleh; bolehDisiplin: BolehDisiplin }) {
+export function ProfilTenaga({
+  d,
+  boleh,
+  bolehDisiplin,
+  pelatihan,
+}: {
+  d: DetailTenaga;
+  boleh: Boleh;
+  bolehDisiplin: BolehDisiplin;
+  /** null = pembacanya bukan pemegang izin pelatihan. */
+  pelatihan: { data: PelatihanOrang; boleh: BolehPelatihan } | null;
+}) {
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
   const bagian: PropsBagian = { d, boleh, buka: setTerbuka };
   return (
@@ -87,6 +100,7 @@ export function ProfilTenaga({ d, boleh, bolehDisiplin }: { d: DetailTenaga; bol
         <div className="space-y-4">
           <StrSip {...bagian} />
           <Pengurusan {...bagian} />
+          {pelatihan && <BagianPelatihan d={d} data={pelatihan.data} boleh={pelatihan.boleh} />}
           {d.disiplin && (
             <BagianDisiplin
               d={d}

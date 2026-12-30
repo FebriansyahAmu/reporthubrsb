@@ -4,6 +4,7 @@
  */
 import { keTeksTanggal } from "./komkep.isian";
 import { BULAN_SINGKAT, catatanPelaksanaan, keTeksBulan, uraiBulan, type DataPelaksanaan } from "./komkep.proker.aturan";
+import { labelKolomPelatihan, labelNilaiPelatihan, type PerubahanPeserta } from "./komkep.pelatihan.isian";
 import { AKSI_KEGIATAN, CATATAN_PELAKSANAAN, JENIS_DOKUMEN, KELOMPOK_PROKER, type AksiKegiatan } from "./komkep.proker.constants";
 import { labelKolomRapat, labelNilaiRapat } from "./komkep.rapat.isian";
 import type { PerubahanTercatat } from "./komkep.riwayat";
@@ -99,14 +100,29 @@ export const labelNilaiKegiatan = (kolom: string, nilai: string): string => LABE
 
 const teks = (v: unknown): string => (typeof v === "string" ? v : "");
 
+type Ubah = [kolom: string, nilai: unknown][];
+const pasangan = (v: unknown): Ubah => (v && typeof v === "object" ? Object.entries(v) : []);
+
+/** Label kolom dan nilainya; beberapa kolom senama dengan kolom dokumen, tetapi artinya berbeda. */
+function pelabel(aksi: string): [(kolom: string) => string, (kolom: string, nilai: string) => string] {
+  if (aksi.startsWith("RAPAT_")) return [labelKolomRapat, labelNilaiRapat];
+  if (/^(PELATIHAN|PESERTA)_/.test(aksi)) return [labelKolomPelatihan, labelNilaiPelatihan];
+  return [labelKolomKegiatan, labelNilaiKegiatan];
+}
+
+/** Rincian PESERTA_UBAH: satu entri = orang-orang yang perubahannya sama. */
+const perubahanPeserta = (v: unknown): PerubahanPeserta[] =>
+  Array.isArray(v) ? v.filter((p): p is PerubahanPeserta => Array.isArray(p?.nama) && Boolean(p.ubah)) : [];
+
 /** Baris komkep_kegiatan_log → kalimat riwayat. Rincian lama atau asing tidak membuatnya gagal. */
 export function kalimatKegiatan(aksi: string, rincian: unknown): { aksi: string; keterangan: string; perubahan: PerubahanTercatat[] } {
   const r: Record<string, unknown> = rincian && typeof rincian === "object" ? { ...rincian } : {};
-  const ubah = r.ubah && typeof r.ubah === "object" ? Object.entries(r.ubah) : [];
   const bulan = teks(r.bulan);
-  // Beberapa kolom rapat senama dengan kolom dokumen, tetapi labelnya berbeda.
-  const rapat = aksi.startsWith("RAPAT_");
-  const [label, nilai] = rapat ? [labelKolomRapat, labelNilaiRapat] : [labelKolomKegiatan, labelNilaiKegiatan];
+  const [label, nilai] = pelabel(aksi);
+  const uraikan = (ubah: Ubah, nama: string[] = []) =>
+    ubah.flatMap(([kolom, v]) =>
+      Array.isArray(v) ? [{ kolom: nama.length ? `${label(kolom)} (${nama.join("; ")})` : label(kolom), lama: nilai(kolom, teks(v[0])), baru: nilai(kolom, teks(v[1])) }] : [],
+    );
   const keterangan = [
     teks(r.nama),
     teks(r.jenis) && `${labelNilaiKegiatan("jenis", teks(r.jenis))}: ${teks(r.judul)}`,
@@ -119,10 +135,6 @@ export function kalimatKegiatan(aksi: string, rincian: unknown): { aksi: string;
   return {
     aksi: AKSI_KEGIATAN[aksi as AksiKegiatan] ?? aksi,
     keterangan: [keterangan.join(", "), teks(r.alasan) && `Alasan: ${teks(r.alasan)}`].filter(Boolean).join(". "),
-    perubahan: ubah.flatMap(([kolom, v]) =>
-      Array.isArray(v)
-        ? [{ kolom: label(kolom), lama: nilai(kolom, teks(v[0])), baru: nilai(kolom, teks(v[1])) }]
-        : [],
-    ),
+    perubahan: [...uraikan(pasangan(r.ubah)), ...perubahanPeserta(r.peserta).flatMap((p) => uraikan(pasangan(p.ubah), p.nama))],
   };
 }

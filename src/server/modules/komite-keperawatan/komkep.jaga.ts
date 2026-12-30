@@ -10,7 +10,7 @@ import { buatPembatasLaju } from "@/server/lib/rate-limit";
 import { clientIp } from "@/server/lib/request";
 import { authorize, hasModule } from "@/server/rbac/guard";
 import type { ModuleAction } from "@/server/rbac/modules";
-import { MODUL_KOMKEP_DISIPLIN, MODUL_KOMKEP_KEGIATAN, MODUL_KOMKEP_TENAGA } from "./komkep.constants";
+import { MODUL_KOMKEP_DISIPLIN, MODUL_KOMKEP_KEGIATAN, MODUL_KOMKEP_PELATIHAN, MODUL_KOMKEP_TENAGA } from "./komkep.constants";
 
 /** Pelaku perubahan, untuk komkep_log & audit_log. */
 export type AktorKomkep = { id: string; nama: string; ip: string | null };
@@ -109,7 +109,20 @@ export const ruteUbah = <P = unknown>(
   modul: string,
   aksi: ModuleAction,
   kerja: (isi: unknown, aktor: AktorKomkep, params: P) => Promise<unknown>,
-) => rute<AktorKomkep, P>(() => authorize(modul, aksi), aktorKomkep, kerja);
+  maksByte?: number,
+) => rute<AktorKomkep, P>(() => authorize(modul, aksi), aktorKomkep, kerja, maksByte);
+
+export type BolehPelatihan = { buat: boolean; ubah: boolean; hapus: boolean };
+
+/** Yang boleh dilakukan pembaca kebutuhan pelatihan; tombolnya mengikuti ini. Izin melihatnya diperiksa pemanggil. */
+export async function bolehPelatihan(user: SessionUser): Promise<BolehPelatihan> {
+  const [buat, ubah, hapus] = await Promise.all([
+    hasModule(user, MODUL_KOMKEP_PELATIHAN, "create"),
+    hasModule(user, MODUL_KOMKEP_PELATIHAN, "update"),
+    hasModule(user, MODUL_KOMKEP_PELATIHAN, "delete"),
+  ]);
+  return { buat, ubah, hapus };
+}
 
 /**
  * Tindakan disiplin: izinnya hanya bekerja bersama izin melihat data tenaga (PRD Laporan §9),

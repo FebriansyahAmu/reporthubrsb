@@ -836,6 +836,7 @@ model KomkepTenaga {
   rapat       KomkepRapatPeserta[]
   tindak      KomkepRapatTindak[]
   disiplin    KomkepDisiplin[]
+  pelatihan   KomkepPelatihanPeserta[]
 
   @@index([nama], map: "idx_komkep_tenaga_nama")
   @@index([unitId], map: "idx_komkep_tenaga_unit")
@@ -1192,6 +1193,49 @@ model KomkepDisiplin {
 
   @@index([tenagaId, tanggal], map: "idx_komkep_disiplin_tenaga")
   @@map("komkep_disiplin")
+}
+
+/// Kebutuhan pelatihan perawat & bidan. Kode: komkep.pelatihan.constants.ts.
+model KomkepPelatihan {
+  id         String    @id @db.VarChar(30)
+  nama       String    @db.VarChar(200)
+  /// PERAWAT | BIDAN | KEDUANYA
+  untuk      String    @db.VarChar(8)
+  /// TINGGI | SEDANG | RENDAH; null = belum dinilai komite.
+  prioritas  String?   @db.VarChar(8)
+  keterangan String    @default("") @db.VarChar(500)
+  versi      Int       @default(1)
+  dihapusAt  DateTime? @map("dihapus_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  peserta KomkepPelatihanPeserta[]
+
+  // Nama unik untuk yang belum dihapus: kolom turunan nama_aktif di DDL.
+  @@map("komkep_pelatihan")
+}
+
+/// Satu orang di satu pelatihan pada satu tahun.
+model KomkepPelatihanPeserta {
+  id          String    @id @db.VarChar(30)
+  pelatihanId String    @map("pelatihan_id") @db.VarChar(30)
+  tenagaId    String    @map("tenaga_id") @db.VarChar(30)
+  /// Tahun rencananya; setelah SUDAH, tahun pelaksanaannya.
+  tahun       Int       @db.SmallInt
+  /// BELUM | DIJADWALKAN | SUDAH | TIDAK_BERSEDIA
+  status      String    @default("BELUM") @db.VarChar(16)
+  catatan     String    @default("") @db.VarChar(300)
+  versi       Int       @default(1)
+  dihapusAt   DateTime? @map("dihapus_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  pelatihan KomkepPelatihan @relation(fields: [pelatihanId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_pelatihan_peserta_pelatihan")
+  tenaga    KomkepTenaga    @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_pelatihan_peserta_tenaga")
+
+  // Unik (pelatihan, orang, tahun) untuk yang belum dihapus: kolom turunan tahun_aktif di DDL.
+  @@index([tenagaId], map: "idx_komkep_pelatihan_peserta_tenaga")
+  @@map("komkep_pelatihan_peserta")
 }
 
 // ============================================================================

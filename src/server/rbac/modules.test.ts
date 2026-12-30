@@ -97,6 +97,12 @@ describe("katalog modul RBAC", () => {
     expect(isValidModuleAction("komite-keperawatan.disiplin", "print")).toBe(true);
   });
 
+  it("Komite Keperawatan: kebutuhan pelatihan izin tersendiri", () => {
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/pelatihan")).toBe("komite-keperawatan.pelatihan");
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/pelatihan/peserta/abc/hapus")).toBe("komite-keperawatan.pelatihan");
+    expect(isValidModuleAction("komite-keperawatan.pelatihan", "delete")).toBe(true);
+  });
+
   it("Komite Keperawatan: tindakan disiplin tidak terbuka lewat izin data tenaga", () => {
     expect(moduleKeyForApiPath("/api/komite-keperawatan/disiplin")).toBe("komite-keperawatan.disiplin");
     expect(moduleKeyForApiPath("/api/komite-keperawatan/disiplin/abc/cabut")).toBe("komite-keperawatan.disiplin");

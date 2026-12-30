@@ -27,7 +27,9 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & { showCloseButton?: boolean }) {
   return (
     <DialogPrimitive.Portal>
+      {/* forceRender: dialog yang dibuka dari dalam panel juga meredupkan panel itu. */}
       <DialogPrimitive.Backdrop
+        forceRender
         data-slot="dialog-overlay"
         className="fixed inset-0 isolate z-50 bg-foreground/30 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
       />

@@ -23,6 +23,7 @@ import {
   FileStack,
   Fingerprint,
   FolderCheck,
+  GraduationCap,
   HandCoins,
   HeartPulse,
   History,
@@ -57,6 +58,7 @@ import {
   MODUL_KOMKEP,
   MODUL_KOMKEP_DISIPLIN,
   MODUL_KOMKEP_KEGIATAN,
+  MODUL_KOMKEP_PELATIHAN,
   MODUL_KOMKEP_PENGATURAN,
   MODUL_KOMKEP_TENAGA,
 } from "@/server/modules/komite-keperawatan/komkep.constants";
@@ -492,6 +494,17 @@ export const MODULES: readonly AppModule[] = [
     apiPrefixes: ["/api/komite-keperawatan/tenaga"],
     actions: ["view", "create", "update", "delete", "print"],
     order: 89.4,
+  },
+  {
+    key: MODUL_KOMKEP_PELATIHAN,
+    group: "Komite Keperawatan",
+    label: "Kebutuhan Pelatihan",
+    description: "Pelatihan yang dibutuhkan, prioritasnya, dan siapa yang sudah atau belum dilatih (nama, profesi & unit saja)",
+    icon: GraduationCap,
+    navHref: "/komite-keperawatan/pelatihan",
+    apiPrefixes: ["/api/komite-keperawatan/pelatihan"],
+    actions: ["view", "create", "update", "delete"],
+    order: 89.42,
   },
   {
     key: MODUL_KOMKEP_KEGIATAN,
