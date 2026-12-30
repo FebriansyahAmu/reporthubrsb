@@ -26,6 +26,13 @@ const PILIH_KREDENSIAL = {
 
 type BarisKredensial = Prisma.KomkepTenagaGetPayload<{ select: typeof PILIH_KREDENSIAL }>;
 
+const keIzin = (i: BarisKredensial["izin"][number]): IzinRingkas => ({
+  jenis: i.jenis as IzinRingkas["jenis"],
+  nomor: i.nomor,
+  terbit: keIso(i.tanggalTerbit),
+  sampai: keIso(i.berlakuSampai),
+});
+
 /** Baris DB → masukan aturan. Kode enum dijamin Zod/pemeriksa impor saat menulis. */
 const keKredensial = (b: BarisKredensial): DataKredensial => ({
   nip: b.nip,
@@ -35,12 +42,7 @@ const keKredensial = (b: BarisKredensial): DataKredensial => ({
   statusKerja: b.statusKerja as DataKredensial["statusKerja"],
   unit: b.unit,
   unitRangkap: b.unitRangkap,
-  izin: b.izin.map((i) => ({
-    jenis: i.jenis as IzinRingkas["jenis"],
-    nomor: i.nomor,
-    terbit: keIso(i.tanggalTerbit),
-    sampai: keIso(i.berlakuSampai),
-  })),
+  izin: b.izin.map(keIzin),
   hentiSip: b.disiplin.map((t) => ({ sebab: t.henti as HentiSip["sebab"], mulai: keIso(t.tanggal)! })),
   prosesBerjalan: b.proses.length > 0,
 });
@@ -57,15 +59,56 @@ const PILIH_DASBOR = {
   unit: PILIH_UNIT,
 } satisfies Prisma.KomkepTenagaSelect;
 
-/** Masukan dashboard: kredensial + kepegawaian & jabatan; nama hanya dipakai bila pembaca boleh. */
+/** Diurutkan menurut namanya sendiri, tanpa gelar depannya. */
+const URUT_NAMA = [{ nama: "asc" }, { id: "asc" }] satisfies Prisma.KomkepTenagaOrderByWithRelationInput[];
+
+/** Masukan dashboard: kredensial + kepegawaian & jabatan; nama hanya dipakai bila pembaca boleh. Urut nama. */
 export async function bacaDasbor(): Promise<DataDasbor[]> {
-  const baris = await getAppDb().komkepTenaga.findMany({ where: { dihapusAt: null }, select: PILIH_DASBOR });
+  const baris = await getAppDb().komkepTenaga.findMany({ where: { dihapusAt: null }, orderBy: URUT_NAMA, select: PILIH_DASBOR });
   return baris.map((b) => ({
     ...keKredensial(b),
     kepegawaian: b.kepegawaian as DataDasbor["kepegawaian"],
     jabatan: b.jabatan,
     orang: { id: b.id, nama: namaLengkap(b), unit: b.unit?.nama ?? null },
   }));
+}
+
+/** Yang tidak ikut disalin tiap akhir tahun: nama, SIP, dan penghentiannya, lengkap dengan tanggalnya. */
+export type SepanjangWaktu = {
+  nama: string;
+  nip: string | null;
+  gelarBelakang: string;
+  izin: IzinRingkas[];
+  /** `selesai` = saat tindakannya ditandai selesai; null = masih berjalan. */
+  henti: (HentiSip & { selesai: Date | null })[];
+};
+
+/** Menurut ID orang dan urut nama, termasuk yang sudah dihapus: tahun lalu ia bisa saja masih bertugas. */
+export async function bacaSepanjangWaktu(): Promise<Map<string, SepanjangWaktu>> {
+  const baris = await getAppDb().komkepTenaga.findMany({
+    orderBy: URUT_NAMA,
+    select: {
+      id: true,
+      gelarDepan: true,
+      nama: true,
+      gelarBelakang: true,
+      nip: true,
+      izin: PILIH_KREDENSIAL.izin,
+      disiplin: { where: { dihapusAt: null, henti: { not: "" } }, select: { henti: true, tanggal: true, selesaiAt: true } },
+    },
+  });
+  return new Map(
+    baris.map((b) => [
+      b.id,
+      {
+        nama: namaLengkap(b),
+        nip: b.nip,
+        gelarBelakang: b.gelarBelakang,
+        izin: b.izin.map(keIzin),
+        henti: b.disiplin.map((t) => ({ sebab: t.henti as HentiSip["sebab"], mulai: keIso(t.tanggal)!, selesai: t.selesaiAt })),
+      },
+    ]),
+  );
 }
 
 const PILIH_DAFTAR = {
@@ -84,7 +127,7 @@ const PILIH_DAFTAR = {
 export async function bacaDaftar() {
   const baris = await getAppDb().komkepTenaga.findMany({
     where: { dihapusAt: null },
-    orderBy: [{ nama: "asc" }, { id: "asc" }],
+    orderBy: URUT_NAMA,
     select: PILIH_DAFTAR,
   });
   return baris.map((b) => ({ ...b, kredensial: keKredensial(b) }));

@@ -267,6 +267,15 @@ CREATE TABLE IF NOT EXISTS komkep_posisi (
   dibuat_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Pengaturan modul, satu baris per kunci. PENANDATANGAN = nama dan NIP ketua komite serta
+-- direktur di laporan tahunan. Riwayat perubahannya di komkep_log (tenaga_id NULL).
+CREATE TABLE IF NOT EXISTS komkep_pengaturan (
+  kunci       VARCHAR(40)  NOT NULL PRIMARY KEY,
+  nilai       JSON         NOT NULL,
+  versi       INT          NOT NULL DEFAULT 1,
+  updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================================
 -- Rapat (docs/PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md §8 & §10). Keadaan
 -- rapat dan tindak lanjut TIDAK disimpan — dihitung (komkep.rapat.aturan.ts).

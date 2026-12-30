@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| Versi | 0.5, 29 Desember 2026. Formulir Tindakan disiplin (§7) disederhanakan menjadi dua isian atas permintaan pengguna, dan orang yang tindakannya belum selesai disorot. Jalur, tingkat, kategori, masa berlaku, dan penetap tidak lagi dicatat terpisah. |
+| Versi | 0.6, 30 Desember 2026. Laporan tahunan (§6) dibuat. Isi, izin unduhan, dan tampilan tahun sebelum 2026 disesuaikan dengan hasilnya. |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Induk | [PRD Modul Komite Keperawatan](PRD_Modul_Komite_Keperawatan.md). Dokumen ini menambah tahap T8, T9, dan T10. |
 | Pasangan | [PRD Program Kerja dan Dokumen](PRD_Komite_Keperawatan_Program_Kerja.md), tahap T7 |
 | Halaman | `/komite-keperawatan/laporan`, `/komite-keperawatan/rapat`, dan tambahan di `/komite-keperawatan/tenaga` |
 | Data | Database `reporthub` (7 tabel baru `komkep_*` di sini, 5 lainnya di PRD Program Kerja) dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
-| Status | **T8 Rapat dan T9 Tindakan disiplin selesai dibuat dan diuji.** T8 sudah digabung ke `main`; T9 belum dirilis. K6 sudah diputuskan; K5 perlu dijawab sebelum izin disiplin diberikan ([§14](#14-keputusan-yang-dibutuhkan)). T10 belum dikerjakan. |
+| Status | **T8, T9, dan T10 selesai dibuat.** T8 dan T9 sudah digabung ke `main`, T10 di `feat/komkep-laporan`. Ketiganya belum dirilis. K5 perlu dijawab sebelum izin disiplin diberikan ([§14](#14-keputusan-yang-dibutuhkan)). |
 
 Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–13 untuk pengembang.
 
@@ -178,18 +178,18 @@ flowchart TD
 
 | Langkah | Pengguna | Aplikasi |
 | --- | --- | --- |
-| 1 | Membuka **Laporan** | Menampilkan tahun berjalan |
+| 1 | Membuka **Laporan** | Menampilkan tahun berjalan. Pilihan tahunnya mulai dari SIP atau rapat paling awal yang tercatat, paling jauh 10 tahun ke belakang |
 | 2 | Memilih tahun, lalu profesi atau unit bila perlu | Menghitung ulang. Pilihan tersimpan di alamat halaman sehingga bisa dibagikan |
-| 3 | Memeriksa isi laporan | Setiap angka bisa ditelusuri ke daftar tenaga atau rapatnya |
+| 3 | Memeriksa isi laporan | Pada tahun berjalan, angka SIP dan data yang perlu dilengkapi bertautan ke Daftar Tenaga bagi yang berhak membukanya |
 | 4 | Menekan **Unduh** dan memilih Excel atau PDF | Menyertakan saringan, waktu pembuatan, dan nama pembuatnya |
-| 5 | Mencentang **Sertakan lampiran nama** bila perlu | Hanya tampil bagi yang berhak. Bawaannya tidak dicentang |
+| 5 | Sebelum mengunduh, mencentang **Lampiran nama** atau melepas **Bagian disiplin** bila perlu | Masing-masing hanya tampil bagi yang berhak. Bawaannya: tanpa nama, dengan bagian disiplin |
 
 ### 6.2 Tampilan
 
 ```
 ┌ Laporan tahunan ──────────────────────────────── [Unduh ▾] ─┐
 │ [ Tahun: 2026 ▾ ] [ Profesi ▾ ] [ Unit ▾ ]                  │
-│ Sementara: tahun belum berakhir. Dihitung s.d. 27 Des 2026. │
+│ Sementara: tahun belum berakhir. Dihitung s.d. 30 Des 2026. │
 ├──────────────┬──────────────┬──────────────┬────────────────┤
 │ Tenaga       │ Kepatuhan SIP│ SIP terbit   │ Rapat selesai  │
 ├──────────────┴──────────────┴──────────────┴────────────────┤
@@ -208,32 +208,37 @@ flowchart TD
 
 | Angka | Cara menghitung |
 | --- | --- |
-| Tenaga | Orang yang tercatat pada tanggal posisi, tanpa yang dihapus, pindah, pensiun, atau berhenti |
+| Tenaga | Orang yang tercatat pada tanggal posisi, tanpa yang dihapus, pindah, pensiun, atau berhenti. Jumlah yang pindah, pensiun, atau berhenti disebut terpisah. |
 | Kepatuhan SIP | SIP yang berlaku pada tanggal posisi ÷ tenaga yang bertugas. Aturannya sama dengan dashboard. |
 | SIP terbit | SIP dengan tanggal terbit di tahun itu |
 | SIP berakhir | SIP dengan tanggal akhir di tahun itu, dipecah: sudah diperpanjang dan belum |
 | Tindakan disiplin | Tindakan yang dicatat di tahun itu, tanpa yang dihapus. Jumlah orang dan jumlah tindakan ditulis terpisah. |
 | Rapat selesai | Rapat bertanggal di tahun itu yang hasilnya sudah ditetapkan, dibandingkan dengan semua yang dijadwalkan dan tidak dibatalkan |
-| Kehadiran | Peserta hadir ÷ peserta diundang pada rapat selesai. Rapat yang kehadirannya tidak diisi tidak ikut dihitung, dan jumlahnya disebut. |
+| Kehadiran | Peserta hadir ÷ peserta diundang pada rapat selesai. Rapat yang kehadirannya belum ditandai lengkap tidak ikut dihitung, dan jumlahnya disebut. |
 | Tindak lanjut tuntas | Tindak lanjut selesai ÷ semua tindak lanjut dari rapat tahun itu |
 | Capaian program kerja | Jadwal terlaksana ÷ seluruh jadwal tahun itu, per subkomite, dibandingkan target 80%. Yang belum dilaksanakan disebut beserta hambatannya ([PRD Program Kerja §5.4](PRD_Komite_Keperawatan_Program_Kerja.md#54-cara-menghitung-capaian)). |
+
+Saringan profesi dan unit berlaku untuk tenaga, SIP, dan data yang perlu dilengkapi. Disiplin, rapat, dan program kerja selalu untuk seluruh komite, dan laporan menyebutkannya saat saringan terpasang.
 
 **Posisi akhir tahun**
 
 - SIP dihitung dari tanggalnya. SIP yang terbit Desember tetapi baru dicatat Januari tetap masuk ke tahun yang benar.
 - Unit, profesi, kepegawaian, dan status kerja hanya tersimpan dalam keadaan terkini. Karena itu, tepat sebelum **perubahan pertama di tahun baru**, aplikasi menyimpan salinan keadaan 31 Desember. Selama belum ada perubahan, keadaan sekarang memang sama dengan 31 Desember, jadi tidak diperlukan penjadwal otomatis.
-- Untuk tahun sebelum 2026, bagian yang butuh posisi akhir tahun menampilkan "Tidak tersedia, data mulai dicatat 17 Desember 2026", bukan angka nol.
+- Bila salinan itu gagal tersimpan padahal datanya sudah berubah, laporan memakai keadaan terkini dan mengatakannya di bagian atas, juga di unduhannya.
+- Untuk tahun sebelum 2026, bagian yang butuh posisi akhir tahun tidak ditampilkan. Satu pemberitahuan di atas menjelaskan sebabnya, dan saringan unit tidak ditawarkan. Di unduhan tabelnya tetap ada, berisi "Tidak tersedia, data mulai dicatat 17 Desember 2026", bukan angka nol.
 
 ### 6.4 Berkas unduhan
 
 | | Excel | PDF |
 | --- | --- | --- |
 | Untuk | Diolah lagi, diperiksa barisnya | Diserahkan ke direktur, bukti akreditasi |
-| Isi | Lembar Ringkasan, Tenaga, SIP terbit, SIP berakhir, Rapat, Tindak lanjut, Program kerja, Disiplin | Kop, ringkasan, tabel tiap bagian, cara menghitung, tanda tangan ketua komite dan direktur |
-| Nama orang | Hanya bila lampiran nama dicentang | Sama |
-| Bagian disiplin | Hanya untuk pemegang izin disiplin | Sama. Tanpa izin, bagian itu tidak ada, dan laporan menyebut "Bagian disiplin tidak disertakan". |
+| Isi | Satu lembar per tabel: Ringkasan, Tenaga, Kepatuhan SIP, SIP per bulan, Disiplin, Rapat per bulan, Daftar rapat, Tindak lanjut, Program kerja, Belum dilaksanakan, Data perlu dilengkapi, Cara menghitung | Kop, tabel yang sama, lalu tanda tangan |
+| Lampiran nama (bila dicentang) | Lembar Lampiran tenaga, SIP terbit, dan SIP berakhir; kolom Penanggung jawab di Tindak lanjut. NIP tidak pernah ikut. | Sama |
+| Bagian disiplin | Jumlah tindakan dan orang menurut tindakan, tanpa nama dan tanpa unit. Hanya untuk pemegang izinnya, dan boleh ditinggalkan. | Sama |
 
-Nama penandatangan diisi sekali di **Pengaturan**.
+- Bagian yang tidak disertakan disebut di bagian atas laporan, misalnya "Bagian disiplin tidak disertakan".
+- Unduhan beredar lebih luas daripada layarnya. Karena itu judul dan tindak lanjut **rapat terbatas** ditulis "Rapat terbatas", dan hambatan kegiatan **kasus etik** ditulis "Terbatas", juga bagi pemegang izin disiplin.
+- Penandatangan: ketua komite ("Dibuat oleh") dan direktur ("Mengetahui"). Nama dan NIP keduanya diisi sekali di **Pengaturan**. Sebelum diisi, PDF menyediakan garis kosong.
 
 ---
 
@@ -433,9 +438,11 @@ Dashboard mendapat satu kartu: rapat terdekat, rapat yang perlu hasil, dan tinda
 | --- | --- | --- |
 | `komite-keperawatan` (sudah ada) | view, print | Ditambah: halaman Laporan (view) dan unduhannya (print), tanpa nama |
 | `komite-keperawatan.tenaga` (sudah ada) | view, create, update, delete, print | Ditambah: lampiran nama di laporan (print) |
-| `komite-keperawatan.disiplin` (**baru**) | view, create, update, delete, print | Kolom, saringan, catatan, dan surat keputusan disiplin; bagian disiplin di laporan (print); rapat terbatas |
-| `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete, print | Program kerja, rapat, dan dokumen ([PRD Program Kerja §9](PRD_Komite_Keperawatan_Program_Kerja.md#9-hak-akses)); cetak notula dan daftar hadir (print) |
-| `komite-keperawatan.pengaturan` (sudah ada) | view, update | Ditambah: nama penandatangan laporan |
+| `komite-keperawatan.disiplin` (**baru**) | view, create, update, delete, print | Kolom, saringan, catatan, dan surat keputusan disiplin; bagian disiplin di laporan (view) dan di unduhannya (print); rapat terbatas |
+| `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete, print | Program kerja, rapat, dan dokumen ([PRD Program Kerja §9](PRD_Komite_Keperawatan_Program_Kerja.md#9-hak-akses)), termasuk bagiannya di laporan; cetak notula dan daftar hadir, dan bagian itu di unduhan laporan (print) |
+| `komite-keperawatan.pengaturan` (sudah ada) | view, update | Ditambah: nama dan NIP penandatangan laporan |
+
+Laporan hanya memuat bagian yang izinnya dipegang pembacanya, dan unduhannya hanya bagian yang izin **cetaknya** juga dipegang.
 
 Contoh pembagian (keputusan akhirnya di K5):
 
@@ -454,7 +461,7 @@ Contoh pembagian (keputusan akhirnya di K5):
 3. Tanpa izin, server tidak mengirim catatan disiplin sama sekali, termasuk keterangan bahwa ada yang disembunyikan. Satu-satunya yang terlihat adalah akibatnya pada SIP (§7.5 butir 4).
 4. **Riwayat perubahan** di halaman detail sekarang menampilkan semua catatan. Catatan disiplin harus dikecualikan bagi yang tidak berizin.
 5. Laporan tidak pernah memecah angka disiplin per unit, karena di unit kecil angka 1 sudah menunjuk orangnya.
-6. Melihat surat keputusan dan mengekspor data disiplin dicatat di `audit_log`: siapa dan kapan, tanpa isinya. Semua catatan audit disiplin memakai ID tindakannya, bukan ID orangnya, karena pembaca `audit_log` lebih banyak daripada pemegang izin.
+6. Melihat surat keputusan dan mengunduh laporan dicatat di `audit_log`: siapa, kapan, dan apakah memuat nama atau bagian disiplin, tanpa isinya. Bila pencatatannya gagal, laporannya tidak diberikan. Semua catatan audit disiplin memakai ID tindakannya, bukan ID orangnya, karena pembaca `audit_log` lebih banyak daripada pemegang izin.
 7. Berkas hanya dilayani lewat API berizin dan tidak disimpan cache, sama seperti berkas SIP. Surat keputusan disiplin **tidak tampil di halaman Dokumen**, juga bagi pemegang izin disiplin: halaman itu tidak mensyaratkan izin data tenaga.
 
 ---
@@ -516,7 +523,10 @@ src/server/modules/komite-keperawatan/
   komkep.rapat.pdf.ts, komkep.rapat.cetak.ts   notula dan daftar hadir
   komkep.dokumen.service.ts    unggah dan baca berkas (dibuat di T7, dipakai bersama)
   komkep.laporan.ts            angka laporan (murni, diuji unit)
-  komkep.laporan.dokumen.ts    isi bersama Excel dan PDF
+  komkep.laporan.service.ts    baca bahan laporan menurut izin pembacanya
+  komkep.laporan.dokumen.ts    tabel bersama Excel dan PDF, dengan penyamaran untuk unduhan (murni, diuji unit)
+  komkep.laporan.ekspor.ts     susun Excel dan PDF, catat audit
+  komkep.pengaturan.ts         baca dan simpan penandatangan
   komkep.posisi.ts             simpan dan baca posisi 31 Desember
 ```
 
@@ -524,7 +534,8 @@ src/server/modules/komite-keperawatan/
 
 | Metode dan alamat (di bawah `/api/komite-keperawatan`) | Izin |
 | --- | --- |
-| `GET /laporan/ekspor?tahun=&profesi=&unit=&format=xlsx\|pdf&nama=1` | `komite-keperawatan` print; `nama=1` juga perlu `.tenaga` print |
+| `GET /laporan/ekspor?tahun=&profesi=&unit=&format=xlsx\|pdf&nama=1&disiplin=0` | `komite-keperawatan` print. `nama=1` tanpa `.tenaga` print ditolak. Rapat dan program kerja ikut dengan `.kegiatan` print; disiplin ikut dengan `.disiplin` print, kecuali `disiplin=0` |
+| `PATCH /pengaturan/penandatangan` | `.pengaturan` update |
 | `POST /disiplin`, `PATCH /disiplin/[id]` | `.disiplin` create, update |
 | `POST /disiplin/[id]/selesai`, `/lanjutkan` | `.disiplin` update |
 | `POST /disiplin/[id]/hapus`, `/pulihkan` | `.disiplin` delete |
@@ -542,7 +553,7 @@ Semua alamat disiplin juga mensyaratkan `.disiplin` view dan `.tenaga` view.
 **Yang perlu diperhatikan saat mengerjakan**
 
 - Izin API ditentukan dari awalan alamat. Alamat disiplin **tidak boleh** berada di bawah `/tenaga/`, karena akan terbaca sebagai izin data tenaga.
-- Penyimpanan posisi 31 Desember dipasang di dua jalur tulis yang ada: `jalankan()` di `komkep.ubah.service.ts`, dan transaksi impor di `komkep.impor.service.ts`. Kunci utama `tahun` mencegah tersimpan dua kali.
+- Penyimpanan posisi 31 Desember dipasang di dua jalur tulis yang ada: `jalankan()` di `komkep.transaksi.ts`, dan transaksi impor di `komkep.impor.service.ts`. Kunci utama `tahun` mencegah tersimpan dua kali.
 - `hitungStatus()` sudah menerima tanggal sebagai masukan, jadi bisa dipakai untuk 31 Desember. SIP yang terbit setelah tanggal itu harus disaring dulu.
 - `hitungStatus()` mendapat masukan baru untuk SIP yang dihentikan (§7.5), dan status "SIP tidak berlaku" ikut tampil di tab status, dashboard, serta presentasi.
 - `MAKS_BODY` di `komkep.jaga.ts` sekarang 16 KB. Itu cukup untuk formulir tenaga, tetapi kurang untuk notula, jadi rute hasil rapat perlu batas sendiri.
@@ -560,7 +571,7 @@ Tiap tahap dikerjakan di branch sendiri dan berhenti untuk diperiksa sebelum lan
 | **T7** Program kerja dan dokumen | `feat/komkep-program-kerja` | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md), izin, dan penyimpanan posisi akhir tahun (§6.3) | K12 |
 | **T8** Rapat (selesai dibuat) | `feat/komkep-rapat` | Jadwal, peserta, hasil, tindak lanjut, dokumen, hubungan ke program kerja, cetak notula dan daftar hadir, kartu dashboard | T7, K10 |
 | **T9** Disiplin (selesai dibuat) | `feat/komkep-disiplin` | Catatan dan surat keputusan, sorotan, kolom, dan saringan, hubungan dengan SIP | T7, K5, K6 |
-| **T10** Laporan | `feat/komkep-laporan` | Halaman laporan, Excel, PDF, penandatangan | T7–T9, K11 |
+| **T10** Laporan (selesai dibuat) | `feat/komkep-laporan` | Halaman laporan, Excel, PDF, penandatangan | T7–T9, K11 |
 
 Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya diambil dari ketiga tahap lainnya (K13).
 
@@ -569,6 +580,8 @@ Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya
 **Saat rilis tiap tahap:** jalankan `docker compose run --rm migrate scripts/db/migrate-komite-keperawatan.mjs`, lalu berikan izin `.kegiatan` (T7) dan `.disiplin` (K5) ke peran yang disepakati. Folder berkas (`STORAGE_DIR`) perlu ikut dalam pencadangan karena surat keputusan dan notula tersimpan di sana.
 
 **Khusus T9:** migrasinya harus jalan **sebelum** kode barunya dipasang. Daftar tenaga, detail, dashboard, dan presentasi membaca `komkep_disiplin` untuk menilai SIP, jadi semuanya gagal terbuka selama tabelnya belum ada. Migrasinya hanya membuat tabel yang belum ada: database yang sempat memuat `komkep_disiplin` bentuk lama (28 Desember 2026) perlu menghapus tabel kosong itu dulu. Periksa juga peran yang sudah memegang `.disiplin` sejak T7: bila peran itu juga memegang `.tenaga`, orangnya langsung melihat tindakan disiplin.
+
+**Khusus T10:** migrasinya membuat `komkep_pengaturan`. Selama tabel itu belum ada, laporan tetap terbuka dan terunduh dengan garis tanda tangan kosong; hanya nama penandatangan yang belum bisa disimpan. Sesudahnya, isi penandatangan di **Pengaturan**, lalu beri izin cetak `.disiplin` ke peran yang boleh mengunduh bagian disiplin. Pemegang `komite-keperawatan` view langsung melihat halaman Laporan.
 
 ---
 
@@ -579,7 +592,7 @@ Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya
 1. Angka tahun berjalan sama dengan dashboard dan daftar tenaga pada hari yang sama, untuk setiap saringan.
 2. Setelah posisi tersimpan, memindahkan orang ke unit lain tidak mengubah laporan tahun lalu.
 3. SIP yang terbit Desember dan dicatat Januari masuk ke tahun terbitnya.
-4. Tahun sebelum 2026 menampilkan "Tidak tersedia" untuk unit dan jumlah tenaga, bukan nol.
+4. Tahun sebelum 2026 menyebut jumlah tenaga, unit, dan kepatuhan SIP tidak tersedia, bukan nol.
 5. Angka di layar, Excel, dan PDF sama. PDF tetap rapi untuk 0 dan 200 baris.
 
 **Disiplin**
@@ -604,7 +617,7 @@ Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya
 
 ## 14. Keputusan yang dibutuhkan
 
-Nomornya melanjutkan PRD induk, dan K14–K20 ada di [PRD Program Kerja §14](PRD_Komite_Keperawatan_Program_Kerja.md#14-keputusan-yang-dibutuhkan). **K12 perlu dijawab sebelum T7 dimulai, dan K5 sebelum izin disiplin diberikan ke peran mana pun.** K6 sudah diputuskan. Yang lain memakai usulan sampai ada jawaban.
+Nomornya melanjutkan PRD induk, dan K14–K20 ada di [PRD Program Kerja §14](PRD_Komite_Keperawatan_Program_Kerja.md#14-keputusan-yang-dibutuhkan). **K12 perlu dijawab sebelum T7 dimulai, dan K5 sebelum izin disiplin diberikan ke peran mana pun.** K6 dan K11 sudah diputuskan. Yang lain memakai usulan sampai ada jawaban.
 
 | # | Pertanyaan | Usulan | Yang menjawab |
 | --- | --- | --- | --- |
@@ -614,7 +627,7 @@ Nomornya melanjutkan PRD induk, dan K14–K20 ada di [PRD Program Kerja §14](PR
 | K8 | Apakah saran tindakan (§7.3) sesuai peraturan internal RSUD? | Pakai daftar di dokumen ini. Tindakan lain tetap bisa diketik. | Subkomite Etik dan Disiplin |
 | K9 | Sampai kapan tindakan yang sudah selesai ditampilkan? | Selalu terlihat oleh pemegang izin dan tidak dihapus otomatis | Ketua komite, kepegawaian |
 | K10 | Apa saja jenis rapat, dan berapa batas kuorumnya? | Lima jenis di §8.4; kuorum lebih dari separuh | Ketua komite |
-| K11 | Siapa penandatangan laporan? | Ketua komite dan direktur | Ketua komite |
+| K11 (diputuskan) | Siapa penandatangan laporan? | **Ketua komite dan direktur** (30 Desember 2026). | Pemilik aplikasi |
 | **K12** | Boleh menambah 12 tabel `komkep_*` di `reporthub` (7 di dokumen ini, 5 di PRD Program Kerja)? | Ya. Tabel lain dan SIMGOS tidak disentuh. | Pemilik aplikasi |
 | K13 | Bagaimana urutan pengerjaannya? | Program kerja, rapat, disiplin, lalu laporan. Bila laporan 2026 mendesak, bagian tenaga dan SIP bisa didahulukan. | Pemilik aplikasi |
 

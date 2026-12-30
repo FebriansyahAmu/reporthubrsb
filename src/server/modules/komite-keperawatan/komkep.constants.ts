@@ -6,7 +6,7 @@
 export const MODUL_KOMKEP = "komite-keperawatan";
 export const MODUL_KOMKEP_TENAGA = "komite-keperawatan.tenaga";
 export const MODUL_KOMKEP_PENGATURAN = "komite-keperawatan.pengaturan";
-/** Program Kerja dan Dokumen (kelak juga Rapat). */
+/** Program Kerja, Rapat, dan Dokumen. */
 export const MODUL_KOMKEP_KEGIATAN = "komite-keperawatan.kegiatan";
 /** Tindakan disiplin, dokumen terbatas, dan rincian kasus etik. */
 export const MODUL_KOMKEP_DISIPLIN = "komite-keperawatan.disiplin";
@@ -103,6 +103,7 @@ export const AKSI_LOG = {
   PROSES_BATAL: "Pengurusan SIP dibatalkan",
   UNIT_TAMBAH: "Unit ditambahkan",
   UNIT_UBAH: "Unit diubah",
+  PENANDATANGAN_UBAH: "Penandatangan laporan diubah",
   DISIPLIN_TAMBAH: "Tindakan disiplin dicatat",
   DISIPLIN_UBAH: "Tindakan disiplin diperbaiki",
   DISIPLIN_SELESAI: "Tindakan disiplin ditandai selesai",

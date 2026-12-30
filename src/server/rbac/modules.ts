@@ -473,8 +473,9 @@ export const MODULES: readonly AppModule[] = [
   {
     key: MODUL_KOMKEP,
     group: "Komite Keperawatan",
-    label: "Dashboard Kredensialing",
-    description: "Rekap status SIP perawat & bidan, kepatuhan per unit (angka saja, tanpa nama)",
+    label: "Dashboard & Laporan Tahunan",
+    description:
+      "Rekap status SIP perawat & bidan, kepatuhan per unit, dan laporan setahun (angka saja, tanpa nama); print = unduh laporannya",
     icon: HeartPulse,
     navHref: "/komite-keperawatan",
     apiPrefixes: ["/api/komite-keperawatan"],
@@ -508,18 +509,18 @@ export const MODULES: readonly AppModule[] = [
     group: "Komite Keperawatan",
     label: "Etik & Disiplin (terbatas)",
     description:
-      "Tindakan disiplin di Data Tenaga (perlu izin Data Tenaga & SIP juga), serta rapat dan dokumen terbatas dan rincian kasus etik",
+      "Tindakan disiplin di Data Tenaga (perlu izin Data Tenaga & SIP juga), serta rapat dan dokumen terbatas dan rincian kasus etik; print = bagian disiplin di unduhan laporan",
     icon: Scale,
-    // Bukan halaman sendiri: menambah isi yang terlihat di Data Tenaga, Program Kerja, Rapat, dan Dokumen.
+    // Bukan halaman sendiri: menambah isi yang terlihat di Data Tenaga, Program Kerja, Rapat, Dokumen, dan Laporan.
     apiPrefixes: ["/api/komite-keperawatan/disiplin"],
-    actions: ["view", "create", "update", "delete"],
+    actions: ["view", "create", "update", "delete", "print"],
     order: 89.5,
   },
   {
     key: MODUL_KOMKEP_PENGATURAN,
     group: "Komite Keperawatan",
     label: "Pengaturan Komite Keperawatan",
-    description: "Unit penempatan & ambang \"Segera berakhir\"",
+    description: "Unit penempatan, ambang \"Segera berakhir\" & penandatangan laporan",
     icon: SlidersHorizontal,
     navHref: "/komite-keperawatan/pengaturan",
     apiPrefixes: ["/api/komite-keperawatan/pengaturan"],

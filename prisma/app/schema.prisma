@@ -1062,6 +1062,16 @@ model KomkepPosisi {
   @@map("komkep_posisi")
 }
 
+/// Pengaturan modul, satu baris per kunci (komkep.pengaturan.ts).
+model KomkepPengaturan {
+  kunci     String   @id @db.VarChar(40)
+  nilai     Json
+  versi     Int      @default(1)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("komkep_pengaturan")
+}
+
 /// Rapat komite. Keadaannya dihitung (komkep.rapat.aturan.ts). `ditetapkanAt` terisi = notula terkunci.
 model KomkepRapat {
   id                 String    @id @db.VarChar(30)

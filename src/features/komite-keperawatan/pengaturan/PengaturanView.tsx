@@ -8,18 +8,22 @@ import { Button } from "@/components/shadcn/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/shadcn/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { cn } from "@/lib/cn";
+import type { Penandatangan } from "@/server/modules/komite-keperawatan/komkep.pengaturan";
 import type { UnitPengaturan } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { tautanDaftar } from "../daftar/saring";
+import { KartuPenandatangan } from "./KartuPenandatangan";
 import { UnitDialog } from "./UnitDialog";
 
-/** Unit penempatan dan batas "Segera berakhir". `tautan`: jumlah orang menuju daftar tenaga. */
+/** Unit penempatan, penandatangan laporan, dan batas "Segera berakhir". `tautan`: jumlah orang menuju daftar tenaga. */
 export function PengaturanView({
   unit,
+  penandatangan,
   ambangBulan,
   bolehUbah,
   tautan,
 }: {
   unit: UnitPengaturan[];
+  penandatangan: Penandatangan;
   ambangBulan: number;
   bolehUbah: boolean;
   tautan: boolean;
@@ -115,6 +119,8 @@ export function PengaturanView({
           </Table>
         </div>
       </Card>
+
+      <KartuPenandatangan ttd={penandatangan} bolehUbah={bolehUbah} />
 
       <Card>
         <CardHeader>

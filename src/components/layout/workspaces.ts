@@ -395,10 +395,17 @@ export const WORKSPACES: Workspace[] = [
         moduleKey: MODUL_KOMKEP_KEGIATAN,
       },
       {
+        href: "/komite-keperawatan/laporan",
+        label: "Laporan",
+        icon: FileBarChart,
+        description: "Rekap setahun: tenaga, SIP, rapat & program kerja, siap diunduh",
+        moduleKey: MODUL_KOMKEP,
+      },
+      {
         href: "/komite-keperawatan/pengaturan",
         label: "Pengaturan",
         icon: SlidersHorizontal,
-        description: "Unit penempatan perawat dan bidan",
+        description: "Unit penempatan & penandatangan laporan",
         moduleKey: MODUL_KOMKEP_PENGATURAN,
       },
     ],

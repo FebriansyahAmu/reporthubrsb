@@ -38,6 +38,13 @@ const lajuImpor = buatPembatasLaju({ batas: 20, jendelaMs: 60_000 });
 /** Memeriksa PDF juga memakan CPU. */
 const lajuUnggah = buatPembatasLaju({ batas: 30, jendelaMs: 60_000 });
 
+/** Menyusun PDF dan Excel juga memakan CPU. */
+const lajuEkspor = buatPembatasLaju({ batas: 20, jendelaMs: 60_000 });
+export function jagaEkspor(user: SessionUser): void {
+  const laju = lajuEkspor(user.id);
+  if (!laju.izin) throw new TooManyRequestsError(laju.ulangDetik);
+}
+
 /** CSRF: pertahanan berlapis di atas cookie SameSite. */
 function tolakLintasSitus(req: NextRequest): void {
   const publik = asalPublik();
@@ -130,6 +137,30 @@ export async function bolehDisiplin(user: SessionUser): Promise<BolehDisiplin> {
   ]);
   const boleh = tenaga && lihat;
   return { lihat: boleh, buat: boleh && buat, ubah: boleh && ubah, hapus: boleh && hapus };
+}
+
+/** Bagian laporan tahunan yang boleh dibaca. Izin halamannya sendiri (`MODUL_KOMKEP`) diperiksa pemanggilnya. */
+export type AksesLaporan = {
+  /** Rapat dan program kerja. */
+  kegiatan: boolean;
+  /** Bagian disiplin; seperti di Data Tenaga, izinnya hanya bekerja bersama izin data tenaga. */
+  disiplin: boolean;
+  /** Rapat terbatas ikut dihitung. */
+  terbatas: boolean;
+  /** Data tenaga: tautan ke orangnya (view), lampiran nama (print). */
+  tenaga: boolean;
+};
+
+/** Untuk diunduh, tiap bagian mensyaratkan izin cetak modulnya selain izin melihatnya. */
+export async function aksesLaporan(user: SessionUser, aksi: "view" | "print"): Promise<AksesLaporan> {
+  const boleh = async (modul: string) => (await hasModule(user, modul)) && (aksi === "view" || (await hasModule(user, modul, aksi)));
+  const [tenaga, lihatTenaga, kegiatan, terbatas] = await Promise.all([
+    boleh(MODUL_KOMKEP_TENAGA),
+    hasModule(user, MODUL_KOMKEP_TENAGA),
+    boleh(MODUL_KOMKEP_KEGIATAN),
+    boleh(MODUL_KOMKEP_DISIPLIN),
+  ]);
+  return { tenaga, kegiatan, terbatas, disiplin: terbatas && lihatTenaga };
 }
 
 /** Seperti `ruteUbah`, untuk Program Kerja, Rapat, dan Dokumen: pelakunya membawa izin disiplin. */
