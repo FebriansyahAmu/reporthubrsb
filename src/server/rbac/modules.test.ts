@@ -73,6 +73,8 @@ describe("katalog modul RBAC", () => {
 
   it("Komite Keperawatan: dashboard (angka) terpisah dari data tenaga & pengaturan", () => {
     expect(moduleKeyForApiPath("/api/komite-keperawatan")).toBe("komite-keperawatan");
+    expect(moduleKeyForApiPath("/api/komite-keperawatan/laporan/ekspor")).toBe("komite-keperawatan");
+    expect(isValidModuleAction("komite-keperawatan", "print")).toBe(true);
     expect(moduleKeyForApiPath("/api/komite-keperawatan/tenaga/impor")).toBe("komite-keperawatan.tenaga");
     expect(moduleKeyForApiPath("/api/komite-keperawatan/tenaga/impor/template")).toBe("komite-keperawatan.tenaga");
     expect(moduleKeyForApiPath("/api/komite-keperawatan/pengaturan")).toBe("komite-keperawatan.pengaturan");
@@ -91,7 +93,8 @@ describe("katalog modul RBAC", () => {
     expect(isValidModuleAction("komite-keperawatan.disiplin", "view")).toBe(true);
     expect(isValidModuleAction("komite-keperawatan.disiplin", "update")).toBe(true);
     expect(isValidModuleAction("komite-keperawatan.disiplin", "delete")).toBe(true);
-    expect(isValidModuleAction("komite-keperawatan.disiplin", "print")).toBe(false);
+    // Bagian disiplin di unduhan laporan tahunan.
+    expect(isValidModuleAction("komite-keperawatan.disiplin", "print")).toBe(true);
   });
 
   it("Komite Keperawatan: tindakan disiplin tidak terbuka lewat izin data tenaga", () => {

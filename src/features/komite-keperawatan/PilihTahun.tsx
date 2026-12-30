@@ -5,13 +5,23 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger } from "@/components/shadcn/select";
 
-/** Pindah tahun lewat alamat (`?tahun=`). `ket` = keterangan kecil di sebelah tahunnya. */
-export function PilihTahun({ path, tahun, daftar }: { path: string; tahun: number; daftar: readonly { tahun: number; ket: string }[] }) {
+/** Pindah tahun lewat alamat (`?tahun=`). `ket` = keterangan kecil di sebelah tahunnya; `saring` = parameter lain yang ikut dibawa. */
+export function PilihTahun({
+  path,
+  tahun,
+  daftar,
+  saring,
+}: {
+  path: string;
+  tahun: number;
+  daftar: readonly { tahun: number; ket: string }[];
+  saring?: Record<string, string>;
+}) {
   const router = useRouter();
   const [menunggu, mulai] = useTransition();
   const Ikon = menunggu ? Loader2 : CalendarDays;
   return (
-    <Select value={String(tahun)} onValueChange={(v) => v && Number(v) !== tahun && mulai(() => router.push(`${path}?tahun=${v}`))}>
+    <Select value={String(tahun)} onValueChange={(v) => v && Number(v) !== tahun && mulai(() => router.push(`${path}?${new URLSearchParams({ tahun: v, ...saring })}`))}>
       <SelectTrigger size="sm" aria-label={`Tahun: ${tahun}`} data-uji="tahun" className="bg-background font-medium tabular-nums pointer-coarse:data-[size=sm]:h-11">
         <Ikon className={menunggu ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5 text-muted-foreground"} aria-hidden />
         {tahun}

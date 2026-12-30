@@ -57,7 +57,7 @@ export function jenjangDari(jabatan: string): string {
   return TANPA_JENJANG;
 }
 
-const kelompokDari = (d: DataKredensial) => d.unit?.kelompok ?? BELUM_DITEMPATKAN;
+export const kelompokDari = (d: DataKredensial): string => d.unit?.kelompok ?? BELUM_DITEMPATKAN;
 
 /** Kelompok unit yang ada: unit pelayanan dulu, lalu nama; "Belum ditempatkan" di akhir. */
 export function opsiUnitDasbor(daftar: readonly DataDasbor[]): string[] {
@@ -74,9 +74,12 @@ export function uraiSaringDasbor(s: { get(k: string): string | null }, opsiUnit:
   return { profesi: Object.hasOwn(PROFESI, profesi) ? (profesi as Profesi) : "", unit: opsiUnit.includes(unit) ? unit : "" };
 }
 
+export const saringOrang = <T extends DataKredensial>(semua: readonly T[], s: SaringDasbor): T[] =>
+  semua.filter((d) => (!s.profesi || d.profesi === s.profesi) && (!s.unit || kelompokDari(d) === s.unit));
+
 const bulanKe = (bulan: string, n: number) => tambahBulan(`${bulan}-01`, n).slice(0, 7);
 
-function hitungKomposisi<K extends string>(daftar: readonly DataDasbor[], kunci: (d: DataDasbor) => K, label: Record<string, string>, urutan: readonly string[]): BarisKomposisi[] {
+export function hitungKomposisi<K extends string>(daftar: readonly DataDasbor[], kunci: (d: DataDasbor) => K, label: Record<string, string>, urutan: readonly string[]): BarisKomposisi[] {
   const n = new Map<string, number>();
   for (const d of daftar) n.set(kunci(d), (n.get(kunci(d)) ?? 0) + 1);
   return urutan.filter((k) => n.has(k)).map((k) => ({ kode: k, label: label[k] ?? k, n: n.get(k)! }));
@@ -89,7 +92,7 @@ export function susunDasbor(
   ambangBulan: number,
   opsi: { sertakanNama: boolean; batasTerdekat?: number },
 ): Dasbor {
-  const daftar = semua.filter((d) => (!saring.profesi || d.profesi === saring.profesi) && (!saring.unit || kelompokDari(d) === saring.unit));
+  const daftar = saringOrang(semua, saring);
   const r = ringkas(daftar, hariIni, ambangBulan);
   const batasAmbang = tambahBulan(hariIni, ambangBulan);
   const bulanIni = hariIni.slice(0, 7);

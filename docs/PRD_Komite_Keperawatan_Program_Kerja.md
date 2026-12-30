@@ -555,7 +555,7 @@ Program kerja didahulukan karena tahun 2027 segera dimulai dan tahap ini tidak m
 | **T7** Program kerja dan dokumen (selesai dibuat) | `feat/komkep-program-kerja` | 5 tabel di §10 dan `komkep_posisi`, izin `.kegiatan` dan `.disiplin` (untuk dokumen terbatas), kedua tab, halaman Dokumen, kartu dashboard, isi proker 2026, penyimpanan posisi akhir tahun | K12 |
 | **T8** Rapat (selesai dibuat) | `feat/komkep-rapat` | PRD Rapat §8, dan hubungan rapat ke jadwal proker | T7, K10 |
 | **T9** Disiplin (selesai dibuat) | `feat/komkep-disiplin` | PRD Rapat §7 | T7, K5, K6 |
-| **T10** Laporan tahunan | `feat/komkep-laporan` | PRD Rapat §6, termasuk bagian Program kerja | T7–T9, K11 |
+| **T10** Laporan tahunan (selesai dibuat) | `feat/komkep-laporan` | PRD Rapat §6, termasuk bagian Program kerja | T7–T9, K11 |
 
 - Hubungan ke rapat ada sejak T8 dan diatur dari halaman rapat. Undangan, daftar hadir, dan berkas lain tetap bisa diunggah langsung di panel jadwal.
 - Kartu dashboard: kegiatan bulan ini, yang terlewat, yang perlu laporan, dan laporan evaluasi yang belum ada.

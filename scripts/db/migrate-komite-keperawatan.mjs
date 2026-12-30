@@ -33,6 +33,7 @@ const TABLES = [
   "komkep_dokumen",
   "komkep_kegiatan_log",
   "komkep_posisi",
+  "komkep_pengaturan",
   "komkep_rapat",
   "komkep_rapat_peserta",
   "komkep_rapat_agenda",

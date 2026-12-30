@@ -1,17 +1,15 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/shadcn/badge";
 import { buttonVariants } from "@/components/shadcn/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/shadcn/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { cn } from "@/lib/cn";
 import { BELUM_DITEMPATKAN, tambahBulan, tambahHari } from "@/server/modules/komite-keperawatan/komkep.aturan";
 import { DAFTAR_TEMUAN, STATUS_KREDENSIAL, TEMUAN_DATA, type Kepegawaian, type Profesi } from "@/server/modules/komite-keperawatan/komkep.constants";
-import type { BarisKomposisi } from "@/server/modules/komite-keperawatan/komkep.dasbor";
 import type { DasborKomkep } from "@/server/modules/komite-keperawatan/komkep.service";
 import { PATH_TENAGA, tautanDaftar, TANPA_UNIT, type SaringTenaga } from "../daftar/saring";
 import { persen, sisaWaktu, statusTampil, TAMPILAN_STATUS, tanggalPendek } from "../tampilan";
+import { DaftarKomposisi, KeDaftar, TabelKepatuhan, type GrupKomposisi, type Ke } from "./bagian";
 import { Batang } from "./Batang";
 import { GrafikBerakhir } from "./GrafikBerakhir";
 
@@ -71,25 +69,6 @@ export function DasborView({ d, tautan }: { d: DasborKomkep; tautan: boolean }) 
       <Komposisi d={d} ke={ke} />
       <TemuanData d={d} ke={ke} />
     </div>
-  );
-}
-
-type Ke = (s: Partial<SaringTenaga>) => string | null;
-
-/** Label yang membuka daftar tersaring; teks biasa bila tidak boleh atau isinya nol. */
-function KeDaftar({ href, children, className }: { href: string | null; children: ReactNode; className?: string }) {
-  if (!href) return children;
-  return (
-    <Link
-      href={href}
-      prefetch={false}
-      className={cn(
-        "rounded-sm underline decoration-border-strong underline-offset-4 outline-none hover:text-primary hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-    >
-      {children}
-    </Link>
   );
 }
 
@@ -241,39 +220,7 @@ function KepatuhanUnit({ d, ke }: { d: DasborKomkep; ke: Ke }) {
         <CardDescription>Orang dengan SIP berlaku dibanding yang bertugas. Unit pelayanan di atas.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Table aria-labelledby="judul-kepatuhan">
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col" className="pl-0">Unit</TableHead>
-              <TableHead scope="col" className="text-right">SIP berlaku</TableHead>
-              <TableHead scope="col" className="w-2/5 pr-0">Kepatuhan</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {d.kelompok.map((k) => (
-              <TableRow key={k.nama} data-kelompok={k.nama}>
-                <TableHead scope="row" className="pl-0 font-medium whitespace-normal">
-                  <KeDaftar href={ke({ unit: k.nama === BELUM_DITEMPATKAN ? TANPA_UNIT : k.nama })}>{k.nama}</KeDaftar>
-                </TableHead>
-                <TableCell className="text-right tabular-nums">
-                  {k.sipBerlaku} / {k.bertugas}
-                </TableCell>
-                <TableCell className="pr-0">
-                  <div className="flex items-center gap-2">
-                    <Batang
-                      nilai={k.sipBerlaku}
-                      maks={k.bertugas}
-                      tebal="h-1.5"
-                      className="flex-1"
-                      warna={k.sipBerlaku === k.bertugas ? "bg-success" : k.pelayanan ? "bg-danger" : "bg-warning"}
-                    />
-                    <span className="w-12 shrink-0 text-right tabular-nums">{persen(k.sipBerlaku, k.bertugas)}</span>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <TabelKepatuhan kelompok={d.kelompok} ke={ke} judul="judul-kepatuhan" />
       </CardContent>
     </Card>
   );
@@ -358,7 +305,7 @@ function BerakhirDalam({ d }: { d: DasborKomkep }) {
 }
 
 function Komposisi({ d, ke }: { d: DasborKomkep; ke: Ke }) {
-  const kelompok: { judul: string; baris: BarisKomposisi[]; href?: (kode: string) => string | null }[] = [
+  const kelompok: GrupKomposisi[] = [
     { judul: "Profesi", baris: d.komposisi.profesi, href: (k) => ke({ profesi: k as Profesi }) },
     { judul: "Pendidikan", baris: d.komposisi.pendidikan },
     { judul: "Kepegawaian", baris: d.komposisi.kepegawaian, href: (k) => ke({ kepegawaian: k as Kepegawaian }) },
@@ -373,30 +320,9 @@ function Komposisi({ d, ke }: { d: DasborKomkep; ke: Ke }) {
         <CardDescription>Seluruh tenaga terdata pada saringan ini, termasuk yang sedang tidak bertugas.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-        {kelompok.map((g) => {
-          const maks = Math.max(...g.baris.map((b) => b.n));
-          return (
-            <section key={g.judul} aria-labelledby={`komposisi-${g.judul}`} data-komposisi={g.judul}>
-              <h3 id={`komposisi-${g.judul}`} className="mb-2 text-sm font-medium">
-                {g.judul}
-              </h3>
-              <ul className="space-y-2 text-sm">
-                {g.baris.map((b) => (
-                  <li key={b.kode}>
-                    <div className="mb-1 flex items-baseline justify-between gap-2">
-                      <KeDaftar href={g.href?.(b.kode) ?? null}>{b.label}</KeDaftar>
-                      <span className="font-semibold tabular-nums">
-                        {b.n}
-                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">{persen(b.n, d.total)}</span>
-                      </span>
-                    </div>
-                    <Batang nilai={b.n} maks={maks} tebal="h-1.5" />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+        {kelompok.map((g) => (
+          <DaftarKomposisi key={g.judul} grup={g} total={d.total} />
+        ))}
       </CardContent>
     </Card>
   );

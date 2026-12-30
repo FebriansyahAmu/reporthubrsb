@@ -1,6 +1,8 @@
 import "server-only";
+import { z } from "zod";
 import { tanggalHariIniWita } from "@/lib/format";
 import { getAppDb } from "@/server/db/app.client";
+import { KEPEGAWAIAN, PENDIDIKAN, PROFESI, STATUS_KERJA } from "./komkep.constants";
 import { TAHUN_PROKER_AWAL } from "./komkep.proker.constants";
 
 /**
@@ -8,6 +10,22 @@ import { TAHUN_PROKER_AWAL } from "./komkep.proker.constants";
  * hanya menyimpan keadaan terkini, jadi salinannya dibuat tepat sebelum perubahan pertama
  * di tahun berikutnya. Selama belum ada perubahan, keadaan sekarang sama dengan 31 Desember.
  */
+
+const kode = <K extends string>(daftar: Record<K, unknown>) => z.enum(Object.keys(daftar) as [K, ...K[]]);
+const skemaUnit = z.object({ nama: z.string(), kelompok: z.string(), pelayanan: z.boolean() }).nullable();
+const skemaKeadaan = z.array(
+  z.object({
+    id: z.string(),
+    profesi: kode(PROFESI),
+    pendidikan: kode(PENDIDIKAN),
+    kepegawaian: kode(KEPEGAWAIAN),
+    jabatan: z.string(),
+    statusKerja: kode(STATUS_KERJA),
+    unit: skemaUnit,
+    unitRangkap: skemaUnit,
+  }),
+);
+export type KeadaanOrang = z.output<typeof skemaKeadaan>[number];
 
 /** Tahun terakhir yang salinannya sudah pasti ada: cukup diperiksa sekali per proses server. */
 let lengkapSampai = 0;
@@ -30,6 +48,22 @@ const bacaKeadaan = () =>
       unitRangkap: PILIH_UNIT,
     },
   });
+
+/** `perkiraan`: salinannya tidak ada padahal datanya sudah berubah, jadi yang dipakai keadaan terkini. */
+export type PosisiAkhirTahun = { orang: KeadaanOrang[]; perkiraan: boolean };
+
+/** Keadaan per 31 Desember tahun yang sudah lewat. null = sebelum data dicatat di aplikasi. */
+export async function bacaPosisiAkhirTahun(tahun: number): Promise<PosisiAkhirTahun | null> {
+  if (tahun < TAHUN_PROKER_AWAL) return null;
+  const db = getAppDb();
+  const salinan = await db.komkepPosisi.findUnique({ where: { tahun }, select: { isi: true } });
+  if (salinan) return { orang: skemaKeadaan.parse(salinan.isi), perkiraan: false };
+  const [kini, perubahan] = await Promise.all([
+    bacaKeadaan(),
+    db.komkepLog.findFirst({ where: { createdAt: { gte: new Date(`${tahun + 1}-01-01T00:00:00+08:00`) } }, select: { id: true } }),
+  ]);
+  return { orang: skemaKeadaan.parse(kini), perkiraan: perubahan !== null };
+}
 
 /**
  * Panggil sebelum mengubah data tenaga. Kegagalannya tidak menghalangi perubahan itu:
