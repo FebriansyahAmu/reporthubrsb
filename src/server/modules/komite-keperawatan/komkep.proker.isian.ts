@@ -30,7 +30,6 @@ export const KOLOM_DOKUMEN = {
   judul: "Judul",
   nomor: "Nomor",
   tanggal: "Tanggal dokumen",
-  kelompok: "Subkomite",
   terbatas: "Dokumen terbatas",
 } as const;
 
@@ -66,13 +65,12 @@ export const isianPenetapan = (p: { tanggalPenetapan: string | null; targetPerse
   target: String(p.targetPersen),
 });
 
-type NilaiDokumen = { jenis: string; judul: string; nomor: string; tanggal: string; kelompok: string | null; terbatas: boolean };
+type NilaiDokumen = { jenis: string; judul: string; nomor: string; tanggal: string; terbatas: boolean };
 export const isianDokumen = (d: NilaiDokumen): IsianDokumen => ({
   jenis: d.jenis,
   judul: d.judul,
   nomor: d.nomor,
   tanggal: keTeksTanggal(d.tanggal),
-  kelompok: d.kelompok ?? "",
   terbatas: ya(d.terbatas),
 });
 

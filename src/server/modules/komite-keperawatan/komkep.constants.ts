@@ -6,7 +6,7 @@
 export const MODUL_KOMKEP = "komite-keperawatan";
 export const MODUL_KOMKEP_TENAGA = "komite-keperawatan.tenaga";
 export const MODUL_KOMKEP_PENGATURAN = "komite-keperawatan.pengaturan";
-/** Program Kerja, Rapat, dan Dokumen. */
+/** Program Kerja dan Rapat, beserta berkasnya. */
 export const MODUL_KOMKEP_KEGIATAN = "komite-keperawatan.kegiatan";
 /** Kebutuhan pelatihan perawat dan bidan. */
 export const MODUL_KOMKEP_PELATIHAN = "komite-keperawatan.pelatihan";

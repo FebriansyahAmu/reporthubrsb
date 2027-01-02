@@ -5,15 +5,7 @@ import { useRouter } from "next/navigation";
 import { FilePenLine, FileUp } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { apiPatch } from "@/lib/api-client";
-import {
-  DAFTAR_KELOMPOK,
-  JENIS_BERNOMOR,
-  JENIS_DOKUMEN,
-  JENIS_PER_TAUTAN,
-  KELOMPOK_PROKER,
-  type JenisDokumen,
-  type KelompokProker,
-} from "@/server/modules/komite-keperawatan/komkep.proker.constants";
+import { JENIS_BERNOMOR, JENIS_DOKUMEN, JENIS_PER_TAUTAN, type JenisDokumen } from "@/server/modules/komite-keperawatan/komkep.proker.constants";
 import { isianDokumen, KOLOM_DOKUMEN, labelNilaiKegiatan, type IsianDokumen } from "@/server/modules/komite-keperawatan/komkep.proker.isian";
 import type { BerkasTampil } from "@/server/modules/komite-keperawatan/komkep.proker.service";
 import { KolomBerkas } from "../berkas/KolomBerkas";
@@ -24,7 +16,7 @@ import { useIsian } from "../isian/useIsian";
 import { API_DOKUMEN } from "../program-kerja/tampilan";
 import { kirimDokumen, type AsalDokumen } from "./kirimDokumen";
 
-export const ISIAN_DOKUMEN_KOSONG: IsianDokumen = { jenis: "", judul: "", nomor: "", tanggal: "", kelompok: "", terbatas: "" };
+const ISIAN_DOKUMEN_KOSONG: IsianDokumen = { jenis: "", judul: "", nomor: "", tanggal: "", terbatas: "" };
 
 /** Boleh tidaknya tanda "terbatas" dipilih, dan bagaimana dijelaskan. */
 export type PilihanTerbatas = "PILIHAN" | "SELALU" | "TIDAK";
@@ -37,7 +29,6 @@ export function DokumenDialog({
   lama,
   awal,
   terbatas,
-  etik,
   hariIni,
   catatan,
   onTutup,
@@ -45,12 +36,10 @@ export function DokumenDialog({
   judul: string;
   keterangan?: ReactNode;
   asal: AsalDokumen;
-  lama?: BerkasTampil & { kelompok: KelompokProker | null };
+  lama?: BerkasTampil;
   /** Isian yang sudah diketahui dari tempat asalnya. */
   awal?: Partial<IsianDokumen>;
   terbatas: PilihanTerbatas;
-  /** Boleh memilih Subkomite Etik dan Disiplin. */
-  etik: boolean;
   hariIni: string;
   catatan?: ReactNode;
   onTutup: () => void;
@@ -79,7 +68,6 @@ export function DokumenDialog({
   // Laporan evaluasi satu-satunya jenis yang tempatnya tetap.
   const jenisTetap = lama?.jenis === "EVALUASI" || (!lama && awal?.jenis === "EVALUASI");
   const pilihanJenis = JENIS_PER_TAUTAN[asal.tautan].filter((j) => j !== "EVALUASI");
-  const kelompok = DAFTAR_KELOMPOK.filter((k) => etik || k !== "ETIK");
 
   return (
     <DialogIsian
@@ -124,15 +112,6 @@ export function DokumenDialog({
         />
         <KolomTeks f={f} kolom="judul" label={KOLOM_DOKUMEN.judul} wajib className="@md:col-span-full" />
         <KolomTeks f={f} kolom="nomor" label={KOLOM_DOKUMEN.nomor} wajib={JENIS_BERNOMOR.includes(jenis)} />
-        {asal.tautan === "" && (
-          <KolomPilih
-            f={f}
-            kolom="kelompok"
-            label={KOLOM_DOKUMEN.kelompok}
-            kosong="Seluruh komite"
-            grup={[{ opsi: kelompok.map((k) => ({ value: k, label: KELOMPOK_PROKER[k].label })) }]}
-          />
-        )}
       </div>
       {terbatas === "PILIHAN" && (
         <KotakCentang

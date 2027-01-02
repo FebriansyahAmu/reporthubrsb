@@ -22,7 +22,7 @@ const BUTIR = "gap-2 pointer-coarse:py-2.5";
 export function BarPenetapan({ data, boleh }: { data: ProkerTampil; boleh: BolehKegiatan }) {
   const [buka, setBuka] = useState<"tetapkan" | "ubah" | "unggah" | "riwayat" | null>(null);
   const tutup = () => setBuka(null);
-  const dok = useDokumen({ hariIni: data.hariIni, etik: boleh.disiplin });
+  const dok = useDokumen({ hariIni: data.hariIni });
   const { ditetapkan, tahun, berkas } = data;
   const asal = { tautan: "PROKER", tautanId: String(tahun) } as const;
   const naskah = berkas.some((b) => b.jenis === "PROKER");
@@ -65,7 +65,7 @@ export function BarPenetapan({ data, boleh }: { data: ProkerTampil; boleh: Boleh
             key={d.id}
             dokumen={d}
             onLihat={() => dok.lihat(d)}
-            onUbah={boleh.ubah ? () => dok.ubah({ dokumen: { ...d, kelompok: null }, asal, terbatas: "TIDAK" }) : undefined}
+            onUbah={boleh.ubah ? () => dok.ubah({ dokumen: d, asal, terbatas: "TIDAK" }) : undefined}
             onHapus={boleh.hapus ? () => dok.hapus(d) : undefined}
           />
         ))}
@@ -119,7 +119,6 @@ export function BarPenetapan({ data, boleh }: { data: ProkerTampil; boleh: Boleh
           asal={asal}
           awal={{ jenis: naskah ? "SK" : "PROKER", judul: naskah ? "" : `Program kerja Komite Keperawatan ${tahun}` }}
           terbatas="TIDAK"
-          etik={boleh.disiplin}
           hariIni={data.hariIni}
           onTutup={tutup}
         />

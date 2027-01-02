@@ -2,18 +2,18 @@
 
 | | |
 | --- | --- |
-| Versi | 0.2, 27 Desember 2026 |
+| Versi | 0.3, 2 Januari 2027 |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Induk | [PRD Modul Komite Keperawatan](PRD_Modul_Komite_Keperawatan.md) |
 | Pasangan | [PRD Laporan Tahunan, Tindakan Disiplin, dan Rapat](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md), disebut "PRD Rapat" di dokumen ini |
 | Bahan | Program Kerja Komite Keperawatan dan Kebidanan 2026, terutama Poin M (jadwal) dan Poin N (evaluasi dan pelaporan) |
-| Halaman | `/komite-keperawatan/program-kerja` dan `/komite-keperawatan/dokumen` |
+| Halaman | `/komite-keperawatan/program-kerja` |
 | Data | Database `reporthub` dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
-| Status | **T7 selesai dibuat dan diuji**, sudah digabung ke `main`. Hubungan ke rapat selesai dibuat di T8, dan tindakan disiplin di T9. K14–K20 di [§14](#14-keputusan-yang-dibutuhkan) masih memakai usulan. |
+| Status | **T7 selesai dibuat dan diuji**, sudah digabung ke `main`. Hubungan ke rapat selesai dibuat di T8, dan tindakan disiplin di T9. Halaman Dokumen dihapus 2 Januari 2027 ([§7](#7-berkas)). K14–K20 di [§14](#14-keputusan-yang-dibutuhkan) masih memakai usulan. |
 
 Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–13 untuk pengembang.
 
-**Isi:** [1 Ringkasan](#1-ringkasan) · [2 Analisis proker 2026](#2-analisis-program-kerja-2026) · [3 Ruang lingkup](#3-tujuan-dan-ruang-lingkup) · [4 Alur besar](#4-alur-besar) · [5 Jadwal kegiatan](#5-tab-jadwal-kegiatan-poin-m) · [6 Evaluasi bulanan](#6-tab-evaluasi-bulanan-poin-n) · [7 Dokumen](#7-halaman-dokumen) · [8 Contoh kasus](#8-contoh-kasus-agustus-2027) · [9 Hak akses](#9-hak-akses) · [10 Model data](#10-model-data) · [11 Arsitektur](#11-arsitektur) · [12 Tahapan](#12-tahapan) · [13 Uji penerimaan](#13-uji-penerimaan) · [14 Keputusan](#14-keputusan-yang-dibutuhkan) · [15 Sumber](#15-sumber)
+**Isi:** [1 Ringkasan](#1-ringkasan) · [2 Analisis proker 2026](#2-analisis-program-kerja-2026) · [3 Ruang lingkup](#3-tujuan-dan-ruang-lingkup) · [4 Alur besar](#4-alur-besar) · [5 Jadwal kegiatan](#5-tab-jadwal-kegiatan-poin-m) · [6 Evaluasi bulanan](#6-tab-evaluasi-bulanan-poin-n) · [7 Berkas](#7-berkas) · [8 Contoh kasus](#8-contoh-kasus-agustus-2027) · [9 Hak akses](#9-hak-akses) · [10 Model data](#10-model-data) · [11 Arsitektur](#11-arsitektur) · [12 Tahapan](#12-tahapan) · [13 Uji penerimaan](#13-uji-penerimaan) · [14 Keputusan](#14-keputusan-yang-dibutuhkan) · [15 Sumber](#15-sumber)
 
 ---
 
@@ -23,7 +23,7 @@ Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–1
 | --- | --- |
 | Tab untuk mengisi proker Poin M | Halaman **Program Kerja**, tab **Jadwal kegiatan**: tabel kegiatan × 12 bulan seperti di dokumen aslinya. Tiap centang bisa dibuka untuk mencatat pelaksanaannya. |
 | Poin N diunggah sebagai dokumen | Tab **Evaluasi bulanan**: dua belas baris, satu per bulan, untuk mengunggah laporan evaluasinya. |
-| Sama dengan SK, surat, dan laporan kegiatan | Halaman **Dokumen**: satu tempat untuk semua berkas komite, tersusun per tanggal dan tahun. Berkas rapat ikut masuk ke sini. |
+| Sama dengan SK, surat, dan laporan kegiatan | Diunggah di tempat asalnya: kegiatan, rapat, evaluasi bulanan, atau program kerjanya. Semula juga terkumpul di halaman Dokumen; halaman itu dihapus karena tidak diperlukan. |
 
 Tiga hal dari analisis proker yang membentuk rancangan ini:
 
@@ -117,7 +117,7 @@ Kegiatan A.a memperbarui ijazah, STR, SIP, seminar, dan pelatihan. Di aplikasi s
 - Catatan pelaksanaan tiap jadwal: tanggal, hasil singkat, hambatan, dan berkasnya.
 - Capaian per subkomite dan per tahun terhadap target.
 - Unggah laporan evaluasi bulanan.
-- Halaman Dokumen untuk semua jenis berkas komite.
+- Berkas di tiap kegiatan, rapat, evaluasi, dan program kerja.
 - Jadwal proker 2026 diisikan saat rilis, jadi tidak perlu diketik ulang.
 
 **Tidak termasuk**
@@ -151,14 +151,13 @@ flowchart TD
   G -- "tahun berikutnya" --> A
 ```
 
-Menu Komite Keperawatan menjadi: **Dashboard · Daftar Tenaga · Program Kerja · Rapat · Dokumen · Laporan · Pengaturan**.
+Menu Komite Keperawatan menjadi: **Dashboard · Daftar Tenaga · Pelatihan · Program Kerja · Rapat · Laporan · Pengaturan**.
 
 | Halaman | Menjawab pertanyaan |
 | --- | --- |
 | **Program Kerja** › Jadwal kegiatan | Apa yang harus dikerjakan, dan sudah sampai mana? |
 | **Program Kerja** › Evaluasi bulanan | Laporan evaluasi bulan mana yang belum ada? |
 | **Rapat** | Kapan rapatnya, apa hasilnya, siapa yang menindaklanjuti? |
-| **Dokumen** | Di mana berkasnya? |
 
 | Waktu | Yang dikerjakan |
 | --- | --- |
@@ -317,30 +316,16 @@ Tab ini hanya untuk mengunggah laporan yang sudah jadi. Jumlah rencana dan pelak
 
 ---
 
-## 7. Halaman Dokumen
+## 7. Berkas
 
-### 7.1 Tampilan
+Tidak ada halaman tersendiri. Halaman Dokumen pernah dibuat di T7 dan dihapus pada 2 Januari 2027, sebelum ada berkas yang diunggah.
 
-```
-┌ Dokumen ──────────────────────────────────────────────────── [+ Unggah] ─┐
-│ [ Tahun: 2027 ▾ ] [ Bulan ▾ ] [ Jenis ▾ ] [ Subkomite ▾ ] [ Cari … ]     │
-├──────────────────────────────────────────────────────────────────────────┤
-│ Agustus 2027                                                             │
-│  25 Agu  Laporan kegiatan   Sosialisasi audit          Mutu Profesi      │
-│  19 Agu  Daftar hadir       Sosialisasi audit          Mutu Profesi      │
-│   5 Agu  Undangan           Sosialisasi audit          Mutu Profesi      │
-│   5 Agu  Laporan evaluasi   Evaluasi bulan Juli 2027   Seluruh komite    │
-│ Januari 2027                                                             │
-│  15 Jan  SK                 Penetapan program kerja    Seluruh komite    │
-└──────────────────────────────────────────────────────────────────────────┘
-```
-
-### 7.2 Jenis dokumen
+### 7.1 Jenis dokumen
 
 | Jenis | Nomor | Biasanya diunggah dari |
 | --- | --- | --- |
-| SK | Wajib | Halaman Dokumen, atau saat menetapkan proker |
-| Surat (masuk atau keluar) | Wajib | Halaman Dokumen |
+| SK | Wajib | Halaman Program Kerja (Unggah SK atau naskah), atau panel jadwal |
+| Surat (masuk atau keluar) | Wajib | Halaman Program Kerja, panel jadwal, atau evaluasi |
 | Program kerja (naskah dan lembar penetapannya) | Boleh | Halaman Program Kerja |
 | Laporan kegiatan | – | Panel jadwal |
 | Laporan evaluasi bulanan | – | Tab Evaluasi bulanan |
@@ -349,15 +334,15 @@ Tab ini hanya untuk mengunggah laporan yang sudah jadi. Jumlah rencana dan pelak
 | Notula bertanda tangan | – | Rapat |
 | Lainnya | Boleh | Mana saja |
 
-### 7.3 Aturan
+### 7.2 Aturan
 
-1. **Berkas diunggah sekali dan tampil di dua tempat**: di kegiatan atau rapatnya, dan di halaman Dokumen. Klik judul kegiatan membuka asalnya.
+1. **Setiap berkas punya satu tempat asal** dan dibuka dari sana. Berkas rapat juga tampil di jadwal kegiatan yang dijalankan rapat itu. Unggahan tanpa tempat asal ditolak server.
 2. Isian wajib: jenis, judul, dan tanggal dokumen. Bila diunggah dari kegiatan atau rapat, judul dan tanggalnya sudah terisi dan bisa diubah.
-3. Tahun mengikuti kegiatan, bulan evaluasi, atau rapatnya. Untuk berkas yang berdiri sendiri, tahunnya mengikuti tanggal dokumen, bukan tanggal unggah.
+3. Tahun mengikuti kegiatan, bulan evaluasi, atau rapatnya, bukan tanggal unggah.
 4. Format PDF, JPG, atau PNG sampai 10 MB, paling banyak 20 berkas per kegiatan atau rapat. Berkas Word dan PowerPoint disimpan dulu sebagai PDF supaya bisa dibuka langsung.
-5. Menghapus wajib beralasan. Berkasnya disembunyikan dan masih bisa dipulihkan.
+5. Menghapus wajib beralasan. Salah hapus bisa dibatalkan dengan tombol **Urungkan** di pemberitahuannya. Sesudah itu berkasnya tetap tersimpan di server, tetapi hanya admin sistem yang bisa mengembalikannya.
 6. **Dokumen terbatas** hanya terlihat oleh pemegang izin disiplin, termasuk judulnya. Berkas dari kegiatan Subkomite Etik dan Disiplin serta rapat terbatas otomatis bertanda ini. Tandanya bisa dilepas pemegang izin disiplin, misalnya untuk materi sosialisasi kode etik, kecuali pada kegiatan "bila terjadi pelanggaran etik". Di luar kegiatan etik, laporan kegiatan yang terbatas tetap dihitung sudah ada supaya tidak ditagih terus. Judul dan isinya tetap tidak dikirim.
-7. Surat keputusan hukuman disiplin tidak diunggah di sini, melainkan di catatan orangnya (PRD Rapat §7). Berkas itu tidak tampil di halaman Dokumen, karena membukanya juga mensyaratkan izin data tenaga.
+7. Surat keputusan hukuman disiplin tidak diunggah di sini, melainkan di catatan orangnya (PRD Rapat §7). Membukanya juga mensyaratkan izin data tenaga.
 
 ---
 
@@ -453,11 +438,11 @@ Laporan tahunan memuat tabel ini beserta kedua hambatannya, sesuai Poin O.3. Jan
 
 ## 9. Hak akses
 
-Program Kerja, Rapat, dan Dokumen dikerjakan orang yang sama, jadi memakai satu izin. Izin ini menggantikan `.rapat` di PRD Rapat versi 0.1.
+Program Kerja dan Rapat dikerjakan orang yang sama, jadi memakai satu izin beserta berkasnya. Izin ini menggantikan `.rapat` di PRD Rapat versi 0.1.
 
 | Modul (`key`) | Aksi | Membuka |
 | --- | --- | --- |
-| `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete, print | Program Kerja, Rapat, dan Dokumen; print = cetak notula dan daftar hadir (T8) |
+| `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete, print | Program Kerja dan Rapat beserta berkasnya; print = cetak notula dan daftar hadir (T8) |
 | `komite-keperawatan.disiplin` (**baru**, dari PRD Rapat) | view, create, update, delete | Dokumen dan rapat terbatas, tindakan disiplin |
 
 | | Lihat | Catat pelaksanaan dan unggah | Tetapkan dan ubah jadwal | Dokumen terbatas |
@@ -508,8 +493,6 @@ erDiagram
 
 ```
 src/app/(dashboard)/komite-keperawatan/program-kerja/page.tsx      ?tahun=&tab=evaluasi&jadwal=<id>
-src/app/(dashboard)/komite-keperawatan/dokumen/page.tsx            ?tahun=&bulan=&jenis=&kelompok=
-src/app/(dashboard)/komite-keperawatan/dokumen/terhapus/page.tsx
 src/app/api/komite-keperawatan/{program-kerja,dokumen}/…
 src/features/komite-keperawatan/{program-kerja,dokumen}/…
 src/server/modules/komite-keperawatan/
@@ -533,11 +516,11 @@ scripts/db/migrate-komite-keperawatan.mjs   tabel, dan 12 kegiatan serta 49 jadw
 | `GET /program-kerja/[tahun]/riwayat`, `GET /program-kerja/jadwal/[id]/riwayat` | `.kegiatan` view |
 | `POST /dokumen`, `PATCH /dokumen/[id]` | `.kegiatan` create, update |
 | `GET /dokumen/[id]` | `.kegiatan` view; yang terbatas juga perlu `.disiplin` view |
-| `POST /dokumen/[id]/hapus`, `/pulihkan` | `.kegiatan` delete |
+| `POST /dokumen/[id]/hapus`, `/pulihkan` (tombol Urungkan) | `.kegiatan` delete |
 
 **Yang perlu diperhatikan saat mengerjakan**
 
-- Satu modul izin boleh punya beberapa `apiPrefixes`. `.kegiatan` memegang `/program-kerja`, `/rapat`, dan `/dokumen`. Ketiga item menunya memakai `moduleKey` yang sama, seperti Form RM.
+- Satu modul izin boleh punya beberapa `apiPrefixes`. `.kegiatan` memegang `/program-kerja`, `/rapat`, dan `/dokumen`. Kedua item menunya memakai `moduleKey` yang sama, seperti Form RM.
 - Penyaringan dokumen terbatas dan penyamaran Nihil (§9 butir 2) dilakukan di server, sebelum data dikirim ke layar.
 - "Hari ini" memakai tanggal WITA dari pembantu yang sudah dipakai status SIP, supaya pergantian bulan tidak meleset.
 - Pemeriksaan berkas memakai `periksaLampiran`, dan penyimpanan memakai `storage.ts`, sama seperti berkas SIP.
@@ -552,7 +535,7 @@ Program kerja didahulukan karena tahun 2027 segera dimulai dan tahap ini tidak m
 
 | Tahap | Branch | Isi | Bergantung pada |
 | --- | --- | --- | --- |
-| **T7** Program kerja dan dokumen (selesai dibuat) | `feat/komkep-program-kerja` | 5 tabel di §10 dan `komkep_posisi`, izin `.kegiatan` dan `.disiplin` (untuk dokumen terbatas), kedua tab, halaman Dokumen, kartu dashboard, isi proker 2026, penyimpanan posisi akhir tahun | K12 |
+| **T7** Program kerja dan dokumen (selesai dibuat) | `feat/komkep-program-kerja` | 5 tabel di §10 dan `komkep_posisi`, izin `.kegiatan` dan `.disiplin` (untuk dokumen terbatas), kedua tab, kartu dashboard, isi proker 2026, penyimpanan posisi akhir tahun | K12 |
 | **T8** Rapat (selesai dibuat) | `feat/komkep-rapat` | PRD Rapat §8, dan hubungan rapat ke jadwal proker | T7, K10 |
 | **T9** Disiplin (selesai dibuat) | `feat/komkep-disiplin` | PRD Rapat §7 | T7, K5, K6 |
 | **T10** Laporan tahunan (selesai dibuat) | `feat/komkep-laporan` | PRD Rapat §6, termasuk bagian Program kerja | T7–T9, K11 |
@@ -579,7 +562,7 @@ Program kerja didahulukan karena tahun 2027 segera dimulai dan tahap ini tidak m
 
 8. Laporan evaluasi Desember yang diunggah Januari masuk ke tahun prokernya.
 9. Mengunggah laporan kedua untuk bulan yang sama mengganti yang aktif dan menyimpan yang lama.
-10. Berkas dari kegiatan muncul di halaman Dokumen tanpa diunggah ulang, begitu juga sebaliknya.
+10. Unggahan tanpa tempat asal ditolak. Berkas yang dihapus hilang dari tempat asalnya, dan kembali bila diurungkan.
 11. Berkas yang isinya bukan PDF, JPG, atau PNG ditolak walaupun nama berkasnya diganti.
 
 **Kerahasiaan**

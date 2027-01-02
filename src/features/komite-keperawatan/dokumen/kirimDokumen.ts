@@ -4,7 +4,7 @@ import { API_DOKUMEN } from "../program-kerja/tampilan";
 import type { TautanDokumen } from "@/server/modules/komite-keperawatan/komkep.proker.constants";
 import type { IsianDokumen } from "@/server/modules/komite-keperawatan/komkep.proker.isian";
 
-/** Tempat dokumen diunggah; `tautan` "" = berdiri sendiri. */
+/** Tempat dokumen diunggah. */
 export type AsalDokumen = { tautan: TautanDokumen; tautanId: string };
 
 export function kirimDokumen(isian: IsianDokumen, asal: AsalDokumen, siap: BerkasSiap, onProgres?: (bagian: number) => void) {

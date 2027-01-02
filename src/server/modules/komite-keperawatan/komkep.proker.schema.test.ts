@@ -1,11 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { skemaPelaksanaan } from "./komkep.proker.schema";
+import { skemaDokumenBaru, skemaPelaksanaan } from "./komkep.proker.schema";
 
 const ISI = { catatan: "SELESAI", mulai: "10/08/2027", selesai: "", hasil: "Diikuti 18 perawat", hambatan: "", versi: 1 };
 const galat = (d: unknown) => {
   const r = skemaPelaksanaan.safeParse(d);
   return r.success ? [] : r.error.issues.map((i) => i.path.join("."));
 };
+
+describe("skemaDokumenBaru", () => {
+  const isi = { jenis: "SK", judul: "SK komite", nomor: "188/12", tanggal: "05/01/2027", terbatas: "", tautan: "PROKER", tautanId: "2027" };
+  const kolom = (d: unknown) => skemaDokumenBaru.safeParse(d).error?.issues.map((i) => i.path.join("."));
+
+  it("menerima dokumen yang punya tempat asal", () => {
+    expect(skemaDokumenBaru.parse(isi)).toMatchObject({ tanggal: "2027-01-05", terbatas: false, tautan: "PROKER", tautanId: "2027" });
+  });
+
+  it("menolak dokumen tanpa tempat asal: tidak ada halaman yang menampilkannya", () => {
+    expect(kolom({ ...isi, tautan: "", tautanId: "" })).toEqual(["tautan"]);
+    expect(kolom({ ...isi, tautan: undefined })).toEqual(["tautan"]);
+  });
+
+  it("mewajibkan nomor untuk SK dan surat", () => {
+    expect(kolom({ ...isi, nomor: " " })).toEqual(["nomor"]);
+    expect(kolom({ ...isi, jenis: "LAINNYA", nomor: "" })).toBeUndefined();
+  });
+});
 
 describe("skemaPelaksanaan", () => {
   it("menerima catatan yang lengkap", () => {

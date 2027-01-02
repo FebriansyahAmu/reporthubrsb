@@ -23,8 +23,6 @@ import { ApiError } from "@/lib/api-client";
 import type { JenisDokumen, KeadaanJadwal, KelompokProker } from "@/server/modules/komite-keperawatan/komkep.proker.constants";
 
 export const PATH_PROKER = "/komite-keperawatan/program-kerja";
-export const PATH_DOKUMEN = "/komite-keperawatan/dokumen";
-export const PATH_DOKUMEN_TERHAPUS = `${PATH_DOKUMEN}/terhapus`;
 export const API_PROKER = "/api/komite-keperawatan/program-kerja";
 export const API_DOKUMEN = "/api/komite-keperawatan/dokumen";
 

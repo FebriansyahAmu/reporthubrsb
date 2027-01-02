@@ -509,8 +509,8 @@ export const MODULES: readonly AppModule[] = [
   {
     key: MODUL_KOMKEP_KEGIATAN,
     group: "Komite Keperawatan",
-    label: "Program Kerja, Rapat & Dokumen",
-    description: "Jadwal kegiatan setahun dan pelaksanaannya, rapat dan notulanya, evaluasi bulanan, dan semua berkas komite",
+    label: "Program Kerja & Rapat",
+    description: "Jadwal kegiatan setahun dan pelaksanaannya, rapat dan notulanya, evaluasi bulanan, serta berkasnya",
     icon: CalendarRange,
     navHref: "/komite-keperawatan/program-kerja",
     apiPrefixes: ["/api/komite-keperawatan/program-kerja", "/api/komite-keperawatan/rapat", "/api/komite-keperawatan/dokumen"],
@@ -524,7 +524,7 @@ export const MODULES: readonly AppModule[] = [
     description:
       "Tindakan disiplin di Data Tenaga (perlu izin Data Tenaga & SIP juga), serta rapat dan dokumen terbatas dan rincian kasus etik; print = bagian disiplin di unduhan laporan",
     icon: Scale,
-    // Bukan halaman sendiri: menambah isi yang terlihat di Data Tenaga, Program Kerja, Rapat, Dokumen, dan Laporan.
+    // Bukan halaman sendiri: menambah isi yang terlihat di Data Tenaga, Program Kerja, Rapat, dan Laporan.
     apiPrefixes: ["/api/komite-keperawatan/disiplin"],
     actions: ["view", "create", "update", "delete", "print"],
     order: 89.5,
