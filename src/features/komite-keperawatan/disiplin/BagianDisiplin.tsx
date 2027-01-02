@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Check, EllipsisVertical, FilePenLine, Lock, Plus, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
+import { Ban, Check, EllipsisVertical, Eye, FilePenLine, FileText, Lock, Plus, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { STATUS_KERJA } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { DisiplinTenaga, TindakanDisiplin } from "@/server/modules/komite-keperawatan/komkep.disiplin.service";
 import type { BolehDisiplin } from "@/server/modules/komite-keperawatan/komkep.jaga";
+import { tingkatSp } from "@/server/modules/komite-keperawatan/komkep.sp2";
 import type { BerkasIzin, DetailTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { AlasanDialog } from "../AlasanDialog";
 import { BerkasTersimpan } from "../berkas/BerkasTersimpan";
@@ -24,9 +25,13 @@ import { API_DISIPLIN, DisiplinDialog, sampaiKapan } from "./DisiplinDialog";
 export const ID_DISIPLIN = "tindakan-disiplin";
 
 type Terbuka =
-  | { dialog: "isi"; tindakan?: TindakanDisiplin }
+  | { dialog: "isi"; tindakan?: TindakanDisiplin; buatSurat?: boolean }
+  | { dialog: "lihat-sp2"; id: string }
   | { dialog: "selesai" | "lanjutkan" | "hapus"; tindakan: TindakanDisiplin }
   | { dialog: "lihat-surat" | "hapus-surat"; tindakan: TindakanDisiplin; surat: BerkasIzin };
+
+/** Berkas yang diunggah: untuk SP-2 dari aplikasi, pindaian yang sudah ditandatangani. */
+const namaBerkas = (t: TindakanDisiplin) => (t.sp2 ? "Surat bertanda tangan" : "Surat keputusan");
 
 /**
  * Tindakan disiplin seseorang. Hanya dirender bagi pemegang izinnya; server tidak mengirim isinya
@@ -34,7 +39,7 @@ type Terbuka =
  */
 export function BagianDisiplin({
   d,
-  disiplin: { tindakan, terhapus },
+  disiplin,
   boleh,
   onBerhenti,
 }: {
@@ -44,6 +49,7 @@ export function BagianDisiplin({
   onBerhenti?: () => void;
 }) {
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
+  const { tindakan, terhapus, persiapanSp2 } = disiplin;
   const diberhentikan = d.statusKerja !== "BERHENTI" && tindakan.some((t) => t.memberhentikan && !t.selesai);
   return (
     <Bagian
@@ -82,7 +88,7 @@ export function BagianDisiplin({
         ) : (
           <ul className="space-y-3">
             {tindakan.map((t) => (
-              <Tindakan key={t.id} t={t} boleh={boleh} buka={setTerbuka} />
+              <Tindakan key={t.id} t={t} boleh={boleh} bisaSurat={persiapanSp2.siap} buka={setTerbuka} />
             ))}
           </ul>
         )}
@@ -105,14 +111,14 @@ export function BagianDisiplin({
           </details>
         )}
       </div>
-      {terbuka && <DialogAktif t={terbuka} d={d} tutup={() => setTerbuka(null)} />}
+      {terbuka && <DialogAktif t={terbuka} d={d} disiplin={disiplin} buka={setTerbuka} tutup={() => setTerbuka(null)} />}
     </Bagian>
   );
 }
 
 /** Satu catatan. Yang belum selesai disorot kuning; merah hanya untuk akibatnya pada SIP. */
-function Tindakan({ t, boleh, buka }: { t: TindakanDisiplin; boleh: BolehDisiplin; buka: (t: Terbuka) => void }) {
-  const { surat, selesai } = t;
+function Tindakan({ t, boleh, bisaSurat, buka }: { t: TindakanDisiplin; boleh: BolehDisiplin; bisaSurat: boolean; buka: (t: Terbuka) => void }) {
+  const { sp2, surat, selesai } = t;
   return (
     <li
       data-tindakan={t.id}
@@ -151,11 +157,33 @@ function Tindakan({ t, boleh, buka }: { t: TindakanDisiplin; boleh: BolehDisipli
           Ditandai selesai {waktuWita(selesai.waktu)}. Alasan: {selesai.alasan}
         </p>
       )}
+      {sp2 && (
+        <div data-uji="sp2" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-card px-3 py-2.5">
+          <span className="grid size-9 shrink-0 place-content-center rounded-lg bg-warning-soft text-warning-ink" aria-hidden>
+            <FileText className="size-4.5" />
+          </span>
+          <div className="min-w-0 flex-1 basis-52">
+            <p className="font-medium tabular-nums wrap-anywhere">{sp2.nomor}</p>
+            <p className="text-[13px] text-muted-foreground tabular-nums wrap-anywhere">Menghadap {sp2.hadap}</p>
+          </div>
+          <Button size="sm" className="pointer-coarse:h-11" onClick={() => buka({ dialog: "lihat-sp2", id: t.id })}>
+            <Eye data-icon="inline-start" aria-hidden />
+            Lihat surat
+            <span className="sr-only"> {sp2.nomor}</span>
+          </Button>
+        </div>
+      )}
+      {!sp2 && !surat && bisaSurat && boleh.ubah && !selesai && tingkatSp(t.tindakan) === 2 && (
+        <Button size="sm" className="mt-3 pointer-coarse:h-11" onClick={() => buka({ dialog: "isi", tindakan: t, buatSurat: true })}>
+          <FileText data-icon="inline-start" aria-hidden />
+          Buat surat SP-2
+        </Button>
+      )}
       {(surat || boleh.ubah) && (
         <div className="mt-3 border-t pt-2.5">
-          <p className="text-[13px] text-muted-foreground">Surat keputusan</p>
+          <p className="text-[13px] text-muted-foreground">{namaBerkas(t)}</p>
           <BerkasTersimpan
-            nama="Surat keputusan"
+            nama={namaBerkas(t)}
             milik={`${t.tindakan}, ${tanggalPanjang(t.tanggal)}`}
             berkas={surat}
             kirim={(siap, maju) => kirimBerkas(`${API_DISIPLIN}/${t.id}/berkas`, siap, maju)}
@@ -206,7 +234,19 @@ function MenuTindakan({ t, boleh, buka }: { t: TindakanDisiplin; boleh: BolehDis
   );
 }
 
-function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () => void }) {
+function DialogAktif({
+  t,
+  d,
+  disiplin,
+  buka,
+  tutup,
+}: {
+  t: Terbuka;
+  d: DetailTenaga;
+  disiplin: DisiplinTenaga;
+  buka: (t: Terbuka) => void;
+  tutup: () => void;
+}) {
   const router = useRouter();
   const toast = useToast();
   const segarkan = (pesan: string) => () => {
@@ -214,9 +254,23 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
     router.refresh();
     tutup();
   };
+  if (t.dialog === "isi") {
+    return (
+      <DisiplinDialog tenaga={d} disiplin={disiplin} tindakan={t.tindakan} buatSurat={t.buatSurat} onSurat={(id) => buka({ dialog: "lihat-sp2", id })} onTutup={tutup} />
+    );
+  }
+  if (t.dialog === "lihat-sp2") {
+    return (
+      <Pratinjau
+        url={`${API_DISIPLIN}/${t.id}/sp2`}
+        gambar={false}
+        judul="Surat Peringatan 2"
+        keterangan={`Untuk ${d.nama}. Cetak di kertas Legal (21,6 × 35,6 cm). Setiap kali dibuka tercatat.`}
+        onTutup={tutup}
+      />
+    );
+  }
   const catatan = t.tindakan;
-  if (t.dialog === "isi") return <DisiplinDialog tenaga={d} tindakan={catatan} onTutup={tutup} />;
-  if (!catatan) return null;
   const sebutan = <span className="wrap-anywhere">{catatan.tindakan}</span>;
   const url = `${API_DISIPLIN}/${catatan.id}`;
   switch (t.dialog) {
@@ -265,7 +319,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
         <Pratinjau
           url={`${API_DISIPLIN}/berkas/${t.surat.id}`}
           gambar={t.surat.gambar}
-          judul="Surat keputusan"
+          judul={namaBerkas(catatan)}
           keterangan={
             <>
               {sebutan}. {t.surat.nama}, diunggah oleh {t.surat.oleh}, {waktuWita(t.surat.waktu)}. Setiap kali dibuka tercatat.
@@ -277,7 +331,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
     case "hapus-surat":
       return (
         <AlasanDialog
-          judul="Hapus surat keputusan ini?"
+          judul={`Hapus ${namaBerkas(catatan).toLowerCase()} ini?`}
           keterangan={
             <>
               <span className="wrap-anywhere">{t.surat.nama}</span>. Catatan tindakannya tetap tersimpan. Untuk menukar dengan berkas lain, pakai
@@ -286,7 +340,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
           }
           label="Hapus berkas"
           url={`${API_DISIPLIN}/berkas/${t.surat.id}/hapus`}
-          onSelesai={segarkan("Surat keputusan dihapus")}
+          onSelesai={segarkan(`${namaBerkas(catatan)} dihapus`)}
           onTutup={tutup}
         />
       );

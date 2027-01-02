@@ -12,26 +12,28 @@ import { jalankan, naik, pastikanVersi } from "./komkep.transaksi";
 
 const KUNCI = "PENANDATANGAN";
 
-/** Tabel belum dibuat (migrasi belum dijalankan): Prisma P2021. Laporan tetap jalan dengan garis kosong. */
-const tabelBelumAda = (e: unknown) => (e as { code?: string } | null)?.code === "P2021";
+/** Tabel belum dibuat (migrasi belum dijalankan): Prisma P2021. Layar yang sudah ada tetap jalan tanpanya. */
+export const tabelBelumAda = (e: unknown) => (e as { code?: string } | null)?.code === "P2021";
 
 const nip = (judul: string) =>
   z
     .string()
     .transform((s) => s.replace(/[\s.]/g, ""))
     .pipe(z.string().regex(/^\d*$/, `${judul} hanya berisi angka.`).max(BATAS_PENANDATANGAN.nip, `${judul} paling banyak ${BATAS_PENANDATANGAN.nip} angka.`));
-const { ketuaNama, ketuaNip, direkturNama, direkturNip } = KOLOM_PENANDATANGAN;
+const { ketuaNama, ketuaNip, etikNama, etikNip, direkturNama, direkturNip } = KOLOM_PENANDATANGAN;
 const kolom = z.object({
   ketuaNama: teks(BATAS_PENANDATANGAN.nama, ketuaNama),
   ketuaNip: nip(ketuaNip),
+  etikNama: teks(BATAS_PENANDATANGAN.nama, etikNama),
+  etikNip: nip(etikNip),
   direkturNama: teks(BATAS_PENANDATANGAN.nama, direkturNama),
   direkturNip: nip(direkturNip),
 });
 /** `versi` 0 = belum pernah disimpan. */
 export const skemaPenandatangan = kolom.extend({ versi: z.number().int().min(0) });
 
-/** Isi lama yang tidak lagi cocok dibaca sebagai kosong, supaya laporannya tetap terbuka. */
-const uraiNilai = (nilai: unknown): IsianPenandatangan => kolom.safeParse(nilai).data ?? PENANDATANGAN_KOSONG;
+/** Yang disimpan sebelum sebuah kolom ditambahkan dilengkapi kosong; isi yang rusak dibaca kosong, supaya laporannya tetap terbuka. */
+const uraiNilai = (nilai: unknown): IsianPenandatangan => kolom.safeParse({ ...PENANDATANGAN_KOSONG, ...(nilai as object | null) }).data ?? PENANDATANGAN_KOSONG;
 
 export type Penandatangan = { isian: IsianPenandatangan; versi: number; /** false = tabelnya belum dibuat, jadi belum bisa disimpan. */ siap: boolean };
 

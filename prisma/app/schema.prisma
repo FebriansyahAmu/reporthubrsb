@@ -1189,10 +1189,40 @@ model KomkepDisiplin {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
-  tenaga KomkepTenaga @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_disiplin_tenaga")
+  tenaga KomkepTenaga           @relation(fields: [tenagaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_disiplin_tenaga")
+  sp2    KomkepSuratPeringatan?
 
   @@index([tenagaId, tanggal], map: "idx_komkep_disiplin_tenaga")
   @@map("komkep_disiplin")
+}
+
+/// Isi surat SP-2 satu tindakan; PDF-nya disusun saat dibuka.
+model KomkepSuratPeringatan {
+  disiplinId   String    @id @map("disiplin_id") @db.VarChar(30)
+  /// Tahun tanggal tindakannya.
+  tahun        Int       @db.SmallInt
+  /// Nomor urut surat dalam tahun itu.
+  urut         Int       @db.SmallInt
+  pelanggaran  String    @db.VarChar(100)
+  nomorSp1     String    @map("nomor_sp1") @db.VarChar(100)
+  hadapTanggal DateTime  @map("hadap_tanggal") @db.Date
+  /// "09:00" (WITA)
+  hadapJam     String    @map("hadap_jam") @db.VarChar(5)
+  hadapTempat  String    @map("hadap_tempat") @db.VarChar(100)
+  /// Penandatangan disalin dari Pengaturan saat disimpan.
+  etikNama     String    @default("") @map("etik_nama") @db.VarChar(150)
+  etikNip      String    @default("") @map("etik_nip") @db.VarChar(30)
+  ketuaNama    String    @default("") @map("ketua_nama") @db.VarChar(150)
+  ketuaNip     String    @default("") @map("ketua_nip") @db.VarChar(30)
+  /// Mengikuti tindakannya.
+  dihapusAt    DateTime? @map("dihapus_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  disiplin KomkepDisiplin @relation(fields: [disiplinId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_komkep_surat_peringatan_disiplin")
+
+  // Unik (tahun, urut) untuk yang belum dihapus: kolom turunan urut_aktif di DDL.
+  @@map("komkep_surat_peringatan")
 }
 
 /// Kebutuhan pelatihan perawat & bidan. Kode: komkep.pelatihan.constants.ts.

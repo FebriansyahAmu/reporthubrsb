@@ -115,6 +115,16 @@ describe("ketikan tanggal", () => {
 });
 
 describe("gabungIsian: data berubah sewaktu formulir terbuka", () => {
+  it("tebakan yang belum disentuh mengalah pada nilai server, yang sudah diubah tidak", () => {
+    const kosong = { jam: "", tempat: "", urut: "" };
+    const semula = { jam: "09.00", tempat: "Ruang A", urut: "01" };
+    const h = gabungIsian(kosong, { ...semula, tempat: "Ruang B" }, { jam: "13.00", tempat: "Aula", urut: "" }, semula);
+    expect(h.nilai).toEqual({ jam: "13.00", tempat: "Ruang B", urut: "01" });
+    expect(h.berubah).toEqual([
+      { kolom: "jam", kini: "13.00", bentrok: false },
+      { kolom: "tempat", kini: "Aula", bentrok: true },
+    ]);
+  });
   const awal = { jabatan: "A", unitId: "1", catatan: "" };
 
   it("kolom yang tidak saya sentuh ikut server; yang saya ubah dipertahankan dan dilaporkan", () => {

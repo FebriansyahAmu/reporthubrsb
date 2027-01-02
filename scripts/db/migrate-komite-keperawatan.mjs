@@ -40,6 +40,7 @@ const TABLES = [
   "komkep_rapat_agenda",
   "komkep_rapat_tindak",
   "komkep_disiplin",
+  "komkep_surat_peringatan",
   "komkep_pelatihan",
   "komkep_pelatihan_peserta",
 ];

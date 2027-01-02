@@ -533,7 +533,7 @@ export const MODULES: readonly AppModule[] = [
     key: MODUL_KOMKEP_PENGATURAN,
     group: "Komite Keperawatan",
     label: "Pengaturan Komite Keperawatan",
-    description: "Unit penempatan, ambang \"Segera berakhir\" & penandatangan laporan",
+    description: "Unit penempatan, ambang \"Segera berakhir\" & penandatangan laporan dan surat SP-2",
     icon: SlidersHorizontal,
     navHref: "/komite-keperawatan/pengaturan",
     apiPrefixes: ["/api/komite-keperawatan/pengaturan"],

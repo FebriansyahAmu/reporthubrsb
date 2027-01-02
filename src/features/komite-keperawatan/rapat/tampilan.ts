@@ -1,6 +1,8 @@
 import { CalendarClock, CalendarX2, CircleAlert, CircleCheck, CircleCheckBig, Hourglass, NotebookPen, type LucideIcon } from "lucide-react";
 import type { KeadaanRapat, KeadaanTindak } from "@/server/modules/komite-keperawatan/komkep.rapat.constants";
 
+export { tanggalBerhari } from "@/server/modules/komite-keperawatan/komkep.teks";
+
 export const PATH_RAPAT = "/komite-keperawatan/rapat";
 export const API_RAPAT = "/api/komite-keperawatan/rapat";
 
@@ -25,8 +27,6 @@ const fmt = (opsi: Intl.DateTimeFormatOptions) => {
 };
 /** "2026-12-10" → "Kam". */
 export const hariSingkat = fmt({ weekday: "short" });
-/** "2026-12-10" → "Kamis, 10 Desember 2026". */
-export const tanggalBerhari = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
 /** "2026-12-10" → "Kam, 10 Des". */
 export const tanggalBerhariPendek = fmt({ weekday: "short", day: "numeric", month: "short" });
 export const hariMinggu = (iso: string): boolean => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
