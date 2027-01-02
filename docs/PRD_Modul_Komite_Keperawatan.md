@@ -280,7 +280,7 @@ Kepala profil dengan status dan garis waktu SIP (terbit, hari ini, mulai perpanj
 - SIP perpanjangan dicatat sebagai SIP baru ("Catat SIP baru" atau "SIP sudah terbit"); tombol perbaiki hanya untuk salah ketik.
 - NIP yang benar mengisi tanggal lahir dan jenis kelamin yang masih kosong; bila berbeda dengan isiannya, diberi tahu.
 - Setiap SIP punya baris "Berkas": unggah langsung, lihat di dialog, unduh, ganti, dan hapus. Berkas juga bisa dipilih di formulir "Catat SIP baru" dan "Perbaiki SIP". SIP disimpan dulu, baru berkasnya dikirim; bila pengirimannya gagal, isian SIP tetap tersimpan dan pengguna diberi tahu untuk mengunggah lagi.
-- Riwayat menampilkan nilai lama dan baru setiap kolom, pelaku, waktu, dan alasan.
+- Riwayat menampilkan nilai lama dan baru setiap kolom, pelaku, waktu, dan alasan. Kartunya tertutup saat halaman dibuka, hanya menyebut jumlah dan waktu perubahan terakhir; isinya lima per halaman, sampai 200 perubahan terbaru.
 - Pemegang izin disiplin juga melihat bagian **Tindakan disiplin** beserta riwayatnya; yang lain tidak dikirimi apa pun tentangnya ([PRD Rapat §7](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#7-fitur-2-tindakan-disiplin)).
 
 ### 8.4 Pengaturan (`/komite-keperawatan/pengaturan`)
