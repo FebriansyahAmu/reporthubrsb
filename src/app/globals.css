@@ -192,6 +192,24 @@
   }
 }
 
+/* =========================================================================
+   LATAR MODAL — halaman di belakang dialog, panel samping, dan menu geser: dikaburkan,
+   diredupkan hitam tipis tanpa warna. Dipakai shadcn (dialog, sheet) & kit lama
+   (Modal, Drawer, AppShell). Tanpa kabur, redupnya lebih kuat.
+   ========================================================================= */
+@utility latar-modal {
+  background-color: rgb(0 0 0 / 0.45);
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background-color: rgb(0 0 0 / 0.1);
+    backdrop-filter: blur(8px);
+  }
+  /* Ditulis sebagai penimpa, bukan `not (…)`: browser yang belum mengenalnya tetap mengaburkan. */
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: rgb(0 0 0 / 0.45);
+    backdrop-filter: none;
+  }
+}
+
 /* ========================================================================= */
 /* Warna bingkai bawaan DI DALAM @layer base: aturan tak berlapis mengalahkan semua
    utilitas Tailwind (berlapis) apa pun spesifisitasnya → tanpa layer, kelas warna

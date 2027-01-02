@@ -5,7 +5,7 @@ import { KembaliKeDaftar } from "@/features/komite-keperawatan/detail/KembaliKeD
 
 export default function TenagaTidakDitemukan() {
   return (
-    <div className="space-y-3">
+    <div className="tema-netral space-y-3">
       <KembaliKeDaftar />
       <Card>
         <Empty className="py-14">

@@ -103,7 +103,7 @@ export function DisiplinDialog({
       labelSimpan={surat ? "Simpan dan lihat surat" : "Simpan"}
       fokus={buatSurat ? "hadapTanggal" : undefined}
       onTutup={onTutup}
-      className="sm:max-w-lg"
+      className="tema-netral sm:max-w-lg"
     >
       <KolomSaran f={f} kolom="tindakan" wajib saran={SARAN_TINDAKAN} maxLength={BATAS_DISIPLIN.tindakan} />
       {henti && (

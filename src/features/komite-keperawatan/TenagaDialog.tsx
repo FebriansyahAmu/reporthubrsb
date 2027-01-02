@@ -155,7 +155,7 @@ export function TenagaDialog({
       samping={<TenagaSamping f={f} bagian={bagian} unit={namaUnit(nilai.unitId)} di={di} onBagian={keBagian} />}
       info={<SisaWajib nilai={nilai} bagian={bagian} />}
       onTutup={onTutup}
-      className="sm:max-w-[min(64rem,calc(100%-2rem))]"
+      className="tema-netral sm:max-w-[min(64rem,calc(100%-2rem))]"
     >
       <div className="contents" onFocus={(e) => setDi((lalu) => e.target.closest<HTMLElement>("[data-bagian]")?.dataset.bagian ?? lalu)}>
         <Kelompok judul="Identitas">

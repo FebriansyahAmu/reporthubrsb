@@ -6,17 +6,11 @@ import { Progress } from "@/components/shadcn/progress";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { Sorot } from "@/features/form-rm/daftar-pasien/bagian";
 import { cn } from "@/lib/cn";
-import { PROFESI, STATUS_KERJA, TAHAP_PROSES, type Profesi, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { PROFESI, STATUS_KERJA, TAHAP_PROSES, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { BarisTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { LencanaStatus, TandaDisiplin, TandaTanpaSip } from "../bagian";
-import { inisial, masaTerpakai, sisaWaktu, tanggalPendek } from "../tampilan";
+import { inisial, masaTerpakai, sisaWaktu, tanggalPendek, WARNA_PROFESI } from "../tampilan";
 import { PATH_TENAGA, type Arah, type Urutan } from "./saring";
-
-/** Lingkaran inisial dibedakan menurut profesi; profesinya juga tertulis. */
-const WARNA_PROFESI: Record<Profesi, string> = {
-  PERAWAT: "bg-teal-soft text-teal-ink",
-  BIDAN: "bg-plum-soft text-plum-ink",
-};
 
 /** Bilah masa SIP. "Aktif" sengaja pudar: yang perlu ditindak harus lebih menonjol. */
 const WARNA_MASA: Record<StatusKredensial, string> = {

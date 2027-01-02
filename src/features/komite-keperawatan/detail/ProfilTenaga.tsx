@@ -1,60 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { BadgeCheck, CircleAlert, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FileBadge, GraduationCap, Pencil, Scale, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import { Card } from "@/components/shadcn/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import {
-  JENIS_KELAMIN,
-  JENIS_PROSES,
-  KEPEGAWAIAN,
-  PENDIDIKAN,
-  PROFESI,
-  STATUS_KERJA,
-  TAHAP_PROSES,
-  TEMUAN_DATA,
-  type JenisIzin,
-  type TemuanData,
-} from "@/server/modules/komite-keperawatan/komkep.constants";
-import type { IsianIzin, IsianTenaga } from "@/server/modules/komite-keperawatan/komkep.isian";
+import { JENIS_PROSES } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { BolehDisiplin, BolehPelatihan } from "@/server/modules/komite-keperawatan/komkep.jaga";
 import type { PelatihanOrang } from "@/server/modules/komite-keperawatan/komkep.pelatihan.service";
-import type { BerkasIzin, DetailTenaga, IzinTenaga, ProsesTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
+import type { DetailTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { AlasanDialog } from "../AlasanDialog";
-import { LencanaDisiplin, LencanaStatus } from "../bagian";
-import { BerkasTersimpan } from "../berkas/BerkasTersimpan";
 import { PratinjauSip } from "../berkas/PratinjauSip";
-import { kirimBerkasSip } from "../berkas/useBerkas";
 import { PATH_TENAGA } from "../daftar/saring";
-import { BagianDisiplin, ID_DISIPLIN } from "../disiplin/BagianDisiplin";
+import { BagianDisiplin } from "../disiplin/BagianDisiplin";
 import { BagianPelatihan } from "../pelatihan/BagianPelatihan";
-import { PulihkanTombol } from "../PulihkanTombol";
-import { bulanPenuh, tanggalPanjang, waktuWita } from "../tampilan";
 import { TenagaDialog } from "../TenagaDialog";
-import { Bagian, Kosong, Rinci } from "./bagian";
 import { IzinDialog } from "./IzinDialog";
+import { KartuSip, KartuStr } from "./IzinPraktik";
+import { urlApi, type Boleh, type PropsBagian, type Terbuka } from "./jenis";
+import { KartuPengurusan } from "./KartuPengurusan";
 import { KartuRiwayat } from "./KartuRiwayat";
 import { KembaliKeDaftar } from "./KembaliKeDaftar";
-import { MasaSip } from "./MasaSip";
+import { Kepala } from "./Kepala";
 import { ProsesDialog } from "./ProsesDialog";
+import { DataKepegawaian, PerluDilengkapi } from "./Samping";
 
-type Terbuka =
-  | { dialog: "tenaga"; fokus?: keyof IsianTenaga; saran?: Partial<IsianTenaga> }
-  | { dialog: "hapus-tenaga" }
-  | { dialog: "izin"; jenis: JenisIzin; izin?: IzinTenaga; fokus?: keyof IsianIzin }
-  | { dialog: "hapus-izin"; izin: IzinTenaga }
-  | { dialog: "lihat-berkas" | "hapus-berkas"; nomor: string; berkas: BerkasIzin }
-  | { dialog: "proses" }
-  | { dialog: "batal-proses"; proses: ProsesTenaga };
-
-/** Yang boleh dilakukan pembaca halaman ini; server memeriksanya lagi. */
-type Boleh = { ubah: boolean; hapus: boolean };
-type PropsBagian = { d: DetailTenaga; boleh: Boleh; buka: (t: Terbuka) => void };
-
-const urlApi = (id: string) => `/api/komite-keperawatan/tenaga/${id}`;
+/** Satu tab. `warna`: latar dan tulisannya saat terpilih, sama dengan ikon di kartunya. */
+type Tab = { kunci: "izin" | "pelatihan" | "disiplin"; label: string; ikon: LucideIcon; warna: string; tanda?: ReactNode; isi: ReactNode };
 
 /** Detail satu orang. Tata letak mengikuti lebar wadah, bukan lebar layar. */
 export function ProfilTenaga({
@@ -71,6 +46,66 @@ export function ProfilTenaga({
 }) {
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
   const bagian: PropsBagian = { d, boleh, buka: setTerbuka };
+
+  const tab: Tab[] = [
+    {
+      kunci: "izin",
+      label: "Izin praktik",
+      ikon: FileBadge,
+      warna: "data-active:bg-teal-soft data-active:text-teal-ink",
+      tanda: <TandaIzin d={d} />,
+      isi: (
+        <div className="@container space-y-4">
+          <KartuSip {...bagian} />
+          <div className="grid items-start gap-4 @2xl:grid-cols-2">
+            <KartuPengurusan {...bagian} />
+            <KartuStr {...bagian} />
+          </div>
+        </div>
+      ),
+    },
+  ];
+  if (pelatihan) {
+    tab.push({
+      kunci: "pelatihan",
+      label: "Pelatihan",
+      ikon: GraduationCap,
+      warna: "data-active:bg-brand-soft data-active:text-brand-hover",
+      tanda: <Jumlah n={pelatihan.data.peserta.length} />,
+      isi: <BagianPelatihan d={d} data={pelatihan.data} boleh={pelatihan.boleh} />,
+    });
+  }
+  if (d.disiplin) {
+    const berjalan = d.disiplin.tindakan.filter((t) => !t.selesai).length;
+    tab.push({
+      kunci: "disiplin",
+      label: "Disiplin",
+      ikon: Scale,
+      warna: "data-active:bg-warning-soft data-active:text-warning-ink",
+      tanda: berjalan > 0 ? <Jumlah n={berjalan} variant="warning" arti="masih berjalan" /> : <Jumlah n={d.disiplin.tindakan.length} />,
+      isi: (
+        <BagianDisiplin
+          d={d}
+          disiplin={d.disiplin}
+          boleh={bolehDisiplin}
+          onBerhenti={boleh.ubah ? () => setTerbuka({ dialog: "tenaga", fokus: "statusKerja", saran: { statusKerja: "BERHENTI" } }) : undefined}
+        />
+      ),
+    });
+  }
+
+  // Tab terpilih disimpan di alamat: tetap di tempatnya setelah dimuat ulang, dan bisa dibagikan.
+  const diminta = useSearchParams().get("bagian");
+  const pilihan = tab.find((t) => t.kunci === diminta)?.kunci ?? "izin";
+  const pilih = (kunci: Tab["kunci"]) =>
+    window.history.replaceState(null, "", kunci === "izin" ? window.location.pathname : `?bagian=${kunci}`);
+  const baris = useRef<HTMLDivElement>(null);
+  const keDisiplin = () => {
+    pilih("disiplin");
+    baris.current?.querySelector<HTMLElement>('[data-tab="disiplin"]')?.focus({ preventScroll: true });
+    baris.current?.scrollIntoView({ block: "start" });
+  };
+
   return (
     <div className="@container space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -95,22 +130,42 @@ export function ProfilTenaga({
           )}
         </div>
       </div>
-      <Kepala d={d} />
+      <Kepala d={d} onDisiplin={keDisiplin} />
       {/* Urutan di DOM = urutan baca di ponsel. Baris kedua 1fr: kolom kanan yang tinggi tidak merenggangkan kiri. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:grid-rows-[auto_1fr]">
-        <div className="space-y-4">
-          <StrSip {...bagian} />
-          <Pengurusan {...bagian} />
-          {pelatihan && <BagianPelatihan d={d} data={pelatihan.data} boleh={pelatihan.boleh} />}
-          {d.disiplin && (
-            <BagianDisiplin
-              d={d}
-              disiplin={d.disiplin}
-              boleh={bolehDisiplin}
-              onBerhenti={boleh.ubah ? () => setTerbuka({ dialog: "tenaga", fokus: "statusKerja", saran: { statusKerja: "BERHENTI" } }) : undefined}
-            />
-          )}
-        </div>
+        {tab.length === 1 ? (
+          tab[0].isi
+        ) : (
+          <Tabs ref={baris} value={pilihan} onValueChange={pilih} className="scroll-mt-20 gap-3">
+            <TabsList
+              aria-label="Bagian data tenaga"
+              className="w-full gap-1 overflow-x-auto rounded-xl bg-card p-1 ring-1 ring-foreground/10 group-data-horizontal/tabs:h-auto"
+            >
+              {tab.map(({ kunci, label, ikon: Ikon, warna, tanda }) => (
+                <TabsTrigger
+                  key={kunci}
+                  value={kunci}
+                  data-tab={kunci}
+                  className={cn(
+                    "h-9 min-w-fit gap-2 rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-inset pointer-coarse:h-11 @max-xs:gap-1.5 @max-xs:[&>svg]:hidden",
+                    "group-data-[variant=default]/tabs-list:data-active:shadow-none",
+                    warna,
+                  )}
+                >
+                  <Ikon aria-hidden />
+                  {label}
+                  {tanda}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {/* Tetap terpasang: unggahan yang sedang berjalan dan lipatan yang terbuka tidak hilang saat berpindah. */}
+            {tab.map(({ kunci, isi }) => (
+              <TabsContent key={kunci} value={kunci} keepMounted tabIndex={-1} className="duration-200 motion-safe:animate-in motion-safe:fade-in-0">
+                {isi}
+              </TabsContent>
+            ))}
+          </Tabs>
+        )}
         <div className="space-y-4 @4xl:row-span-2">
           <PerluDilengkapi {...bagian} />
           <DataKepegawaian d={d} />
@@ -119,6 +174,29 @@ export function ProfilTenaga({
       </div>
       {terbuka && <DialogAktif t={terbuka} d={d} tutup={() => setTerbuka(null)} />}
     </div>
+  );
+}
+
+/** Jumlah di tab. `arti`: yang dihitung, untuk pembaca layar. */
+function Jumlah({ n, variant = "secondary", arti }: { n: number; variant?: "secondary" | "warning"; arti?: string }) {
+  if (n === 0) return null;
+  return (
+    <Badge variant={variant} className="min-w-5 px-1.5 tabular-nums in-data-active:bg-card">
+      {n}
+      {arti && <span className="sr-only"> {arti}</span>}
+    </Badge>
+  );
+}
+
+/** Ada yang harus dibereskan di tab Izin praktik: SIP-nya bermasalah, atau datanya belum lengkap. */
+function TandaIzin({ d }: { d: DetailTenaga }) {
+  const gawat = d.hasil.bertugas && !d.hasil.sipBerlaku;
+  if (!gawat && d.hasil.status !== "SEGERA" && !d.temuan.some((t) => t === "STR" || t === "MASA_SIP")) return null;
+  return (
+    <Badge variant={gawat ? "danger" : "warning"} className="w-5 px-0 in-data-active:bg-card">
+      <TriangleAlert aria-hidden />
+      <span className="sr-only">, perlu diperhatikan</span>
+    </Badge>
   );
 }
 
@@ -137,7 +215,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
     case "izin":
       return <IzinDialog url={url} jenis={t.jenis} izin={t.izin} proses={d.proses} hariIni={d.hariIni} fokus={t.fokus} onTutup={tutup} />;
     case "proses":
-      return <ProsesDialog url={url} proses={d.proses} pernahPunyaSip={d.sip !== null} hariIni={d.hariIni} onTutup={tutup} />;
+      return <ProsesDialog url={url} proses={d.proses} tahap={t.tahap} pernahPunyaSip={d.sip !== null} hariIni={d.hariIni} onTutup={tutup} />;
     case "hapus-tenaga":
       return (
         <AlasanDialog
@@ -156,6 +234,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
             router.replace(PATH_TENAGA);
           }}
           onTutup={tutup}
+          className="tema-netral"
         />
       );
     case "hapus-izin":
@@ -173,6 +252,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
           versi={t.izin.versi}
           onSelesai={segarkan(`${t.izin.jenis} dihapus`)}
           onTutup={tutup}
+          className="tema-netral"
         />
       );
     case "lihat-berkas":
@@ -191,6 +271,7 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
           url={`/api/komite-keperawatan/berkas/${t.berkas.id}/hapus`}
           onSelesai={segarkan("Berkas SIP dihapus")}
           onTutup={tutup}
+          className="tema-netral"
         />
       );
     case "batal-proses":
@@ -203,353 +284,8 @@ function DialogAktif({ t, d, tutup }: { t: Terbuka; d: DetailTenaga; tutup: () =
           versi={t.proses.versi}
           onSelesai={segarkan("Pengurusan dibatalkan")}
           onTutup={tutup}
+          className="tema-netral"
         />
       );
   }
-}
-
-function Kepala({ d }: { d: DetailTenaga }) {
-  const tempat = d.unit ? `${d.unit.nama}${d.rangkap ? `, merangkap ${d.rangkap.nama}` : ""}` : null;
-  return (
-    <Card className="gap-0 py-0">
-      {(d.hasil.melayaniTanpaSip || (d.hasil.dihentikan && d.hasil.bertugas)) && (
-        <p data-uji="tanpa-sip" className="flex items-start gap-2 bg-danger-soft px-4 py-2.5 text-danger-ink @lg:px-5">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
-            <span className="font-semibold">{d.hasil.melayaniTanpaSip ? "Bertugas di unit pelayanan tanpa SIP berlaku." : "SIP tidak berlaku."}</span>{" "}
-            {d.hasil.dihentikan
-              ? "Tanggal SIP-nya belum habis, tetapi tidak boleh dipakai. Jangan ditugaskan melayani pasien."
-              : d.hasil.sedangDiurus
-                ? "Pengurusannya sedang berjalan."
-                : "Pengurusannya belum dimulai."}
-            {d.hasil.dihentikan && d.disiplin && (
-              <>
-                {" "}
-                <a
-                  href={`#${ID_DISIPLIN}`}
-                  className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Lihat tindakannya
-                </a>
-              </>
-            )}
-          </span>
-        </p>
-      )}
-      <div className="grid gap-5 px-4 py-4 @lg:px-5 @lg:py-5 @3xl:grid-cols-2 @3xl:gap-8">
-        <div className="min-w-0 space-y-3">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-balance wrap-break-word @lg:text-2xl">{d.nama}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{d.jabatan || PROFESI[d.profesi]}</p>
-            {tempat && <p className="text-sm text-muted-foreground">{tempat}</p>}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <LencanaStatus status={d.hasil.status} className="h-6 px-2.5 text-[13px]" />
-            {d.disiplin?.tindakan.some((t) => !t.selesai) && (
-              <a href={`#${ID_DISIPLIN}`} className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-2.5">
-                <LencanaDisiplin className="h-6 bg-warning-soft px-2.5 text-[13px] hover:border-warning" />
-              </a>
-            )}
-          </div>
-        </div>
-        <div className="min-w-0 border-t pt-4 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-8">
-          <h2 className="text-sm text-muted-foreground">Masa berlaku SIP</h2>
-          <MasaSip hasil={d.hasil} hariIni={d.hariIni} ambangBulan={d.ambangBulan} />
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function StrSip({ d, boleh, buka }: PropsBagian) {
-  const izin = (i: IzinTenaga) => <RincianIzin izin={i} url={urlApi(d.id)} boleh={boleh} buka={buka} />;
-  return (
-    <Bagian
-      judul="SIP dan STR"
-      uji="izin"
-      aksi={
-        boleh.ubah && (
-          <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={() => buka({ dialog: "izin", jenis: "SIP" })}>
-            <Plus data-icon="inline-start" aria-hidden />
-            Catat SIP baru
-          </Button>
-        )
-      }
-    >
-      <div className="space-y-4">
-        <div>
-          <h3 className="font-medium">SIP {d.hasil.sipBerlaku || !d.sip ? "" : "terakhir"}</h3>
-          {d.sip ? izin(d.sip) : <Kosong>Belum ada SIP yang dicatat.</Kosong>}
-        </div>
-        {d.sipLama.length > 0 && (
-          <div className="border-t pt-4">
-            <h3 className="font-medium">SIP sebelumnya</h3>
-            <ul className="space-y-3">
-              {d.sipLama.map((i) => (
-                <li key={i.id}>{izin(i)}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div className="border-t pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-medium">STR</h3>
-            {boleh.ubah && (
-              <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={() => buka({ dialog: "izin", jenis: "STR" })}>
-                <Plus data-icon="inline-start" aria-hidden />
-                Catat STR
-              </Button>
-            )}
-          </div>
-          {d.str.length > 0 ? (
-            <ul className="space-y-3">
-              {d.str.map((i) => (
-                <li key={i.id}>{izin(i)}</li>
-              ))}
-            </ul>
-          ) : (
-            <Kosong>Nomor STR belum diisi.</Kosong>
-          )}
-        </div>
-        {boleh.hapus && d.izinTerhapus.length > 0 && (
-          <details data-uji="izin-terhapus" className="border-t pt-4">
-            <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-2.5">
-              Yang sudah dihapus ({d.izinTerhapus.length})
-            </summary>
-            <ul className="mt-2 divide-y">
-              {d.izinTerhapus.map((i) => (
-                <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
-                  <p className="min-w-0">
-                    {i.jenis} <span className="tabular-nums wrap-anywhere">{i.nomor}</span>
-                    {i.sampai && <span className="text-muted-foreground">, berlaku sampai {tanggalPanjang(i.sampai)}</span>}
-                  </p>
-                  <PulihkanTombol url={`${urlApi(d.id)}/izin/${i.id}/pulihkan`} apa={`${i.jenis} ${i.nomor}`} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-      </div>
-    </Bagian>
-  );
-}
-
-function RincianIzin({ izin, url, boleh, buka }: { izin: IzinTenaga; url: string } & Omit<PropsBagian, "d">) {
-  const { berkas, nomor } = izin;
-  const sebutan = `${izin.jenis} nomor ${izin.nomor}`;
-  return (
-    <div data-izin={izin.id} className="mt-1 flex items-start gap-2">
-      <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-2.5 @lg:gap-x-6">
-        <Rinci label="Nomor" className="@max-lg:col-span-full">
-          <span className="tabular-nums [overflow-wrap:anywhere]">{izin.nomor}</span>
-        </Rinci>
-        <Rinci label="Penerbit" className="@max-lg:col-span-full">
-          {izin.penerbit}
-        </Rinci>
-        <Rinci label="Tanggal terbit">{izin.terbit && tanggalPanjang(izin.terbit)}</Rinci>
-        <Rinci label="Berlaku sampai">{izin.sampai ? tanggalPanjang(izin.sampai) : "Seumur hidup"}</Rinci>
-        {izin.jenis === "SIP" && (
-          <Rinci label="Berkas" className="col-span-full">
-            <BerkasTersimpan
-              nama="Berkas SIP"
-              milik={`SIP nomor ${nomor}`}
-              berkas={berkas}
-              kirim={(siap, maju) => kirimBerkasSip(url, izin.id, siap, maju)}
-              boleh={boleh}
-              onLihat={() => berkas && buka({ dialog: "lihat-berkas", nomor, berkas })}
-              onHapus={() => berkas && buka({ dialog: "hapus-berkas", nomor, berkas })}
-            />
-          </Rinci>
-        )}
-      </dl>
-      {(boleh.ubah || boleh.hapus) && (
-        <div className="flex shrink-0 text-muted-foreground @max-lg:flex-col">
-          {boleh.ubah && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              title="Perbaiki"
-              aria-label={`Perbaiki ${sebutan}`}
-              className="pointer-coarse:size-11"
-              onClick={() => buka({ dialog: "izin", jenis: izin.jenis, izin })}
-            >
-              <Pencil aria-hidden />
-            </Button>
-          )}
-          {boleh.hapus && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              title="Hapus"
-              aria-label={`Hapus ${sebutan}`}
-              className="hover:text-danger-ink pointer-coarse:size-11"
-              onClick={() => buka({ dialog: "hapus-izin", izin })}
-            >
-              <Trash2 aria-hidden />
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const TAHAP_URUT = (Object.keys(TAHAP_PROSES) as (keyof typeof TAHAP_PROSES)[]).filter((t) => t !== "BELUM_DIRINCI");
-
-function Pengurusan({ d, boleh, buka }: PropsBagian) {
-  const { proses } = d;
-  return (
-    <Bagian
-      judul="Pengurusan SIP"
-      uji="pengurusan"
-      aksi={
-        boleh.ubah && (
-          <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={() => buka({ dialog: "proses" })}>
-            {proses ? <Pencil data-icon="inline-start" aria-hidden /> : <Plus data-icon="inline-start" aria-hidden />}
-            {proses ? "Perbarui" : "Mulai pengurusan"}
-          </Button>
-        )
-      }
-    >
-      <div className="space-y-4">
-        {proses ? <ProsesBerjalan p={proses} /> : <Kosong>Tidak ada pengurusan yang sedang berjalan.</Kosong>}
-        {proses && boleh.ubah && (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" className="pointer-coarse:h-11" onClick={() => buka({ dialog: "izin", jenis: "SIP" })}>
-              <BadgeCheck data-icon="inline-start" aria-hidden />
-              SIP sudah terbit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-muted-foreground pointer-coarse:h-11"
-              onClick={() => buka({ dialog: "batal-proses", proses })}
-            >
-              Batalkan pengurusan
-            </Button>
-          </div>
-        )}
-        {d.prosesSelesai.length > 0 && (
-          <div className="border-t pt-4">
-            <h3 className="font-medium">Pengurusan sebelumnya</h3>
-            <ul className="mt-1 space-y-1">
-              {d.prosesSelesai.map((p) => (
-                <li key={p.id}>
-                  {JENIS_PROSES[p.jenis]}, {p.tahap === "TERBIT" ? "terbit" : "dibatalkan"} {p.selesaiAt && waktuWita(p.selesaiAt)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </Bagian>
-  );
-}
-
-function ProsesBerjalan({ p }: { p: ProsesTenaga }) {
-  const adaRincian = p.kendala || p.mulai || p.target;
-  return (
-    <div className="space-y-4">
-      <p>
-        <span className="font-medium">{JENIS_PROSES[p.jenis]}</span> sedang diurus.
-        {p.tahap === "BELUM_DIRINCI" && <span className="text-muted-foreground"> Tahapnya belum dicatat.</span>}
-      </p>
-      {p.tahap !== "BELUM_DIRINCI" && (
-        <ol className="grid gap-2 @2xl:grid-cols-4">
-          {TAHAP_URUT.map((t, i) => {
-            const kini = t === p.tahap;
-            return (
-              <li
-                key={t}
-                aria-current={kini ? "step" : undefined}
-                className={cn("flex gap-2 border-l-2 py-0.5 pl-3 @2xl:border-t-2 @2xl:border-l-0 @2xl:pt-2 @2xl:pl-0", kini ? "border-primary font-medium" : "border-border text-muted-foreground")}
-              >
-                <span className="tabular-nums">{i + 1}.</span>
-                {TAHAP_PROSES[t]}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {adaRincian && (
-        <dl className="grid gap-x-6 gap-y-2.5 @lg:grid-cols-2">
-          {p.mulai && <Rinci label="Mulai diurus">{tanggalPanjang(p.mulai)}</Rinci>}
-          {p.target && <Rinci label="Target selesai">{tanggalPanjang(p.target)}</Rinci>}
-          {p.kendala && (
-            <Rinci label="Kendala" className="@lg:col-span-2">
-              <span className="whitespace-pre-line">{p.kendala}</span>
-            </Rinci>
-          )}
-        </dl>
-      )}
-    </div>
-  );
-}
-
-/** Formulir yang membereskan tiap temuan, langsung di kolomnya. */
-const LENGKAPI: Record<TemuanData, (d: DetailTenaga) => Terbuka> = {
-  NIP: () => ({ dialog: "tenaga", fokus: "nip" }),
-  STR: () => ({ dialog: "izin", jenis: "STR" }),
-  MASA_SIP: (d) => ({ dialog: "izin", jenis: "SIP", izin: d.sip ?? undefined, fokus: "sampai" }),
-  PENDIDIKAN: () => ({ dialog: "tenaga", fokus: "pendidikan" }),
-  UNIT: () => ({ dialog: "tenaga", fokus: "unitId" }),
-};
-
-function PerluDilengkapi({ d, boleh, buka }: PropsBagian) {
-  if (d.temuan.length === 0) return null;
-  return (
-    <Bagian judul="Data yang perlu dilengkapi" uji="temuan">
-      <ul className="space-y-2.5">
-        {d.temuan.map((t) => (
-          <li key={t} data-temuan={t} className="flex items-start gap-2.5">
-            <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{TEMUAN_DATA[t].label}</p>
-              <p className="text-[13px] text-muted-foreground">{TEMUAN_DATA[t].arti}</p>
-            </div>
-            {boleh.ubah && (
-              <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={() => buka(LENGKAPI[t](d))}>
-                Perbaiki
-                <span className="sr-only">: {TEMUAN_DATA[t].label}</span>
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Bagian>
-  );
-}
-
-function DataKepegawaian({ d }: { d: DetailTenaga }) {
-  const umur = d.tanggalLahir ? Math.floor(bulanPenuh(d.tanggalLahir, d.hariIni) / 12) : null;
-  return (
-    <Bagian judul="Data kepegawaian" uji="pegawai">
-      <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-3">
-        <Rinci label="NIP" className="col-span-full">
-          {d.nip && <span className="tabular-nums">{d.nip}</span>}
-        </Rinci>
-        <Rinci label="Kepegawaian">{KEPEGAWAIAN[d.kepegawaian]}</Rinci>
-        <Rinci label="Golongan">{d.golongan}</Rinci>
-        <Rinci label="Profesi">{PROFESI[d.profesi]}</Rinci>
-        <Rinci label="Pendidikan">{PENDIDIKAN[d.pendidikan]}</Rinci>
-        <Rinci label="Jenis kelamin">{d.jenisKelamin && JENIS_KELAMIN[d.jenisKelamin]}</Rinci>
-        <Rinci label="Tanggal lahir">
-          {d.tanggalLahir && (
-            <>
-              {tanggalPanjang(d.tanggalLahir)}
-              <span className="block text-[13px] text-muted-foreground">{umur} tahun</span>
-            </>
-          )}
-        </Rinci>
-        <Rinci label="Status kerja">{STATUS_KERJA[d.statusKerja]}</Rinci>
-        <Rinci label="Unit">{d.unit?.nama}</Rinci>
-        {d.rangkap && <Rinci label="Merangkap di">{d.rangkap.nama}</Rinci>}
-        {d.catatan && (
-          <Rinci label="Catatan" className="col-span-full">
-            <span className="whitespace-pre-line">{d.catatan}</span>
-          </Rinci>
-        )}
-      </dl>
-    </Bagian>
-  );
 }

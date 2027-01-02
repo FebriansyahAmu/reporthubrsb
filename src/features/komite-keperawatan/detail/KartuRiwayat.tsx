@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, History } from "lucide-react";
 import { Card } from "@/components/shadcn/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/shadcn/collapsible";
 import { BATAS_RIWAYAT } from "@/server/modules/komite-keperawatan/komkep.constants";
 import type { RiwayatTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { Halaman } from "../daftar/Halaman";
 import { waktuWita } from "../tampilan";
-import { Bagian, Kosong } from "./bagian";
+import { Bagian, IkonBagian, Kosong } from "./bagian";
 
 const PER_HALAMAN = 5;
 
@@ -17,8 +17,8 @@ export function KartuRiwayat({ riwayat }: { riwayat: RiwayatTenaga[] }) {
   const [hal, setHal] = useState(1);
   if (riwayat.length === 0) {
     return (
-      <Bagian judul="Riwayat perubahan" uji="riwayat">
-        <Kosong>Belum ada perubahan yang tercatat.</Kosong>
+      <Bagian judul="Riwayat perubahan" ikon={History} uji="riwayat">
+        <Kosong ikon={History} judul="Belum ada perubahan yang tercatat" />
       </Bagian>
     );
   }
@@ -30,6 +30,7 @@ export function KartuRiwayat({ riwayat }: { riwayat: RiwayatTenaga[] }) {
     <Collapsible render={<Card data-uji="riwayat" className="gap-0 py-0" />}>
       <h2>
         <CollapsibleTrigger className="group/buka flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-3 text-left outline-none data-panel-open:rounded-b-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
+          <IkonBagian ikon={History} warna="netral" />
           <span className="min-w-0 flex-1">
             <span className="block text-base leading-snug font-medium">Riwayat perubahan</span>
             <span className="block text-[13px] font-normal text-muted-foreground tabular-nums">

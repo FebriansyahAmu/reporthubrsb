@@ -73,16 +73,14 @@ export function Modal({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div
-          key="modal-overlay"
-          className="fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div
-            className="fixed inset-0 bg-[#111111]/60 backdrop-blur-sm"
+        <div key="modal-overlay" className="fixed inset-0 z-50 flex min-h-dvh items-center justify-center overflow-y-auto p-4">
+          {/* Memudar sendiri: kabur di dalam induk yang tembus pandang baru tampak setelah animasinya selesai. */}
+          <motion.div
+            className="latar-modal fixed inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
             onClick={dismissible ? onClose : undefined}
             aria-hidden
           />
@@ -121,7 +119,7 @@ export function Modal({
               </div>
             )}
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>,
     document.body,

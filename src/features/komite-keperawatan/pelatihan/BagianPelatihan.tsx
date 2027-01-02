@@ -1,5 +1,6 @@
 "use client";
 
+import { GraduationCap } from "lucide-react";
 import type { DetailTenaga } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import type { BolehPelatihan } from "@/server/modules/komite-keperawatan/komkep.jaga";
 import type { PelatihanOrang as DataPelatihanOrang, PetugasPelatihan } from "@/server/modules/komite-keperawatan/komkep.pelatihan.service";
@@ -23,7 +24,7 @@ function Isi({ orang }: { orang: PetugasPelatihan }) {
   const { d } = usePelatihan();
   const [buka, dialog] = useDialogPelatihan();
   return (
-    <Bagian judul="Pelatihan" uji="pelatihan" aksi={<TombolTambahPelatihan orang={orang} buka={buka} />}>
+    <Bagian judul="Pelatihan" ikon={GraduationCap} warna="biru" uji="pelatihan" aksi={<TombolTambahPelatihan orang={orang} buka={buka} />}>
       <PelatihanOrang orang={orang} diikuti={pelatihanPerOrang(d).get(orang.id) ?? []} buka={buka} />
       {dialog}
     </Bagian>

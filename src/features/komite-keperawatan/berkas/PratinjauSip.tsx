@@ -17,6 +17,7 @@ export function PratinjauSip({ berkas: b, nomor, onTutup }: { berkas: BerkasIzin
         </>
       }
       onTutup={onTutup}
+      className="tema-netral"
     />
   );
 }
