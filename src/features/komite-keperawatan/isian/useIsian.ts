@@ -34,6 +34,7 @@ export type KontrolIsian<T extends Teks> = {
 export function useIsian<T extends Teks>({
   awal,
   saran,
+  saranMengalah = false,
   versi = 0,
   kirim,
   galatLain,
@@ -43,6 +44,8 @@ export function useIsian<T extends Teks>({
   awal: T;
   /** Isian yang sudah ditebakkan saat dibuka, mis. tanggal hari ini. Dihitung sebagai isian pengguna. */
   saran?: Partial<T>;
+  /** Saran yang belum disentuh hanya tebakan: mengalah pada nilai yang keburu disimpan orang lain. */
+  saranMengalah?: boolean;
   versi?: number;
   /** Simpan dan urus kelanjutannya (menutup dialog, pindah halaman). */
   kirim: (nilai: T, versi: number) => Promise<void>;
@@ -89,7 +92,7 @@ export function useIsian<T extends Teks>({
     if (galatLain?.(err)) return;
     const rincian = (err.details ?? {}) as { kini?: T; versi?: number; fieldErrors?: Record<string, string[] | undefined> };
     if (rincian.kini && rincian.versi) {
-      const hasil = gabungIsian(dasar.nilai, nilai, rincian.kini);
+      const hasil = gabungIsian(dasar.nilai, nilai, rincian.kini, saranMengalah ? semula : undefined);
       setNilai(hasil.nilai);
       setBerubah(hasil.berubah);
       setDasar({ nilai: rincian.kini, versi: rincian.versi });

@@ -105,7 +105,7 @@ export const AKSI_LOG = {
   PROSES_BATAL: "Pengurusan SIP dibatalkan",
   UNIT_TAMBAH: "Unit ditambahkan",
   UNIT_UBAH: "Unit diubah",
-  PENANDATANGAN_UBAH: "Penandatangan laporan diubah",
+  PENANDATANGAN_UBAH: "Penandatangan diubah",
   DISIPLIN_TAMBAH: "Tindakan disiplin dicatat",
   DISIPLIN_UBAH: "Tindakan disiplin diperbaiki",
   DISIPLIN_SELESAI: "Tindakan disiplin ditandai selesai",

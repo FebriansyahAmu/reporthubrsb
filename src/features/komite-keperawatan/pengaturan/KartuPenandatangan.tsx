@@ -13,21 +13,22 @@ import { DialogIsian } from "../isian/DialogIsian";
 import { KolomTeks } from "../isian/Kolom";
 import { useIsian } from "../isian/useIsian";
 
-/** Nama yang tercetak di kolom tanda tangan laporan tahunan. */
+/** Nama yang tercetak di kolom tanda tangan laporan tahunan dan surat SP-2. */
 export function KartuPenandatangan({ ttd, bolehUbah }: { ttd: Penandatangan; bolehUbah: boolean }) {
   const [buka, setBuka] = useState(false);
-  const { ketuaNama, ketuaNip, direkturNama, direkturNip } = ttd.isian;
+  const { ketuaNama, ketuaNip, etikNama, etikNip, direkturNama, direkturNip } = ttd.isian;
   const orang = [
-    { jabatan: "Ketua Komite Keperawatan", peran: "Dibuat oleh", nama: ketuaNama, nip: ketuaNip },
-    { jabatan: "Direktur", peran: "Mengetahui", nama: direkturNama, nip: direkturNip },
+    { jabatan: "Ketua Komite Keperawatan", dipakai: "laporan tahunan, surat SP-2", nama: ketuaNama, nip: ketuaNip },
+    { jabatan: "Ketua Sub Komite Etika dan Disiplin", dipakai: "surat SP-2", nama: etikNama, nip: etikNip },
+    { jabatan: "Direktur", dipakai: "laporan tahunan", nama: direkturNama, nip: direkturNip },
   ];
   return (
     <Card data-uji="penandatangan">
       <CardHeader>
         <CardTitle>
-          <h2>Penandatangan laporan</h2>
+          <h2>Penandatangan</h2>
         </CardTitle>
-        <CardDescription>Tercetak di akhir laporan tahunan. Yang kosong dicetak sebagai titik-titik.</CardDescription>
+        <CardDescription>Tercetak di laporan tahunan dan surat SP-2. Yang kosong dicetak sebagai titik-titik.</CardDescription>
         {bolehUbah && ttd.siap && (
           <CardAction>
             <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={() => setBuka(true)}>
@@ -43,7 +44,7 @@ export function KartuPenandatangan({ ttd, bolehUbah }: { ttd: Penandatangan; bol
             {orang.map((o) => (
               <div key={o.jabatan}>
                 <dt className="text-[13px] text-muted-foreground">
-                  {o.jabatan} ({o.peran.toLowerCase()})
+                  {o.jabatan} ({o.dipakai})
                 </dt>
                 <dd>
                   <span className={o.nama ? "block font-medium wrap-anywhere" : "block text-muted-foreground"}>{o.nama || "Belum diisi"}</span>
@@ -74,9 +75,11 @@ function PenandatanganDialog({ ttd, onTutup }: { ttd: Penandatangan; onTutup: ()
     },
   });
   return (
-    <DialogIsian f={f} judul="Penandatangan laporan" labelSimpan="Simpan" onTutup={onTutup} className="sm:max-w-md">
+    <DialogIsian f={f} judul="Penandatangan" labelSimpan="Simpan" onTutup={onTutup} className="sm:max-w-md">
       <KolomTeks f={f} kolom="ketuaNama" label={KOLOM_PENANDATANGAN.ketuaNama} maxLength={BATAS_PENANDATANGAN.nama} petunjuk="Lengkap dengan gelarnya." />
       <KolomTeks f={f} kolom="ketuaNip" label={KOLOM_PENANDATANGAN.ketuaNip} inputMode="numeric" />
+      <KolomTeks f={f} kolom="etikNama" label={KOLOM_PENANDATANGAN.etikNama} maxLength={BATAS_PENANDATANGAN.nama} petunjuk="Ketua Sub Komite Etika dan Disiplin." />
+      <KolomTeks f={f} kolom="etikNip" label={KOLOM_PENANDATANGAN.etikNip} inputMode="numeric" />
       <KolomTeks f={f} kolom="direkturNama" label={KOLOM_PENANDATANGAN.direkturNama} maxLength={BATAS_PENANDATANGAN.nama} />
       <KolomTeks f={f} kolom="direkturNip" label={KOLOM_PENANDATANGAN.direkturNip} inputMode="numeric" />
     </DialogIsian>

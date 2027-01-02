@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| Versi | 0.6, 30 Desember 2026. Laporan tahunan (§6) dibuat. Isi, izin unduhan, dan tampilan tahun sebelum 2026 disesuaikan dengan hasilnya. |
+| Versi | 0.7, 2 Januari 2027. Surat Peringatan 2 disusun aplikasi (§7.6). |
 | Organisasi | UPTD RSUD Bolaang Mongondow Timur |
 | Induk | [PRD Modul Komite Keperawatan](PRD_Modul_Komite_Keperawatan.md). Dokumen ini menambah tahap T8, T9, dan T10. |
 | Pasangan | [PRD Program Kerja dan Dokumen](PRD_Komite_Keperawatan_Program_Kerja.md), tahap T7 |
 | Halaman | `/komite-keperawatan/laporan`, `/komite-keperawatan/rapat`, dan tambahan di `/komite-keperawatan/tenaga` |
-| Data | Database `reporthub` (7 tabel baru `komkep_*` di sini, 5 lainnya di PRD Program Kerja) dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
-| Status | **T8, T9, dan T10 selesai dibuat.** T8 dan T9 sudah digabung ke `main`, T10 di `feat/komkep-laporan`. Ketiganya belum dirilis. K5 perlu dijawab sebelum izin disiplin diberikan ([§14](#14-keputusan-yang-dibutuhkan)). |
+| Data | Database `reporthub` (8 tabel baru `komkep_*` di sini, 5 lainnya di PRD Program Kerja) dan folder penyimpanan berkas. SIMGOS tidak dibaca dan tidak ditulis. |
+| Status | **T8, T9, dan T10 selesai dibuat.** Ketiganya sudah digabung ke `main` dan belum dirilis; surat SP-2 (§7.6) menyusul di `feat/komkep-surat-peringatan`. K5 perlu dijawab sebelum izin disiplin diberikan ([§14](#14-keputusan-yang-dibutuhkan)). |
 
 Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–13 untuk pengembang.
 
@@ -238,7 +238,7 @@ Saringan profesi dan unit berlaku untuk tenaga, SIP, dan data yang perlu dilengk
 
 - Bagian yang tidak disertakan disebut di bagian atas laporan, misalnya "Bagian disiplin tidak disertakan".
 - Unduhan beredar lebih luas daripada layarnya. Karena itu judul dan tindak lanjut **rapat terbatas** ditulis "Rapat terbatas", dan hambatan kegiatan **kasus etik** ditulis "Terbatas", juga bagi pemegang izin disiplin.
-- Penandatangan: ketua komite ("Dibuat oleh") dan direktur ("Mengetahui"). Nama dan NIP keduanya diisi sekali di **Pengaturan**. Sebelum diisi, PDF menyediakan garis kosong.
+- Penandatangan: ketua komite ("Dibuat oleh") dan direktur ("Mengetahui"). Nama dan NIP keduanya diisi sekali di **Pengaturan**, bersama ketua Sub Komite Etika dan Disiplin untuk surat SP-2 (§7.6). Sebelum diisi, PDF menyediakan garis kosong.
 
 ---
 
@@ -266,7 +266,7 @@ flowchart TD
 
 ### 7.2 Tampilan
 
-Formulirnya hanya dua isian:
+Formulirnya hanya dua isian. Untuk SP-2 ditambah isian suratnya (§7.6):
 
 | Isian | Aturan |
 | --- | --- |
@@ -307,6 +307,7 @@ Saran ditawarkan dalam satu daftar dan tersaring sambil mengetik. Tindakan di lu
 
 | Asal | Saran |
 | --- | --- |
+| Surat komite dan Tata Usaha RSUD | Surat Peringatan 1 (SP-1); Surat Peringatan 2 (SP-2) |
 | PP 94/2021 Pasal 8 (hukuman disiplin PNS) | Teguran lisan; Teguran tertulis; Pernyataan tidak puas secara tertulis; Pemotongan tunjangan kinerja; Penurunan jabatan; Pembebasan dari jabatan; Pemberhentian |
 | Contoh dari rumah sakit lain (Perdir RSJD Dr. Arif Zainudin 188/904/2023 Pasal 38) | Bekerja di bawah supervisi; Pembatasan kewenangan klinis; Pencabutan kewenangan klinis |
 | UU 17/2023 Pasal 306 dan Permenkes 3/2025 Pasal 28 (disiplin profesi) | Wajib mengikuti pelatihan; STR dinonaktifkan; SIP dicabut |
@@ -337,6 +338,31 @@ Aplikasi tidak menghitung sendiri kapan sebuah tindakan selesai, karena masa ber
 7. Surat keputusan mengikuti aturan berkas SIP: PDF, JPG, atau PNG sampai 10 MB, satu berkas aktif per tindakan.
 8. Dua orang yang mengubah catatan yang sama ditangani seperti data tenaga: yang kalah cepat diberi tahu dan isiannya tidak hilang.
 9. Tindakan dan keterangan yang persis sama tidak bisa tercatat dua kali untuk orang yang sama pada hari yang sama, termasuk saat memulihkan yang terhapus.
+
+### 7.6 Surat Peringatan 2 (SP-2)
+
+Saat tindakannya SP-2, aplikasi menyusun surat komite sebagai PDF dan langsung membukanya begitu disimpan. SP-1 diterbitkan Tata Usaha, jadi cukup dicatat. SP-3 belum dibuatkan karena formatnya belum ada.
+
+**Formatnya** mengikuti surat komite yang dipakai pada September 2026 (Legal 8,5 × 14 inci, satu lembar): kop, judul, bunyi, letak, dan pemenggalan barisnya sama. Ejaan aslinya dipertahankan; mengubahnya perlu persetujuan komite.
+
+| Isi surat | Asalnya |
+| --- | --- |
+| Nomor | `800/RSUD.01/SP/KOMITE-KK/<urut>/<bulan Romawi>/<tahun>`. Nomor urutnya melanjutkan yang terakhir di tahun itu dan bisa diubah. |
+| Tanggal surat | Hari tindakannya dicatat |
+| Nama penerima | Data Tenaga, tanpa gelar |
+| Nomor SP-1 | Terisi dari catatan SP-1 orang itu yang tidak lebih baru dari SP-2-nya, bila nomornya ditulis di Keterangan; selain itu diketik |
+| Hari dan tanggal menghadap | Diisi, tidak boleh sebelum tanggal suratnya |
+| Pelanggaran, jam, tempat | Terisi "Absensi", 09.00 WITA, dan Ruang Kepegawaian; bisa diubah |
+| Penandatangan | Ketua Sub Komite Etika dan Disiplin serta ketua komite, dari **Pengaturan** |
+
+1. Yang tampil di formulir hanya tanggal menghadap dan nomor SP-1. Isian yang sudah terisi diringkas satu baris dengan tombol Ubah.
+2. Centang **Buatkan suratnya** dilepas bila suratnya sudah ada di kertas. Suratnya bisa dibuat belakangan dari catatannya, selama tindakannya belum selesai.
+3. Nomor urut tidak bisa dipakai dua surat pada tahun yang sama. Formulir yang dibuka 31 Desember dan disimpan 1 Januari diminta memakai nomor tahun yang baru. Bila tindakannya dihapus, nomornya boleh dipakai lagi, dan memulihkan tindakan itu ditolak selama nomornya dipakai surat lain.
+4. Nama penandatangan disalin ke surat saat disimpan, sehingga surat lama tidak berubah ketika ketuanya berganti. Nama atau NIP yang belum diisi tercetak sebagai titik-titik dan mengikuti Pengaturan begitu diisi, selama ketuanya masih orang yang sama. Menyimpan ulang lewat Perbaiki memakai penandatangan terbaru.
+5. Mengubah tindakannya menjadi selain SP-2, atau melepas centangnya, menghapus suratnya. Isi lamanya tetap terbaca di riwayat.
+6. Setiap kali surat dibuka atau diunduh dicatat di `audit_log`. Nama berkasnya tidak memuat nama orang.
+7. Setelah ditandatangani, pindaiannya diunggah di catatan yang sama ("Surat bertanda tangan").
+8. SP-2 dikenali dari awal tulisannya: "SP 2", "Surat Peringatan II", atau "Penetapan SP 2". "Pencabutan SP 2" dan "SP 2 dibatalkan" tidak menawarkan surat.
 
 ---
 
@@ -440,7 +466,7 @@ Dashboard mendapat satu kartu: rapat terdekat, rapat yang perlu hasil, dan tinda
 | `komite-keperawatan.tenaga` (sudah ada) | view, create, update, delete, print | Ditambah: lampiran nama di laporan (print) |
 | `komite-keperawatan.disiplin` (**baru**) | view, create, update, delete, print | Kolom, saringan, catatan, dan surat keputusan disiplin; bagian disiplin di laporan (view) dan di unduhannya (print); rapat terbatas |
 | `komite-keperawatan.kegiatan` (**baru**) | view, create, update, delete, print | Program kerja, rapat, dan dokumen ([PRD Program Kerja §9](PRD_Komite_Keperawatan_Program_Kerja.md#9-hak-akses)), termasuk bagiannya di laporan; cetak notula dan daftar hadir, dan bagian itu di unduhan laporan (print) |
-| `komite-keperawatan.pengaturan` (sudah ada) | view, update | Ditambah: nama dan NIP penandatangan laporan |
+| `komite-keperawatan.pengaturan` (sudah ada) | view, update | Ditambah: nama dan NIP penandatangan laporan dan surat SP-2 |
 
 Laporan hanya memuat bagian yang izinnya dipegang pembacanya, dan unduhannya hanya bagian yang izin **cetaknya** juga dipegang.
 
@@ -461,19 +487,20 @@ Contoh pembagian (keputusan akhirnya di K5):
 3. Tanpa izin, server tidak mengirim catatan disiplin sama sekali, termasuk keterangan bahwa ada yang disembunyikan. Satu-satunya yang terlihat adalah akibatnya pada SIP (§7.5 butir 4).
 4. **Riwayat perubahan** di halaman detail sekarang menampilkan semua catatan. Catatan disiplin harus dikecualikan bagi yang tidak berizin.
 5. Laporan tidak pernah memecah angka disiplin per unit, karena di unit kecil angka 1 sudah menunjuk orangnya.
-6. Melihat surat keputusan dan mengunduh laporan dicatat di `audit_log`: siapa, kapan, dan apakah memuat nama atau bagian disiplin, tanpa isinya. Bila pencatatannya gagal, laporannya tidak diberikan. Semua catatan audit disiplin memakai ID tindakannya, bukan ID orangnya, karena pembaca `audit_log` lebih banyak daripada pemegang izin.
+6. Melihat surat keputusan atau surat SP-2 dan mengunduh laporan dicatat di `audit_log`: siapa, kapan, dan apakah memuat nama atau bagian disiplin, tanpa isinya. Bila pencatatannya gagal, laporannya tidak diberikan. Semua catatan audit disiplin memakai ID tindakannya, bukan ID orangnya, karena pembaca `audit_log` lebih banyak daripada pemegang izin.
 7. Berkas hanya dilayani lewat API berizin dan tidak disimpan cache, sama seperti berkas SIP. Surat keputusan disiplin hanya terbuka dari catatan orangnya, karena mensyaratkan izin data tenaga juga.
 
 ---
 
 ## 10. Model data
 
-Tujuh tabel baru, ditambahkan ke `scripts/db/komite-keperawatan.sql` dengan `CREATE TABLE IF NOT EXISTS`. Dua tabel lain yang dipakai di sini, `komkep_dokumen` dan `komkep_kegiatan_log` (riwayat rapat), didefinisikan di [PRD Program Kerja §10](PRD_Komite_Keperawatan_Program_Kerja.md#10-model-data). Enam tabel `komkep_*` yang ada tidak diubah.
+Delapan tabel baru, ditambahkan ke `scripts/db/komite-keperawatan.sql` dengan `CREATE TABLE IF NOT EXISTS`. Dua tabel lain yang dipakai di sini, `komkep_dokumen` dan `komkep_kegiatan_log` (riwayat rapat), didefinisikan di [PRD Program Kerja §10](PRD_Komite_Keperawatan_Program_Kerja.md#10-model-data). Enam tabel `komkep_*` yang ada tidak diubah.
 
 ```mermaid
 erDiagram
   komkep_tenaga ||--o{ komkep_disiplin : ""
   komkep_disiplin ||--o{ komkep_dokumen : ""
+  komkep_disiplin ||--o| komkep_surat_peringatan : ""
   komkep_rapat ||--o{ komkep_rapat_peserta : ""
   komkep_tenaga ||--o{ komkep_rapat_peserta : ""
   komkep_rapat ||--o{ komkep_rapat_agenda : ""
@@ -486,6 +513,7 @@ Dua tabel lain berdiri sendiri: `komkep_posisi` dan `komkep_pengaturan`.
 | Tabel | Isi | Kolom inti |
 | --- | --- | --- |
 | `komkep_disiplin` | Satu baris per tindakan | `tenaga_id`, `tindakan`, `keterangan`, `tanggal` (hari pencatatan), `henti` (STR, SIP, atau kosong; dikenali dari bunyi tindakannya saat disimpan), `selesai_at`, `alasan_selesai`, `versi`, `dihapus_at` |
+| `komkep_surat_peringatan` | Isi surat SP-2, paling banyak satu per tindakan | `disiplin_id` (kunci), `tahun`, `urut`, `pelanggaran`, `nomor_sp1`, `hadap_tanggal`, `hadap_jam`, `hadap_tempat`, `etik_nama`, `etik_nip`, `ketua_nama`, `ketua_nip`, `dihapus_at` |
 | `komkep_rapat` | Satu baris per rapat | `judul`, `jenis`, `penyelenggara`, `terbatas`, `tanggal`, `jam_mulai`, `jam_selesai`, `tempat`, `pimpinan`, `notulis`, `ditetapkan_at`, `ditetapkan_oleh_*`, `dibatalkan_at`, `versi`, `dihapus_at` |
 | `komkep_rapat_peserta` | Undangan dan kehadiran | `rapat_id`, `tenaga_id` (kosong untuk tamu), `nama`, `jabatan`, `kehadiran` |
 | `komkep_rapat_agenda` | Butir agenda dan hasilnya | `rapat_id`, `urutan`, `pokok`, `pembahasan`, `keputusan` |
@@ -496,7 +524,8 @@ Dua tabel lain berdiri sendiri: `komkep_posisi` dan `komkep_pengaturan`.
 - `komkep_berkas` tidak dipakai ulang karena kolom `izin_id`-nya wajib terisi, sedangkan migrasi modul ini hanya boleh membuat tabel baru.
 - `komkep_pengaturan` sekaligus menjawab butir terbuka di PRD induk §13: tempat menyimpan ambang "Segera berakhir".
 - Riwayat disiplin masuk ke `komkep_log` yang sudah ada, dengan aksi berawalan `DISIPLIN_`.
-- Dijaga di database: satu surat keputusan aktif per tindakan, dan satu orang sekali per rapat.
+- Dijaga di database: satu surat keputusan aktif per tindakan, satu nomor urut SP-2 per tahun, dan satu orang sekali per rapat.
+- PDF SP-2 tidak disimpan: disusun dari `komkep_surat_peringatan` setiap kali dibuka.
 - Berkas rapat dan surat keputusan disimpan dengan cara yang sama seperti dokumen lain (PRD Program Kerja §10).
 - `sql_mode` server ini tidak strict, sehingga teks kepanjangan terpotong diam-diam. Panjang isian wajib dicek sebelum menulis, seperti aturan yang berlaku sekarang.
 
@@ -516,6 +545,9 @@ src/server/modules/komite-keperawatan/
   komkep.disiplin.aturan.ts    akibat pada SIP dan status kerja, ringkasan untuk kolom (murni, diuji unit)
   komkep.disiplin.schema.ts    pemeriksa isian
   komkep.disiplin.service.ts   catat, ubah, selesai, lanjutkan, hapus, pulihkan, surat keputusan
+  komkep.sp2.ts                mengenali SP-2, nomor dan isian suratnya (murni, diuji unit)
+  komkep.sp2.service.ts        simpan isi surat SP-2, susun dan catat pembukaannya
+  komkep.sp2.pdf.ts            tata letak dan bunyi surat SP-2
   komkep.rapat.aturan.ts       keadaan rapat, kuorum, tindak lanjut (murni, diuji unit)
   komkep.rapat.isian.ts        isian formulir, gabungan dua orang (murni, diuji unit)
   komkep.rapat.service.ts      baca, dengan penyamaran rapat terbatas
@@ -537,6 +569,7 @@ src/server/modules/komite-keperawatan/
 | `GET /laporan/ekspor?tahun=&profesi=&unit=&format=xlsx\|pdf&nama=1&disiplin=0` | `komite-keperawatan` print. `nama=1` tanpa `.tenaga` print ditolak. Rapat dan program kerja ikut dengan `.kegiatan` print; disiplin ikut dengan `.disiplin` print, kecuali `disiplin=0` |
 | `PATCH /pengaturan/penandatangan` | `.pengaturan` update |
 | `POST /disiplin`, `PATCH /disiplin/[id]` | `.disiplin` create, update |
+| `GET /disiplin/[id]/sp2` (`?mode=unduh` mengunduh) | `.disiplin` view |
 | `POST /disiplin/[id]/selesai`, `/lanjutkan` | `.disiplin` update |
 | `POST /disiplin/[id]/hapus`, `/pulihkan` | `.disiplin` delete |
 | `POST /disiplin/[id]/berkas`, `GET /disiplin/berkas/[id]`, `POST /disiplin/berkas/[id]/hapus` | `.disiplin` update, view, delete |
@@ -573,6 +606,8 @@ Tiap tahap dikerjakan di branch sendiri dan berhenti untuk diperiksa sebelum lan
 | **T9** Disiplin (selesai dibuat) | `feat/komkep-disiplin` | Catatan dan surat keputusan, sorotan, kolom, dan saringan, hubungan dengan SIP | T7, K5, K6 |
 | **T10** Laporan (selesai dibuat) | `feat/komkep-laporan` | Halaman laporan, Excel, PDF, penandatangan | T7–T9, K11 |
 
+Surat SP-2 (§7.6) menyusul di `feat/komkep-surat-peringatan`, 2 Januari 2027.
+
 Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya diambil dari ketiga tahap lainnya (K13).
 
 **Posisi 31 Desember 2026.** Bila T7 rilis setelah ada data yang diubah pada Januari 2027, posisinya dipulihkan sekali dari riwayat perubahan, yang menyimpan nilai lama dan baru sejak 17 Desember 2026. Perubahan sebelum rilis tetap harus lewat aplikasi, bukan langsung di database.
@@ -582,6 +617,8 @@ Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya
 **Khusus T9:** migrasinya harus jalan **sebelum** kode barunya dipasang. Daftar tenaga, detail, dashboard, dan presentasi membaca `komkep_disiplin` untuk menilai SIP, jadi semuanya gagal terbuka selama tabelnya belum ada. Migrasinya hanya membuat tabel yang belum ada: database yang sempat memuat `komkep_disiplin` bentuk lama (28 Desember 2026) perlu menghapus tabel kosong itu dulu. Periksa juga peran yang sudah memegang `.disiplin` sejak T7: bila peran itu juga memegang `.tenaga`, orangnya langsung melihat tindakan disiplin.
 
 **Khusus T10:** migrasinya membuat `komkep_pengaturan`. Selama tabel itu belum ada, laporan tetap terbuka dan terunduh dengan garis tanda tangan kosong; hanya nama penandatangan yang belum bisa disimpan. Sesudahnya, isi penandatangan di **Pengaturan**, lalu beri izin cetak `.disiplin` ke peran yang boleh mengunduh bagian disiplin. Pemegang `komite-keperawatan` view langsung melihat halaman Laporan.
+
+**Khusus surat SP-2:** migrasinya membuat `komkep_surat_peringatan`. Selama tabel itu belum ada, tindakan disiplin tetap bisa dicatat, tetapi pilihan membuat suratnya tidak muncul. Sesudahnya, isi Ketua Sub Komite Etika dan Disiplin di **Pengaturan**, dan pada surat pertama sesuaikan nomor urutnya bila tahun itu sudah ada SP-2 di luar aplikasi.
 
 ---
 
@@ -602,6 +639,8 @@ Setiap tahap membuat tabelnya sendiri. Laporan dikerjakan terakhir karena isinya
 8. Penonaktifan STR mengubah status SIP hari itu juga, dan status pulih setelah tindakannya ditandai selesai.
 9. Tindakan yang ditandai selesai tidak disorot lagi, tetapi tetap terhitung "Pernah". Tindakan yang dihapus hilang dari kolom, saringan, dan laporan.
 10. Orang dengan beberapa tindakan dihitung sekali sebagai orang dan sejumlah tindakannya sebagai tindakan.
+    - Surat SP-2 yang dicetak dari aplikasi berimpit dengan surat komite bila datanya sama, dan tetap satu lembar untuk isian terpanjang.
+    - Dua surat SP-2 yang disimpan bersamaan tidak mendapat nomor yang sama.
 
 **Rapat**
 

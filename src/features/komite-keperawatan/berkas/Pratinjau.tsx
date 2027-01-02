@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Download, ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
@@ -24,9 +24,11 @@ export function Pratinjau({
   onTutup: () => void;
   className?: string;
 }) {
+  const popup = useRef<HTMLDivElement>(null);
   return (
     <Dialog open onOpenChange={(buka) => !buka && onTutup()}>
-      <DialogContent className={cn("sm:max-w-4xl", className)}>
+      {/* Fokus awalnya bukan di bingkai PDF: dari sana Esc tidak sampai ke dialog. */}
+      <DialogContent ref={popup} initialFocus={popup} className={cn("sm:max-w-4xl", className)}>
         <DialogHeader>
           <DialogTitle className="pr-8 wrap-anywhere">{judul}</DialogTitle>
           <DialogDescription className="wrap-anywhere">{keterangan}</DialogDescription>

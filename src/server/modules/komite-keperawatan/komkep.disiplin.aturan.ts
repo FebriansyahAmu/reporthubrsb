@@ -4,11 +4,12 @@
  */
 import type { HentiSip } from "./komkep.aturan";
 import { SARAN_TINDAKAN } from "./komkep.disiplin.constants";
+import { bakukanSp } from "./komkep.sp2";
 
 const kecil = (s: string) => s.toLocaleLowerCase("id");
 
-/** Ejaan baku bila sama dengan salah satu saran ("sip dicabut" → "SIP dicabut"); selain itu apa adanya. */
-export const bakukanTindakan = (teks: string): string => SARAN_TINDAKAN.find((s) => kecil(s) === kecil(teks)) ?? teks;
+/** Ejaan baku bila sama dengan salah satu saran ("sip dicabut" → "SIP dicabut", "SP 2" → "Surat Peringatan 2 (SP-2)"); selain itu apa adanya. */
+export const bakukanTindakan = (teks: string): string => SARAN_TINDAKAN.find((s) => kecil(s) === kecil(teks)) ?? bakukanSp(teks) ?? teks;
 
 /** Baru peringatan atau usulan: izin atau pekerjaannya sendiri belum tersentuh. */
 const BELUM_DIPUTUS = /\b(teguran|peringatan|ancaman|rekomendasi|usul|usulan|rencana)\b/i;

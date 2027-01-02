@@ -12,7 +12,8 @@ import {
   STATUS_KERJA,
   TAHAP_PROSES,
 } from "./komkep.constants";
-import { KOLOM_DISIPLIN } from "./komkep.disiplin.constants";
+import { KOLOM_DISIPLIN, KOLOM_SP2 } from "./komkep.disiplin.constants";
+import { KOLOM_PENANDATANGAN } from "./komkep.penandatangan";
 
 export const KOLOM_TENAGA = {
   gelarDepan: "Gelar depan",
@@ -48,7 +49,7 @@ export type IsianTenagaBaru = IsianTenaga & IsianIzin;
 export type IsianProses = Record<keyof typeof KOLOM_PROSES, string>;
 
 // `nama` ada di tenaga dan unit: yang belakangan menang, jadi tenaga.
-const SEMUA_KOLOM: Record<string, string> = { ...KOLOM_UNIT, ...KOLOM_IZIN, ...KOLOM_PROSES, ...KOLOM_DISIPLIN, ...KOLOM_TENAGA };
+const SEMUA_KOLOM: Record<string, string> = { ...KOLOM_UNIT, ...KOLOM_IZIN, ...KOLOM_PROSES, ...KOLOM_DISIPLIN, ...KOLOM_SP2, ...KOLOM_PENANDATANGAN, ...KOLOM_TENAGA };
 export const labelKolom = (kolom: string): string => SEMUA_KOLOM[kolom] ?? kolom;
 
 /** Kode di DB → teks yang dibaca pengguna, per kolom. */
@@ -62,6 +63,7 @@ const LABEL_KODE: Record<string, Record<string, string>> = {
   tahap: TAHAP_PROSES,
   pelayanan: { true: "Ya", false: "Tidak" },
   aktif: { true: "Ya", false: "Tidak" },
+  buatSurat: { ya: "Dibuat", "": "Tidak dibuat" },
 };
 export const labelNilai = (kolom: string, nilai: string): string => LABEL_KODE[kolom]?.[nilai] ?? nilai;
 
@@ -106,13 +108,14 @@ export type PerubahanKolom = {
  * Data berubah di server sewaktu formulir terbuka. Kolom yang tidak saya sentuh
  * mengikuti server; kolom yang saya ubah tetap isian saya, dan bentrokannya dilaporkan
  * agar diputuskan orangnya, bukan diam-diam oleh program.
+ * `semula`: isian saat formulir dibuka, bila ada yang sudah ditebakkan; tebakan yang belum disentuh ikut mengalah.
  */
-export function gabungIsian<T extends Record<string, string>>(awal: T, isian: T, kini: T): { nilai: T; berubah: PerubahanKolom[] } {
+export function gabungIsian<T extends Record<string, string>>(awal: T, isian: T, kini: T, semula: T = awal): { nilai: T; berubah: PerubahanKolom[] } {
   const nilai = { ...isian };
   const berubah: PerubahanKolom[] = [];
   for (const k of Object.keys(awal) as (keyof T & string)[]) {
     if (kini[k] === awal[k]) continue;
-    const bentrok = isian[k] !== awal[k] && isian[k] !== kini[k];
+    const bentrok = isian[k] !== semula[k] && isian[k] !== kini[k];
     if (!bentrok) nilai[k] = kini[k];
     berubah.push({ kolom: k, kini: kini[k], bentrok });
   }

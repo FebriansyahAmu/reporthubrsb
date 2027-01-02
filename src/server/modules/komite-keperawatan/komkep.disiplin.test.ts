@@ -53,7 +53,7 @@ describe("pemeriksa isian", () => {
     expect(galat({ tindakan: undefined })).toEqual(["tindakan"]);
   });
   it("spasi dirapikan, ejaan mengikuti saran, yang diketik sendiri tidak diubah", () => {
-    expect(urai({ tindakan: "  sip   DICABUT ", keterangan: " Nomor 800/1\r\n enam bulan " }).data).toEqual({ tindakan: "SIP dicabut", keterangan: "Nomor 800/1\nenam bulan", versi: 1 });
+    expect(urai({ tindakan: "  sip   DICABUT ", keterangan: " Nomor 800/1\r\n enam bulan " }).data).toEqual({ tindakan: "SIP dicabut", keterangan: "Nomor 800/1\nenam bulan", versi: 1, sp2: null });
     expect(bakukanTindakan("Skorsing 3 hari")).toBe("Skorsing 3 hari");
   });
   it("yang lebih panjang dari kolomnya ditolak, bukan dipotong diam-diam", () => {
@@ -64,7 +64,7 @@ describe("pemeriksa isian", () => {
   it("ID orang yang aneh ditolak; kolom lain dibuang", () => {
     const isi = { tindakan: "Teguran lisan", keterangan: "", tenagaId: "abc1" };
     expect(skemaDisiplinBaru.safeParse({ ...isi, tenagaId: "../x" }).success).toBe(false);
-    expect(skemaDisiplinBaru.parse({ ...isi, henti: "SIP", tanggal: "2020-01-01", selesaiAt: "x" })).toEqual(isi);
+    expect(skemaDisiplinBaru.parse({ ...isi, henti: "SIP", tanggal: "2020-01-01", selesaiAt: "x" })).toEqual({ ...isi, sp2: null });
   });
 });
 

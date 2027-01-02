@@ -267,8 +267,8 @@ CREATE TABLE IF NOT EXISTS komkep_posisi (
   dibuat_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Pengaturan modul, satu baris per kunci. PENANDATANGAN = nama dan NIP ketua komite serta
--- direktur di laporan tahunan. Riwayat perubahannya di komkep_log (tenaga_id NULL).
+-- Pengaturan modul, satu baris per kunci. PENANDATANGAN = nama dan NIP penandatangan
+-- laporan tahunan dan surat SP-2. Riwayat perubahannya di komkep_log (tenaga_id NULL).
 CREATE TABLE IF NOT EXISTS komkep_pengaturan (
   kunci       VARCHAR(40)  NOT NULL PRIMARY KEY,
   nilai       JSON         NOT NULL,
@@ -382,6 +382,31 @@ CREATE TABLE IF NOT EXISTS komkep_disiplin (
   updated_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   KEY idx_komkep_disiplin_tenaga (tenaga_id, tanggal),
   CONSTRAINT fk_komkep_disiplin_tenaga FOREIGN KEY (tenaga_id) REFERENCES komkep_tenaga(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Isi surat SP-2 yang disusun aplikasi, paling banyak satu per tindakan; PDF-nya dibuat saat
+-- dibuka. tahun dan bulan di nomornya mengikuti komkep_disiplin.tanggal. Nama dan NIP
+-- penandatangan disalin dari Pengaturan saat disimpan. dihapus_at mengikuti tindakannya;
+-- urut_aktif (kolom turunan): satu nomor per tahun untuk yang belum dihapus.
+CREATE TABLE IF NOT EXISTS komkep_surat_peringatan (
+  disiplin_id    VARCHAR(30)  NOT NULL PRIMARY KEY,
+  tahun          SMALLINT     NOT NULL,
+  urut           SMALLINT     NOT NULL,
+  pelanggaran    VARCHAR(100) NOT NULL,
+  nomor_sp1      VARCHAR(100) NOT NULL,
+  hadap_tanggal  DATE         NOT NULL,
+  hadap_jam      VARCHAR(5)   NOT NULL,
+  hadap_tempat   VARCHAR(100) NOT NULL,
+  etik_nama      VARCHAR(150) NOT NULL DEFAULT '',
+  etik_nip       VARCHAR(30)  NOT NULL DEFAULT '',
+  ketua_nama     VARCHAR(150) NOT NULL DEFAULT '',
+  ketua_nip      VARCHAR(30)  NOT NULL DEFAULT '',
+  dihapus_at     DATETIME(3)  NULL,
+  created_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  urut_aktif     SMALLINT     GENERATED ALWAYS AS (IF(dihapus_at IS NULL, urut, NULL)) VIRTUAL,
+  UNIQUE KEY uq_komkep_surat_peringatan_urut (tahun, urut_aktif),
+  CONSTRAINT fk_komkep_surat_peringatan_disiplin FOREIGN KEY (disiplin_id) REFERENCES komkep_disiplin(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Kebutuhan pelatihan. untuk: PERAWAT | BIDAN | KEDUANYA. prioritas: TINGGI | SEDANG |
