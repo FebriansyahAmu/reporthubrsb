@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BadgeCheck, CircleAlert, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { BadgeCheck, CircleAlert, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import { Card } from "@/components/shadcn/card";
 import { useToast } from "@/components/ui/Toast";
@@ -36,6 +36,7 @@ import { bulanPenuh, tanggalPanjang, waktuWita } from "../tampilan";
 import { TenagaDialog } from "../TenagaDialog";
 import { Bagian, Kosong, Rinci } from "./bagian";
 import { IzinDialog } from "./IzinDialog";
+import { KartuRiwayat } from "./KartuRiwayat";
 import { KembaliKeDaftar } from "./KembaliKeDaftar";
 import { MasaSip } from "./MasaSip";
 import { ProsesDialog } from "./ProsesDialog";
@@ -114,7 +115,7 @@ export function ProfilTenaga({
           <PerluDilengkapi {...bagian} />
           <DataKepegawaian d={d} />
         </div>
-        <Riwayat d={d} />
+        <KartuRiwayat riwayat={d.riwayat} />
       </div>
       {terbuka && <DialogAktif t={terbuka} d={d} tutup={() => setTerbuka(null)} />}
     </div>
@@ -482,43 +483,6 @@ function ProsesBerjalan({ p }: { p: ProsesTenaga }) {
         </dl>
       )}
     </div>
-  );
-}
-
-function Riwayat({ d }: { d: DetailTenaga }) {
-  return (
-    <Bagian judul="Riwayat perubahan" uji="riwayat">
-      {d.riwayat.length === 0 ? (
-        <Kosong>Belum ada perubahan yang tercatat.</Kosong>
-      ) : (
-        <ol className="divide-y">
-          {d.riwayat.map((r) => (
-            <li key={r.id} className="py-2.5 first:pt-0 last:pb-0">
-              <p>
-                {r.aksi}
-                {r.keterangan && <span className="text-muted-foreground">. {r.keterangan}</span>}
-              </p>
-              {r.perubahan.length > 0 && (
-                <ul className="my-0.5 space-y-0.5">
-                  {r.perubahan.map((p) => (
-                    <li key={p.kolom} className="whitespace-pre-line wrap-break-word">
-                      <span className="text-muted-foreground">
-                        {p.kolom}: {p.lama || "kosong"}
-                      </span>
-                      <ArrowRight className="mx-1 inline size-3.5 align-[-2px] text-muted-foreground" aria-label="menjadi" />
-                      {p.baru || "kosong"}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="text-[13px] text-muted-foreground">
-                {r.pelaku}, <time dateTime={r.waktu}>{waktuWita(r.waktu)}</time>
-              </p>
-            </li>
-          ))}
-        </ol>
-      )}
-    </Bagian>
   );
 }
 

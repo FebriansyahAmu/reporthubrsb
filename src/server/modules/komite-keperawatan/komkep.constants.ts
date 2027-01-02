@@ -15,6 +15,8 @@ export const MODUL_KOMKEP_DISIPLIN = "komite-keperawatan.disiplin";
 
 /** SIP berakhir dalam sekian bulan = "Segera berakhir" (PRD §13 K3). */
 export const AMBANG_BULAN = 6;
+/** Perubahan terbaru yang dimuat di detail satu orang. */
+export const BATAS_RIWAYAT = 200;
 
 /** UU 17/2023 Pasal 264 ayat 3: SIP berlaku 5 tahun. */
 export const MASA_SIP_TAHUN = 5;

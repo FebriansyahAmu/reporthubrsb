@@ -3,6 +3,7 @@ import { tanggalHariIniWita } from "@/lib/format";
 import { hitungStatus, periksaData, type HasilStatus } from "./komkep.aturan";
 import {
   AMBANG_BULAN,
+  BATAS_RIWAYAT,
   type JenisIzin,
   type JenisKelamin,
   type JenisProses,
@@ -179,8 +180,6 @@ export type DetailTenaga = {
   /** Hanya ada bila pembacanya pemegang izin disiplin. */
   disiplin?: DisiplinTenaga;
 };
-
-const BATAS_RIWAYAT = 50;
 
 /** null = tidak ada, sudah dihapus, atau bentuk ID-nya bukan ID tenaga. */
 export async function detailTenaga(id: string, disiplin: boolean): Promise<DetailTenaga | null> {
