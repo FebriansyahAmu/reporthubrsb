@@ -76,15 +76,17 @@ export function Drawer({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div
-          key="drawer"
-          className="fixed inset-0 z-50 flex justify-end"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div className="absolute inset-0 bg-[#111111]/50 backdrop-blur-[2px]" onClick={dismissible ? onClose : undefined} aria-hidden />
+        <div key="drawer" className="fixed inset-0 z-50 flex justify-end">
+          {/* Memudar sendiri: kabur di dalam induk yang tembus pandang baru tampak setelah animasinya selesai. */}
+          <motion.div
+            className="latar-modal absolute inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onClick={dismissible ? onClose : undefined}
+            aria-hidden
+          />
           <motion.aside
             role="dialog"
             aria-modal="true"
@@ -114,7 +116,7 @@ export function Drawer({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
           </motion.aside>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>,
     document.body,

@@ -11,20 +11,19 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { ToggleGroup, ToggleGroupItem } from "@/components/shadcn/toggle-group";
 import { Sorot } from "@/features/form-rm/daftar-pasien/bagian";
 import { cn } from "@/lib/cn";
-import { PROFESI, type Profesi } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { PROFESI } from "@/server/modules/komite-keperawatan/komkep.constants";
 import { belumDilatih } from "@/server/modules/komite-keperawatan/komkep.pelatihan.aturan";
 import { STATUS_PESERTA } from "@/server/modules/komite-keperawatan/komkep.pelatihan.constants";
 import type { PetugasPelatihan } from "@/server/modules/komite-keperawatan/komkep.pelatihan.service";
 import { Halaman } from "../daftar/Halaman";
 import { PER_HALAMAN } from "../daftar/saring";
-import { inisial } from "../tampilan";
+import { inisial, WARNA_PROFESI } from "../tampilan";
 import { LencanaPeserta, TandaPrioritas } from "./bagian";
 import { useDialogPelatihan } from "./dialog";
 import { PelatihanOrang, TombolTambahPelatihan } from "./PelatihanOrang";
 import { DAFTAR_KELOMPOK, KELOMPOK_PETUGAS, kunciPrioritas, type BarisPetugas, type HasilPetugas, type KelompokPetugas, type PelatihanDiikuti } from "./saring";
 import { TAMPILAN_PRIORITAS } from "./tampilan";
 
-const WARNA_PROFESI: Record<Profesi, string> = { PERAWAT: "bg-teal-soft text-teal-ink", BIDAN: "bg-plum-soft text-plum-ink" };
 const SEMUA = "SEMUA";
 
 export function SaringKelompok({ jumlah, value, onChange }: { jumlah: HasilPetugas["jumlah"]; value: KelompokPetugas | ""; onChange: (k: KelompokPetugas | "") => void }) {

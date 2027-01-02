@@ -1,6 +1,6 @@
 import { Ban, CalendarClock, CircleCheck, CircleSlash, CircleX, FileQuestion, Hourglass, type LucideIcon } from "lucide-react";
 import { selisihHari, tambahBulan } from "@/server/modules/komite-keperawatan/komkep.aturan";
-import { DAFTAR_STATUS, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
+import { DAFTAR_STATUS, type Profesi, type StatusKredensial } from "@/server/modules/komite-keperawatan/komkep.constants";
 
 /** Ikon & warna tiap status kredensialing. Warna selalu ditemani ikon dan teks. */
 export const TAMPILAN_STATUS: Record<
@@ -58,6 +58,12 @@ export function masaTerpakai(terbit: string | null, sampai: string, hariIni: str
   const masa = terbit ? selisihHari(terbit, sampai) : 0;
   return terbit && masa > 0 ? Math.min(1, Math.max(0, selisihHari(terbit, hariIni) / masa)) : null;
 }
+
+/** Lingkaran inisial dibedakan menurut profesi; profesinya juga tertulis. */
+export const WARNA_PROFESI: Record<Profesi, string> = {
+  PERAWAT: "bg-teal-soft text-teal-ink",
+  BIDAN: "bg-plum-soft text-plum-ink",
+};
 
 const GELAR_DEPAN = /^(ns|hj?|dra?|drg|ir|prof)\.?$/i;
 

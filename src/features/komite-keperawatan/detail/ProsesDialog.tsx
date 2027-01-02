@@ -14,12 +14,15 @@ import { useIsian } from "../isian/useIsian";
 export function ProsesDialog({
   url,
   proses,
+  tahap,
   pernahPunyaSip,
   hariIni,
   onTutup,
 }: {
   url: string;
   proses: ProsesTenaga | null;
+  /** Tahap yang diklik di halamannya: langsung terpilih, tinggal disimpan. */
+  tahap?: string;
   pernahPunyaSip: boolean;
   hariIni: string;
   onTutup: () => void;
@@ -30,6 +33,7 @@ export function ProsesDialog({
     awal: proses
       ? isianProses(proses)
       : { jenis: pernahPunyaSip ? "PERPANJANGAN" : "BARU", tahap: "", mulai: keTeksTanggal(hariIni), target: "", kendala: "" },
+    saran: tahap ? { tahap } : undefined,
     versi: proses?.versi,
     kirim: async (nilai, versi) => {
       if (proses) {
@@ -52,7 +56,7 @@ export function ProsesDialog({
       labelSimpan={proses ? "Simpan" : "Mulai"}
       fokus={proses ? "tahap" : undefined}
       onTutup={onTutup}
-      className="sm:max-w-lg"
+      className="tema-netral sm:max-w-lg"
     >
       <KolomRadio f={f} kolom="jenis" wajib opsi={JENIS_PROSES} />
       <KolomRadio f={f} kolom="tahap" label="Sudah sampai mana" wajib tegak opsi={TAHAP_PROSES} />

@@ -40,7 +40,7 @@ export function MasaSip({ hasil, hariIni, ambangBulan }: { hasil: HasilStatus; h
       </p>
 
       {terbit && masa > 0 && (
-        <div className="relative mt-4 h-2 rounded-full bg-muted" aria-hidden>
+        <div className="relative mt-4 h-2 rounded-full bg-foreground/10" aria-hidden>
           <div className="absolute inset-y-0 right-0 rounded-r-full bg-warning/30" style={{ left: `${posisi(perpanjang)}%` }} />
           <div
             className={cn("absolute inset-y-0 left-0 rounded-full", sipBerlaku ? TAMPILAN_STATUS[hasil.status].isi : "bg-danger")}

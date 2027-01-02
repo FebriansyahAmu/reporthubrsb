@@ -34,7 +34,7 @@ export default async function DetailTenagaPage({ params }: { params: Promise<{ i
   if (d.disiplin && !disiplin.hapus) d.disiplin.terhapus = [];
 
   return (
-    <FadeIn>
+    <FadeIn className="tema-netral">
       <ProfilTenaga d={d} boleh={{ ubah, hapus }} bolehDisiplin={disiplin} pelatihan={pelatihan} />
     </FadeIn>
   );

@@ -80,7 +80,7 @@ export function IzinDialog({
       labelSimpan="Simpan"
       fokus={fokus ?? "nomor"}
       onTutup={onTutup}
-      className="sm:max-w-lg"
+      className="tema-netral sm:max-w-lg"
     >
       <KolomIzin f={f} jenis={jenis} hariIni={hariIni} />
       {jenis === "SIP" && <KolomBerkas label="Berkas SIP" b={berkas} tersimpan={izin?.berkas} terkunci={f.sibuk} />}

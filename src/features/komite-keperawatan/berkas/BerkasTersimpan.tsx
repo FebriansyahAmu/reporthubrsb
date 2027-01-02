@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Trash2, Upload } from "lucide-react";
+import { Eye, FileImage, FileText, FileUp, Trash2, Upload } from "lucide-react";
 import { Button, buttonVariants } from "@/components/shadcn/button";
 import { Progress } from "@/components/shadcn/progress";
 import { useToast } from "@/components/ui/Toast";
@@ -14,7 +14,7 @@ import { formatUkuran } from "@/lib/format";
 import type { BerkasIzin } from "@/server/modules/komite-keperawatan/komkep.tenaga.service";
 import { pesanDitolak } from "./useBerkas";
 
-/** Satu berkas milik satu catatan (scan SIP, surat keputusan): lihat, unggah atau ganti langsung, hapus. */
+/** Satu berkas milik satu catatan (scan SIP, surat keputusan): lihat, unggah atau ganti langsung (klik atau seret), hapus. */
 export function BerkasTersimpan({
   nama,
   milik,
@@ -39,7 +39,9 @@ export function BerkasTersimpan({
   const id = useId();
   const [progres, setProgres] = useState<number | null>(null);
   const [galat, setGalat] = useState("");
+  const [diseret, setDiseret] = useState(false);
   const sibuk = progres !== null;
+  const Ikon = !berkas ? FileUp : berkas.gambar ? FileImage : FileText;
   const untuk = <span className="sr-only"> {milik}</span>;
 
   async function unggah(file: File) {
@@ -64,13 +66,66 @@ export function BerkasTersimpan({
     }
   }
 
+  const seretan = boleh.ubah && {
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      // Juga saat sibuk: tanpa ini browser meninggalkan halaman dan membuka berkasnya.
+      e.preventDefault();
+      if (sibuk) e.dataTransfer.dropEffect = "none";
+      else setDiseret(true);
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDiseret(false);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      setDiseret(false);
+      const f = e.dataTransfer.files[0];
+      if (f && !sibuk) void unggah(f);
+    },
+  };
+
   return (
-    <div data-uji="berkas-tersimpan">
-      <div className="mt-1 flex flex-wrap items-center gap-2">
+    <div
+      data-uji="berkas-tersimpan"
+      {...seretan}
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-lg border bg-card px-3 py-2.5 transition-colors",
+        !berkas && "border-dashed border-border-strong",
+        diseret && "border-solid border-primary bg-primary/5 ring-3 ring-primary/20",
+      )}
+    >
+      <span
+        className={cn("grid size-9 shrink-0 place-content-center rounded-lg", berkas ? "bg-teal-soft text-teal-ink" : "bg-muted text-muted-foreground")}
+        aria-hidden
+      >
+        <Ikon className="size-4.5" />
+      </span>
+      <div className="min-w-0 flex-1 basis-44">
+        <p className="font-medium">{nama}</p>
+        <p id={`${id}-ket`} className="text-[13px] text-muted-foreground tabular-nums wrap-anywhere">
+          {diseret ? (
+            `Lepaskan untuk ${berkas ? "mengganti berkasnya" : "mengunggah"}.`
+          ) : berkas ? (
+            `${berkas.nama}, ${berkas.gambar ? "" : `${berkas.halaman} halaman, `}${formatUkuran(berkas.ukuran)}`
+          ) : boleh.ubah ? (
+            <>
+              PDF, JPG, atau PNG, paling besar 10 MB.<span className="pointer-coarse:hidden"> Bisa diseret ke sini.</span>
+            </>
+          ) : (
+            "Belum diunggah"
+          )}
+        </p>
+        {sibuk && <Progress value={progres} max={1} aria-label={`Mengunggah ${nama.toLowerCase()}`} className="mt-1.5" />}
+        <p role="alert" className="mt-0.5 text-[13px] text-danger-ink empty:hidden">
+          {galat}
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-1">
         {berkas && (
           <Button size="sm" variant="outline" className="pointer-coarse:h-11" onClick={onLihat}>
             <Eye data-icon="inline-start" aria-hidden />
-            Lihat berkas
+            Lihat<span className="sr-only"> berkas</span>
             {untuk}
           </Button>
         )}
@@ -99,7 +154,8 @@ export function BerkasTersimpan({
               )}
             >
               <Upload data-icon="inline-start" aria-hidden />
-              {berkas ? "Ganti" : "Unggah berkas"}
+              {berkas ? "Ganti" : "Unggah"}
+              <span className="sr-only"> berkas</span>
               {untuk}
             </label>
           </div>
@@ -111,24 +167,13 @@ export function BerkasTersimpan({
             title="Hapus berkas"
             aria-label={`Hapus berkas ${milik}`}
             disabled={sibuk}
-            className="text-muted-foreground hover:text-danger-ink pointer-coarse:size-11"
+            className="text-muted-foreground hover:bg-danger-soft hover:text-danger-ink pointer-coarse:size-11"
             onClick={onHapus}
           >
             <Trash2 aria-hidden />
           </Button>
         )}
       </div>
-      <p id={`${id}-ket`} className="mt-1 text-[13px] text-muted-foreground tabular-nums wrap-anywhere">
-        {berkas
-          ? `${berkas.nama}, ${berkas.gambar ? "" : `${berkas.halaman} halaman, `}${formatUkuran(berkas.ukuran)}`
-          : boleh.ubah
-            ? "PDF, JPG, atau PNG, paling besar 10 MB."
-            : "Belum diunggah"}
-      </p>
-      {sibuk && <Progress value={progres} max={1} aria-label={`Mengunggah ${nama.toLowerCase()}`} className="mt-2 max-w-64" />}
-      <p role="alert" className="mt-1 text-[13px] text-danger-ink empty:hidden">
-        {galat}
-      </p>
     </div>
   );
 }

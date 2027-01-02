@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef } from "react";
-import { Plus } from "lucide-react";
+import { GraduationCap, Plus } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import { cn } from "@/lib/cn";
 import { belumDilatih, perluDiperbarui } from "@/server/modules/komite-keperawatan/komkep.pelatihan.aturan";
 import type { PetugasPelatihan } from "@/server/modules/komite-keperawatan/komkep.pelatihan.service";
+import { Kosong } from "../detail/bagian";
 import { PilihStatus, TandaPrioritas } from "./bagian";
 import { PerluDiperbarui } from "./DaftarPelatihan";
 import { MenuPeserta } from "./DetailPelatihan";
@@ -23,7 +24,7 @@ export function PelatihanOrang({ orang, diikuti, buka }: { orang: PetugasPelatih
   return (
     <div ref={wadah} tabIndex={-1} role="group" aria-label={`Pelatihan ${orang.nama}`} onFocus={jagaFokus} data-uji="pelatihan-orang" className="outline-none">
       {diikuti.length === 0 ? (
-        <p className="text-muted-foreground">Belum ada rencana pelatihan.</p>
+        <Kosong ikon={GraduationCap} judul="Belum ada rencana pelatihan" />
       ) : (
         <ul className="divide-y">
           {diikuti.map(({ peserta: x, pelatihan: p }) => {

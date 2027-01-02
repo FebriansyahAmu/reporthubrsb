@@ -41,7 +41,7 @@ export function AppShell({
         {mobileOpen && (
           <>
             <motion.div
-              className="fixed inset-0 z-30 bg-[#111111]/50 lg:hidden"
+              className="latar-modal fixed inset-0 z-30 lg:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}

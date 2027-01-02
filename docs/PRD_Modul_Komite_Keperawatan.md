@@ -274,14 +274,19 @@ Tabel baru di `reporthub`, dibuat dengan `CREATE TABLE IF NOT EXISTS` (`scripts/
 
 ### 8.3 Detail tenaga (`/komite-keperawatan/tenaga/[id]`)
 
-Kepala profil dengan status dan garis waktu SIP (terbit, hari ini, mulai perpanjang, berakhir), lalu SIP dan STR (termasuk SIP lama), Pengurusan, Data yang perlu dilengkapi, Data kepegawaian, dan Riwayat perubahan. Alamat memakai ID acak, bukan NIP, dan judul tab tidak memuat nama.
+Didesain ulang 2 Januari 2027, seluruhnya komponen shadcn. Kepala profil memuat lencana status, kepegawaian, dan unit, serta panel masa berlaku SIP (terbit, hari ini, mulai perpanjang, berakhir) yang latarnya mengikuti keadaannya. Di bawahnya tab **Izin praktik** (SIP, Pengurusan SIP, STR), **Pelatihan**, dan **Disiplin**; di sampingnya Perlu dilengkapi dan Data kepegawaian; paling bawah Riwayat perubahan. Alamat memakai ID acak, bukan NIP, dan judul tab browser tidak memuat nama.
 
-- Setiap butir di "Data yang perlu dilengkapi" punya tombol yang membuka formulir tepat di kolomnya.
+- Hanya tab yang boleh dilihat pembacanya yang ada; bila tinggal satu, baris tabnya tidak tampil. Tab terpilih disimpan di alamat (`?bagian=`). Tab Izin praktik bertanda bila ada yang perlu dibereskan, dua lainnya menyebut jumlah.
+- Tiap bagian punya warna pengenal (SIP teal, pengurusan dan pelatihan biru, STR plum, disiplin dan data kurang kuning). Status selalu berupa lencana berikon dan bertulisan.
+- Yang jarang dibaca tertutup dulu beserta jumlahnya: SIP sebelumnya, pengurusan sebelumnya, dan yang dihapus.
+- Tahap pengurusan berupa langkah dari atas ke bawah. Mengeklik satu langkah membuka formulirnya dengan langkah itu terpilih; baru tersimpan setelah tombol Simpan.
+- NIP, nomor SIP, dan nomor STR bisa disalin dengan satu tombol, juga di alamat tanpa HTTPS.
+- Setiap butir di "Perlu dilengkapi" adalah tombol yang membuka formulir tepat di kolomnya.
 - SIP perpanjangan dicatat sebagai SIP baru ("Catat SIP baru" atau "SIP sudah terbit"); tombol perbaiki hanya untuk salah ketik.
 - NIP yang benar mengisi tanggal lahir dan jenis kelamin yang masih kosong; bila berbeda dengan isiannya, diberi tahu.
-- Setiap SIP punya baris "Berkas": unggah langsung, lihat di dialog, unduh, ganti, dan hapus. Berkas juga bisa dipilih di formulir "Catat SIP baru" dan "Perbaiki SIP". SIP disimpan dulu, baru berkasnya dikirim; bila pengirimannya gagal, isian SIP tetap tersimpan dan pengguna diberi tahu untuk mengunggah lagi.
+- Setiap SIP punya kotak "Berkas SIP": unggah langsung (pilih atau seret berkasnya ke kotak itu), lihat di dialog, unduh, ganti, dan hapus. Berkas juga bisa dipilih di formulir "Catat SIP baru" dan "Perbaiki SIP". SIP disimpan dulu, baru berkasnya dikirim; bila pengirimannya gagal, isian SIP tetap tersimpan dan pengguna diberi tahu untuk mengunggah lagi.
 - Riwayat menampilkan nilai lama dan baru setiap kolom, pelaku, waktu, dan alasan. Kartunya tertutup saat halaman dibuka, hanya menyebut jumlah dan waktu perubahan terakhir; isinya lima per halaman, sampai 200 perubahan terbaru.
-- Pemegang izin disiplin juga melihat bagian **Tindakan disiplin** beserta riwayatnya; yang lain tidak dikirimi apa pun tentangnya ([PRD Rapat §7](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#7-fitur-2-tindakan-disiplin)).
+- Pemegang izin disiplin juga melihat tab **Disiplin** beserta riwayatnya; yang lain tidak dikirimi apa pun tentangnya ([PRD Rapat §7](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#7-fitur-2-tindakan-disiplin)).
 
 ### 8.4 Pengaturan (`/komite-keperawatan/pengaturan`)
 
@@ -293,6 +298,7 @@ Unit penempatan (nama, kelompok, melayani pasien atau tidak, masih dipakai atau 
 - Token warna aplikasi ("Cord"), tema terang saja.
 - Diuji pada lebar 320, 360, 768, 1024, dan 1440 px: tanpa gulir menyamping, bisa dipakai dengan keyboard, dan kontras WCAG AA.
 - Formulir berupa dialog. Galat tampil di kolomnya dan fokus pindah ke sana. Menutup dialog yang sudah diisi ditanyakan dulu. Tanggal bisa diketik angkanya saja ("05012026") atau dipilih di kalender.
+- Latar di belakang dialog dan panel samping dikaburkan dengan redup hitam tipis, tanpa warna (`latar-modal` di `src/app/globals.css`). Berlaku di seluruh aplikasi. Bila perangkat meminta transparansi dikurangi, latarnya hanya digelapkan.
 - Setiap keadaan dirancang: memuat, kosong, tidak ada hasil saringan, gagal, dan tanpa izin.
 
 ---
