@@ -196,7 +196,6 @@ function IsiPanel({
           asal={{ tautan: "JADWAL", tautanId: j.id }}
           awal={{ jenis: "LAINNYA", tanggal: keTeksTanggal(j.mulai), terbatas: k.kelompok === "ETIK" ? "ya" : "" }}
           terbatas={pilihanTerbatas(k, boleh)}
-          etik={boleh.disiplin}
           hariIni={hariIni}
           onTutup={() => setBuka(null)}
         />
@@ -288,7 +287,7 @@ function Berkas({
   boleh: BolehKegiatan;
   onUnggah: () => void;
 }) {
-  const dok = useDokumen({ hariIni, etik: boleh.disiplin });
+  const dok = useDokumen({ hariIni });
   const asal = { tautan: "JADWAL", tautanId: j.id } as const;
   const terbatas = pilihanTerbatas(k, boleh);
   // Berkas etik hanya diunggah dan dikelola pemegang izin disiplin (diperiksa lagi di server).
@@ -308,7 +307,7 @@ function Berkas({
     return {
       catatan: d.dariRapat ? "dari rapat" : undefined,
       onLihat: () => dok.lihat(d),
-      onUbah: boleh.ubah && bisa ? () => dok.ubah({ dokumen: { ...d, kelompok: k.kelompok }, asal, terbatas }) : undefined,
+      onUbah: boleh.ubah && bisa ? () => dok.ubah({ dokumen: d, asal, terbatas }) : undefined,
       onHapus: boleh.hapus && bisa ? () => dok.hapus(d) : undefined,
     };
   };
@@ -317,7 +316,6 @@ function Berkas({
     judul: `${JENIS_DOKUMEN[jenis]} ${k.nama}`.slice(0, 200),
     nomor: "",
     tanggal: keTeksTanggal(j.mulai ?? hariIni),
-    kelompok: "",
     terbatas: k.kelompok === "ETIK" ? "ya" : "",
   });
 

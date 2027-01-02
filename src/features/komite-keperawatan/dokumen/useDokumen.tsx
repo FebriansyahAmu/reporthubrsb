@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
-import type { KelompokProker } from "@/server/modules/komite-keperawatan/komkep.proker.constants";
+import { apiPost, pesanGalat } from "@/lib/api-client";
 import type { BerkasTampil } from "@/server/modules/komite-keperawatan/komkep.proker.service";
 import { AlasanDialog } from "../AlasanDialog";
 import { API_DOKUMEN } from "../program-kerja/tampilan";
@@ -12,12 +12,12 @@ import type { AsalDokumen } from "./kirimDokumen";
 import { PratinjauDokumen } from "./PratinjauDokumen";
 
 /** Dokumen beserta tempat asalnya: cukup untuk mengubah keterangannya. */
-export type DokumenBerasal = { dokumen: BerkasTampil & { kelompok: KelompokProker | null }; asal: AsalDokumen; terbatas: PilihanTerbatas };
+type DokumenBerasal = { dokumen: BerkasTampil; asal: AsalDokumen; terbatas: PilihanTerbatas };
 
 type Terbuka = { apa: "lihat"; dokumen: BerkasTampil } | ({ apa: "ubah" } & DokumenBerasal) | { apa: "hapus"; dokumen: BerkasTampil };
 
-/** Dialog lihat, ubah, dan hapus satu dokumen; dipakai panel jadwal, evaluasi, penetapan, rapat, dan halaman Dokumen. */
-export function useDokumen({ hariIni, etik }: { hariIni: string; etik: boolean }): {
+/** Dialog lihat, ubah, dan hapus satu dokumen; dipakai panel jadwal, evaluasi, penetapan, dan rapat. */
+export function useDokumen({ hariIni }: { hariIni: string }): {
   dialog: ReactNode;
   lihat: (d: BerkasTampil) => void;
   ubah: (d: DokumenBerasal) => void;
@@ -27,6 +27,16 @@ export function useDokumen({ hariIni, etik }: { hariIni: string; etik: boolean }
   const router = useRouter();
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
   const tutup = () => setTerbuka(null);
+
+  async function pulihkan(d: BerkasTampil) {
+    try {
+      await apiPost(`${API_DOKUMEN}/${d.id}/pulihkan`, {});
+      toast.success("Dokumen dikembalikan", d.judul);
+    } catch (e) {
+      toast.error("Dokumen belum dikembalikan", pesanGalat(e));
+    }
+    router.refresh();
+  }
 
   let dialog: ReactNode = null;
   if (terbuka?.apa === "lihat") dialog = <PratinjauDokumen dokumen={terbuka.dokumen} onTutup={tutup} />;
@@ -38,27 +48,27 @@ export function useDokumen({ hariIni, etik }: { hariIni: string; etik: boolean }
         asal={terbuka.asal}
         lama={terbuka.dokumen}
         terbatas={terbuka.terbatas}
-        etik={etik}
         hariIni={hariIni}
         onTutup={tutup}
       />
     );
   } else if (terbuka) {
+    const { dokumen } = terbuka;
     dialog = (
       <AlasanDialog
         judul="Hapus dokumen ini?"
         keterangan={
           <>
-            <span className="font-medium wrap-anywhere text-foreground">{terbuka.dokumen.judul}</span> hilang dari tempat asalnya dan halaman Dokumen, dan
-            masih bisa dipulihkan dari Dokumen terhapus.
+            <span className="font-medium wrap-anywhere text-foreground">{dokumen.judul}</span> tidak lagi tampil di sini. Setelah dihapus, tombol Urungkan
+            muncul beberapa detik.
           </>
         }
         label="Hapus"
         className="tema-netral"
-        url={`${API_DOKUMEN}/${terbuka.dokumen.id}/hapus`}
-        versi={terbuka.dokumen.versi}
+        url={`${API_DOKUMEN}/${dokumen.id}/hapus`}
+        versi={dokumen.versi}
         onSelesai={() => {
-          toast.success("Dokumen dihapus");
+          toast.show("success", { title: "Dokumen dihapus", description: dokumen.judul, aksi: { label: "Urungkan", jalankan: () => void pulihkan(dokumen) } });
           router.refresh();
           tutup();
         }}

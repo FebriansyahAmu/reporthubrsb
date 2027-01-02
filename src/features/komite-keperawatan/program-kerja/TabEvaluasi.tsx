@@ -21,7 +21,7 @@ import type { BolehKegiatan } from "./tampilan";
 export function TabEvaluasi({ data, boleh }: { data: ProkerTampil; boleh: BolehKegiatan }) {
   const { tahun, hariIni } = data;
   const kini = bulanBerjalan(data);
-  const dok = useDokumen({ hariIni, etik: boleh.disiplin });
+  const dok = useDokumen({ hariIni });
   const [lampiran, setLampiran] = useState<number | null>(null);
 
   return (
@@ -43,7 +43,6 @@ export function TabEvaluasi({ data, boleh }: { data: ProkerTampil; boleh: BolehK
           asal={{ tautan: "EVALUASI", tautanId: kunciBulan(tahun, lampiran) }}
           awal={{ jenis: "LAINNYA", tanggal: keTeksTanggal(hariIni) }}
           terbatas="TIDAK"
-          etik={boleh.disiplin}
           hariIni={hariIni}
           onTutup={() => setLampiran(null)}
         />
@@ -104,7 +103,7 @@ function Baris({
   const aksi = (d: NonNullable<typeof laporan>) => ({
     dokumen: d,
     onLihat: () => dok.lihat(d),
-    onUbah: boleh.ubah ? () => dok.ubah({ dokumen: { ...d, kelompok: null }, asal, terbatas: "TIDAK" as const }) : undefined,
+    onUbah: boleh.ubah ? () => dok.ubah({ dokumen: d, asal, terbatas: "TIDAK" as const }) : undefined,
     onHapus: boleh.hapus ? () => dok.hapus(d) : undefined,
   });
   const isian = {
@@ -112,7 +111,6 @@ function Baris({
     judul: `Laporan evaluasi ${bulan} ${tahun}`,
     nomor: "",
     tanggal: keTeksTanggal(hariIni),
-    kelompok: "",
     terbatas: "",
   };
 

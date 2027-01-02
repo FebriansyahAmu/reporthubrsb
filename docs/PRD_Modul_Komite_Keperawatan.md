@@ -360,7 +360,7 @@ Tiap tahap selesai = `tsc`, ESLint, dan unit test hijau, uji API dan layar lolos
 | **T4** (selesai) | Dashboard analitik dan mode presentasi | Siap untuk rapat |
 | **T5** (sebagian) | Unggah scan SIP (selesai 22 Desember 2026); ekspor Excel/PDF dan pengingat di lonceng notifikasi (belum) | Laporan dan pengingat |
 | **T6** | Kredensial klinis (kewenangan klinis, surat penugasan) | Menunggu formulir resmi |
-| **T7** (selesai, digabung ke `main` 27 Desember 2026) | Program kerja tahunan, evaluasi bulanan, dan halaman Dokumen | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md) |
+| **T7** (selesai, digabung ke `main` 27 Desember 2026) | Program kerja tahunan, evaluasi bulanan, dan berkasnya. Halaman Dokumen dihapus 2 Januari 2027 | [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md) |
 | **T8** (selesai, digabung ke `main` 27 Desember 2026) | Rapat: jadwal, peserta, hasil, tindak lanjut, dokumen, cetak notula dan daftar hadir, hubungan ke program kerja | [PRD Rapat §8](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#8-fitur-3-rapat) |
 | **T9** (selesai dibuat 29 Desember 2026, belum dirilis) | Tindakan disiplin: catatan dan surat keputusan, sorotan dan saringan di daftar tenaga, pengaruhnya pada SIP | [PRD Rapat §7](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#7-fitur-2-tindakan-disiplin) |
 | **T10** (selesai dibuat) | Laporan tahunan beserta ekspornya | [PRD Rapat §6](PRD_Komite_Keperawatan_Laporan_Disiplin_Rapat.md#6-fitur-1-laporan-tahunan) |

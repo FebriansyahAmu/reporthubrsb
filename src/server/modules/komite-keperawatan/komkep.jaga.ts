@@ -176,14 +176,14 @@ export async function aksesLaporan(user: SessionUser, aksi: "view" | "print"): P
   return { tenaga, kegiatan, terbatas, disiplin: terbatas && lihatTenaga };
 }
 
-/** Seperti `ruteUbah`, untuk Program Kerja, Rapat, dan Dokumen: pelakunya membawa izin disiplin. */
+/** Seperti `ruteUbah`, untuk Program Kerja, Rapat, dan berkasnya: pelakunya membawa izin disiplin. */
 export const ruteKegiatan = <P = unknown>(
   aksi: ModuleAction,
   kerja: (isi: unknown, aktor: AktorKegiatan, params: P) => Promise<unknown>,
   maksByte?: number,
 ) => rute<AktorKegiatan, P>(() => authorize(MODUL_KOMKEP_KEGIATAN, aksi), aktorKegiatan, kerja, maksByte);
 
-/** Yang boleh dilakukan pembaca halaman Program Kerja, Rapat, dan Dokumen; tombolnya mengikuti ini. */
+/** Yang boleh dilakukan pembaca halaman Program Kerja dan Rapat; tombolnya mengikuti ini. */
 export async function bolehKegiatan(user: SessionUser) {
   const [buat, ubah, hapus, cetak, disiplin] = await Promise.all([
     hasModule(user, MODUL_KOMKEP_KEGIATAN, "create"),

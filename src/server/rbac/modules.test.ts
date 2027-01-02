@@ -83,7 +83,7 @@ describe("katalog modul RBAC", () => {
     expect(isValidModuleAction("komite-keperawatan.pengaturan", "delete")).toBe(false);
   });
 
-  it("Komite Keperawatan: program kerja, rapat & dokumen satu izin, isi terbatas izin tersendiri", () => {
+  it("Komite Keperawatan: program kerja, rapat & berkasnya satu izin, isi terbatas izin tersendiri", () => {
     expect(moduleKeyForApiPath("/api/komite-keperawatan/rapat")).toBe("komite-keperawatan.kegiatan");
     expect(moduleKeyForApiPath("/api/komite-keperawatan/rapat/abc/cetak")).toBe("komite-keperawatan.kegiatan");
     expect(isValidModuleAction("komite-keperawatan.kegiatan", "print")).toBe(true);

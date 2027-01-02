@@ -48,14 +48,12 @@ export const JENIS_DOKUMEN = {
   LAINNYA: "Lainnya",
 } as const;
 export type JenisDokumen = keyof typeof JENIS_DOKUMEN;
-export const DAFTAR_JENIS_DOKUMEN = Object.keys(JENIS_DOKUMEN) as JenisDokumen[];
 
 /** Jenis yang nomornya wajib diisi. */
 export const JENIS_BERNOMOR: readonly JenisDokumen[] = ["SK", "SURAT"];
 
-/** Tempat asal dokumen ("" = berdiri sendiri) dan jenis yang bisa diunggah di sana. */
+/** Tempat asal dokumen dan jenis yang bisa diunggah di sana. */
 export const JENIS_PER_TAUTAN = {
-  "": ["SK", "SURAT", "LAPORAN", "UNDANGAN", "HADIR", "MATERI", "FOTO", "NOTULA", "LAINNYA"],
   PROKER: ["SK", "PROKER", "SURAT", "LAINNYA"],
   JADWAL: ["UNDANGAN", "HADIR", "MATERI", "FOTO", "LAPORAN", "SK", "SURAT", "NOTULA", "LAINNYA"],
   EVALUASI: ["EVALUASI", "SURAT", "LAINNYA"],

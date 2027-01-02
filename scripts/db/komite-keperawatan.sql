@@ -207,7 +207,7 @@ CREATE TABLE IF NOT EXISTS komkep_proker_jadwal (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Semua berkas komite; isinya di STORAGE_DIR. jenis: lihat JENIS_DOKUMEN
--- (komkep.proker.constants.ts). tautan = tempat asalnya: '' (berdiri sendiri) | PROKER |
+-- (komkep.proker.constants.ts). tautan = tempat asalnya (wajib): PROKER |
 -- JADWAL | EVALUASI | RAPAT | DISIPLIN; tautan_id = kuncinya di sana ("2027", ID jadwal,
 -- "2027-08"), tanpa FK karena asalnya beragam. terbatas = hanya untuk pemegang izin
 -- disiplin. tunggal (kolom turunan): satu laporan evaluasi aktif per bulan, satu surat

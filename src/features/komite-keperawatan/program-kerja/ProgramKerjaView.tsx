@@ -30,7 +30,7 @@ type Buka = { apa: "tambah" } | { apa: "ubah"; kegiatan: KegiatanTampil } | { ap
 
 /**
  * Program kerja satu tahun. Tab dan jadwal yang terbuka ada di alamat (`?tab=`, `?jadwal=`),
- * jadi bisa dibagikan dan dituju dari halaman Dokumen; `useSearchParams` ikut berubah saat
+ * jadi bisa dibagikan dan dituju dari halaman rapat; `useSearchParams` ikut berubah saat
  * `history.replaceState` dipanggil.
  */
 export function ProgramKerjaView({ data, daftar, boleh }: { data: ProkerTampil; daftar: readonly PilihanTahun[]; boleh: BolehKegiatan }) {

@@ -8,7 +8,6 @@ import { cn } from "@/lib/cn";
 import { keTeksTanggal } from "@/server/modules/komite-keperawatan/komkep.isian";
 import { JENIS_DOKUMEN, type JenisDokumen } from "@/server/modules/komite-keperawatan/komkep.proker.constants";
 import type { BerkasTampil } from "@/server/modules/komite-keperawatan/komkep.proker.service";
-import { kelompokRapat } from "@/server/modules/komite-keperawatan/komkep.rapat.constants";
 import type { RapatTampil } from "@/server/modules/komite-keperawatan/komkep.rapat.service";
 import { BarisBerkas } from "../dokumen/BarisBerkas";
 import { DokumenDialog } from "../dokumen/DokumenDialog";
@@ -22,10 +21,10 @@ const LAZIM: readonly JenisDokumen[] = ["UNDANGAN", "HADIR", "NOTULA", "MATERI",
 /** Boleh lebih dari satu. */
 const BANYAK: readonly JenisDokumen[] = ["MATERI", "FOTO"];
 
-/** Berkas rapat; semuanya juga terkumpul di halaman Dokumen menurut tahun rapatnya. */
+/** Berkas satu rapat. */
 export function KartuDokumen({ rapat: r, boleh }: { rapat: RapatTampil; boleh: BolehKegiatan }) {
   const [unggah, setUnggah] = useState(false);
-  const dok = useDokumen({ hariIni: r.hariIni, etik: boleh.disiplin });
+  const dok = useDokumen({ hariIni: r.hariIni });
   const asal = { tautan: "RAPAT", tautanId: r.id } as const;
   const terbatas = r.terbatas ? "SELALU" : "TIDAK";
   const bolehUnggah = boleh.buat && r.bolehKelola;
@@ -37,7 +36,7 @@ export function KartuDokumen({ rapat: r, boleh }: { rapat: RapatTampil; boleh: B
   const diminta = r.dibatalkan ? LAZIM.filter((j) => dari(j).length > 0) : nanti ? LAZIM.filter((j) => j === "UNDANGAN" || j === "MATERI" || dari(j).length > 0) : LAZIM;
   const aksi = (d: BerkasTampil) => ({
     onLihat: () => dok.lihat(d),
-    onUbah: boleh.ubah && r.bolehKelola ? () => dok.ubah({ dokumen: { ...d, kelompok: kelompokRapat(r.penyelenggara) }, asal, terbatas }) : undefined,
+    onUbah: boleh.ubah && r.bolehKelola ? () => dok.ubah({ dokumen: d, asal, terbatas }) : undefined,
     onHapus: boleh.hapus && r.bolehKelola ? () => dok.hapus(d) : undefined,
   });
 
@@ -46,7 +45,7 @@ export function KartuDokumen({ rapat: r, boleh }: { rapat: RapatTampil; boleh: B
       judul="Dokumen"
       uji="dokumen"
       className={diminta.length > 0 || lain.length > 0 ? "pb-0" : undefined}
-      keterangan={r.dokumen.length > 0 ? `${r.dokumen.length} berkas, juga tampil di halaman Dokumen` : undefined}
+      keterangan={r.dokumen.length > 0 ? `${r.dokumen.length} berkas` : undefined}
       aksi={
         bolehUnggah && (
           <Button size="sm" variant="ghost" className="text-primary hover:text-primary pointer-coarse:h-11" onClick={() => setUnggah(true)}>
@@ -76,7 +75,7 @@ export function KartuDokumen({ rapat: r, boleh }: { rapat: RapatTampil; boleh: B
                     <TombolUnggah
                       label={ada ? "Tambah" : "Unggah"}
                       apa={JENIS_DOKUMEN[jenis]}
-                      isian={{ jenis, judul: `${JENIS_DOKUMEN[jenis]} ${r.judul}`.slice(0, 200), nomor: "", tanggal, kelompok: "", terbatas: "" }}
+                      isian={{ jenis, judul: `${JENIS_DOKUMEN[jenis]} ${r.judul}`.slice(0, 200), nomor: "", tanggal, terbatas: "" }}
                       asal={asal}
                       utama={jenis === "NOTULA" && r.ditetapkan !== null && !ada}
                     />
@@ -102,7 +101,6 @@ export function KartuDokumen({ rapat: r, boleh }: { rapat: RapatTampil; boleh: B
           asal={asal}
           awal={{ jenis: "LAINNYA", tanggal }}
           terbatas={terbatas}
-          etik={boleh.disiplin}
           hariIni={r.hariIni}
           onTutup={() => setUnggah(false)}
         />

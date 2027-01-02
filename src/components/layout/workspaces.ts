@@ -12,7 +12,6 @@ import {
   FileSignature,
   Fingerprint,
   FolderCheck,
-  FolderOpen,
   GraduationCap,
   HeartPulse,
   History,
@@ -364,7 +363,7 @@ export const WORKSPACES: Workspace[] = [
     key: "komite-keperawatan",
     label: "Komite Keperawatan",
     icon: HeartPulse,
-    description: "Kredensialing perawat & bidan, program kerja, rapat & dokumen komite",
+    description: "Kredensialing perawat & bidan, pelatihan, program kerja & rapat komite",
     items: [
       {
         href: "/komite-keperawatan",
@@ -399,13 +398,6 @@ export const WORKSPACES: Workspace[] = [
         label: "Rapat",
         icon: CalendarClock,
         description: "Jadwal rapat, notula, dan tindak lanjutnya",
-        moduleKey: MODUL_KOMKEP_KEGIATAN,
-      },
-      {
-        href: "/komite-keperawatan/dokumen",
-        label: "Dokumen",
-        icon: FolderOpen,
-        description: "SK, surat, laporan, undangan & berkas kegiatan komite",
         moduleKey: MODUL_KOMKEP_KEGIATAN,
       },
       {

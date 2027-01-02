@@ -22,7 +22,7 @@ Bagian 1–9 dan 14 ditulis untuk Komite Keperawatan dan pimpinan. Bagian 10–1
 | --- | --- |
 | Laporan per tahun, ekspor Excel atau PDF | Halaman **Laporan** dengan pilihan tahun, profesi, dan unit. Isinya tenaga, SIP, disiplin, rapat, dan program kerja. |
 | Kolom disiplin tiap petugas, bisa disaring | Kolom dan saringan **Disiplin** di Daftar Tenaga, serta catatannya di halaman detail tiap orang. |
-| Jadwal rapat, hasil rapat, dan dokumennya | Halaman **Rapat** dengan tab Jadwal dan Tindak lanjut. Dokumennya diunggah di rapatnya dan juga tampil di halaman **Dokumen** bersama SK, surat, dan laporan ([PRD Program Kerja §7](PRD_Komite_Keperawatan_Program_Kerja.md#7-halaman-dokumen)). |
+| Jadwal rapat, hasil rapat, dan dokumennya | Halaman **Rapat** dengan tab Jadwal dan Tindak lanjut. Dokumennya diunggah di rapatnya ([PRD Program Kerja §7](PRD_Komite_Keperawatan_Program_Kerja.md#7-berkas)). |
 
 Empat hal dari riset yang membentuk rancangan ini:
 
@@ -112,7 +112,7 @@ Dibaca dari `reporthub` pada 27 Desember 2026, hanya angka jumlah.
 - Tindakan disiplin: catat, perbaiki, tandai selesai, unggah surat keputusan, serta sorotan, kolom, dan saringan di Daftar Tenaga.
 - Rapat: jadwal (termasuk berulang), peserta dan kehadiran, notula, tindak lanjut, dokumen, cetak notula dan daftar hadir.
 
-Program kerja, evaluasi bulanan, dan halaman Dokumen dirancang di [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md).
+Program kerja, evaluasi bulanan, dan aturan berkasnya dirancang di [PRD Program Kerja](PRD_Komite_Keperawatan_Program_Kerja.md).
 
 **Tidak termasuk**
 
@@ -145,7 +145,7 @@ flowchart LR
   P --> E["Direktur dan akreditasi"]
 ```
 
-Menu Komite Keperawatan menjadi: **Dashboard · Daftar Tenaga · Program Kerja · Rapat · Dokumen · Laporan · Pengaturan**. Tindakan disiplin tidak punya menu sendiri karena melekat pada orangnya.
+Menu Komite Keperawatan menjadi: **Dashboard · Daftar Tenaga · Pelatihan · Program Kerja · Rapat · Laporan · Pengaturan**. Tindakan disiplin tidak punya menu sendiri karena melekat pada orangnya.
 
 Siklus kerja dalam setahun:
 
@@ -401,7 +401,7 @@ Isi tiap tab:
 - **Jadwal**: rapat satu tahun, yang perlu dikerjakan di paling atas. Bisa disaring menurut jenis dan penyelenggara.
 - **Tindak lanjut**: semua tindak lanjut lintas rapat, yang terlambat di atas, lengkap dengan penanggung jawab dan targetnya.
 
-Dokumen rapat diunggah di halaman rapatnya. Semuanya juga terkumpul per tanggal dan tahun di halaman **Dokumen**.
+Dokumen rapat diunggah di halaman rapatnya, dan juga tampil di jadwal program kerja yang dijalankan rapat itu.
 
 Dashboard mendapat satu kartu: rapat terdekat, rapat yang perlu hasil, dan tindak lanjut yang terlambat.
 
@@ -462,7 +462,7 @@ Contoh pembagian (keputusan akhirnya di K5):
 4. **Riwayat perubahan** di halaman detail sekarang menampilkan semua catatan. Catatan disiplin harus dikecualikan bagi yang tidak berizin.
 5. Laporan tidak pernah memecah angka disiplin per unit, karena di unit kecil angka 1 sudah menunjuk orangnya.
 6. Melihat surat keputusan dan mengunduh laporan dicatat di `audit_log`: siapa, kapan, dan apakah memuat nama atau bagian disiplin, tanpa isinya. Bila pencatatannya gagal, laporannya tidak diberikan. Semua catatan audit disiplin memakai ID tindakannya, bukan ID orangnya, karena pembaca `audit_log` lebih banyak daripada pemegang izin.
-7. Berkas hanya dilayani lewat API berizin dan tidak disimpan cache, sama seperti berkas SIP. Surat keputusan disiplin **tidak tampil di halaman Dokumen**, juga bagi pemegang izin disiplin: halaman itu tidak mensyaratkan izin data tenaga.
+7. Berkas hanya dilayani lewat API berizin dan tidak disimpan cache, sama seperti berkas SIP. Surat keputusan disiplin hanya terbuka dari catatan orangnya, karena mensyaratkan izin data tenaga juga.
 
 ---
 

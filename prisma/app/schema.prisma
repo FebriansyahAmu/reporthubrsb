@@ -1007,10 +1007,10 @@ model KomkepDokumen {
   judul            String    @db.VarChar(200)
   nomor            String    @default("") @db.VarChar(100)
   tanggal          DateTime  @db.Date
-  /// Mengikuti tautannya; yang berdiri sendiri mengikuti `tanggal`.
+  /// Mengikuti tautannya.
   tahun            Int       @db.SmallInt
   kelompok         String?   @db.VarChar(12)
-  /// "" | PROKER | JADWAL | EVALUASI | RAPAT | DISIPLIN
+  /// PROKER | JADWAL | EVALUASI | RAPAT | DISIPLIN
   tautan           String    @default("") @db.VarChar(12)
   tautanId         String    @default("") @map("tautan_id") @db.VarChar(30)
   /// Hanya untuk pemegang izin disiplin.

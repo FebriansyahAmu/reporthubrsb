@@ -7,7 +7,7 @@ import { NotFoundError } from "@/server/lib/errors";
  * baru terbentuk setelah antrean selesai, jadi yang belakangan melihat hasil yang duluan.
  */
 
-/** Penambahan orang (impor, formulir) atau dokumen lepas, dan perubahan unit: agar pemeriksaan kembar tidak kecolongan. */
+/** Penambahan orang (impor, formulir) dan perubahan unit: agar pemeriksaan kembar tidak kecolongan. */
 export async function antrekanPenambahan(tx: Prisma.TransactionClient): Promise<void> {
   await tx.$queryRaw`SELECT id FROM komkep_unit ORDER BY id FOR UPDATE`;
 }
@@ -16,11 +16,6 @@ export async function antrekanPenambahan(tx: Prisma.TransactionClient): Promise<
 export async function kunciTenaga(tx: Prisma.TransactionClient, id: string): Promise<void> {
   const ada = await tx.$queryRaw<unknown[]>`SELECT id FROM komkep_tenaga WHERE id = ${id} AND dihapus_at IS NULL FOR UPDATE`;
   if (ada.length === 0) throw new NotFoundError("Orang ini tidak ada atau sudah dihapus.");
-}
-
-/** Perubahan atas satu dokumen yang berdiri sendiri. Ada tidaknya diperiksa pemanggil. */
-export async function kunciDokumen(tx: Prisma.TransactionClient, id: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM komkep_dokumen WHERE id = ${id} FOR UPDATE`;
 }
 
 /**

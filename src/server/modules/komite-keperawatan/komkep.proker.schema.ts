@@ -101,7 +101,6 @@ const kolomDokumen = z.object({
   judul: wajib(BATAS_PROKER.judul, "Judul"),
   nomor: teks(BATAS_PROKER.nomor, "Nomor"),
   tanggal: tanggal.pipe(z.string({ error: "Isi tanggal dokumen." })),
-  kelompok: z.union([kelompok, z.literal("")]).transform((s) => s || null),
   terbatas: centang,
 });
 const periksaNomor = (d: { jenis: keyof typeof JENIS_DOKUMEN; nomor: string }, ctx: z.RefinementCtx) => {

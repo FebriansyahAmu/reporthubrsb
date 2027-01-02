@@ -142,7 +142,7 @@ flowchart TD
 
 ## 5. Halaman Kebutuhan Pelatihan
 
-Menu Komite Keperawatan menjadi: **Dashboard · Daftar Tenaga · Pelatihan · Program Kerja · Rapat · Dokumen · Laporan · Pengaturan**.
+Menu Komite Keperawatan menjadi: **Dashboard · Daftar Tenaga · Pelatihan · Program Kerja · Rapat · Laporan · Pengaturan**.
 
 ### 5.1 Tab Pelatihan
 
